@@ -1,0 +1,930 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>표본평균의 분포</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 레이아웃: 1600×900 고정 무대를 통째로 축소·확대 — 차트와 글자가 같은 비율로 변한다.
+   좁은 화면에서는 무대를 풀고 한 줄로 쌓는다. */
+:root{
+  --paper:#FBFAF8; --card:#FFFFFF; --ink:#26333F; --ink-2:#5B6672; --line:#DFE3E8;
+  --rust:#B5652D; --blue:#2F6FAF; --green:#2E7D5B; --wash:#EDF1F5; --dot:#9FB4C7;
+  --display:"Gowun Batang",Georgia,"Times New Roman",serif;
+  --body:"IBM Plex Sans KR",-apple-system,"Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#14191E; --card:#1C232A; --ink:#E6EAEE; --ink-2:#9BA7B4; --line:#2E3842;
+  --rust:#D98A4E; --blue:#6BA3DB; --green:#5FB08A; --wash:#232C35; --dot:#55687A;
+  color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#14191E; --card:#1C232A; --ink:#E6EAEE; --ink-2:#9BA7B4; --line:#2E3842;
+  --rust:#D98A4E; --blue:#6BA3DB; --green:#5FB08A; --wash:#232C35; --dot:#55687A;
+  color-scheme:dark;}
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);margin:0}
+#fit{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px}
+#hold{position:relative;width:100%;overflow:hidden}
+#stage{position:absolute;top:0;left:0;width:1600px;height:900px;transform-origin:top left;display:flex;flex-direction:column;gap:12px}
+
+h1{font-family:var(--display);font-size:32px;font-weight:700;margin:0;letter-spacing:-.01em}
+.sub{font-size:15px;color:var(--ink-2);margin-top:3px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;border-bottom:2px solid var(--ink);padding-bottom:9px}
+.htop{display:flex;align-items:center;gap:18px}
+.tabs{display:flex;gap:4px}
+.tabs button{font-family:var(--display);font-size:16px;font-weight:700;padding:7px 15px;border:1px solid var(--line);
+  border-bottom:none;background:transparent;color:var(--ink-2);border-radius:3px 3px 0 0;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.stats{display:flex;gap:9px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:7px 13px;min-width:164px}
+.stat .k{font-size:11.5px;color:var(--ink-2);letter-spacing:.04em}
+.stat .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25}
+.stat .t{font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.stat.hi .v{color:var(--rust)}
+
+main{flex:1;display:flex;gap:15px;min-height:0}
+#side{width:376px;flex:none;display:flex;flex-direction:column;gap:10px}
+#panes{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:11px 13px;flex:none}
+.card h2{font-size:13.5px;font-weight:700;margin:0 0 8px;letter-spacing:.03em;color:var(--ink-2)}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:8px 12px 5px;display:flex;flex-direction:column;min-height:0}
+.pane .hd{display:flex;align-items:baseline;gap:9px;margin-bottom:2px}
+.pane .num{font-family:var(--display);font-size:16px;font-weight:700;color:var(--rust)}
+.pane .ttl{font-size:14.5px;font-weight:600}
+.pane .note{font-size:12.5px;color:var(--ink-2);margin-left:auto;font-variant-numeric:tabular-nums;text-align:right}
+canvas{display:block;width:100%;height:auto}
+
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{font-family:var(--body);font-size:12.5px;padding:5px 9px;border:1px solid var(--line);background:transparent;
+  color:var(--ink-2);border-radius:2px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
+.seg button:focus-visible,.act:focus-visible,input:focus-visible,.tabs button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.row{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--ink-2);margin-bottom:4px}
+.row b{color:var(--ink);font-size:14.5px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--rust);margin:0}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.act{flex:1;min-width:62px;font-family:var(--body);font-size:13.5px;font-weight:600;padding:9px 7px;border-radius:2px;
+  border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
+.act.ghost{background:transparent;color:var(--ink)}
+.act[disabled]{opacity:.35;cursor:not-allowed}
+.hint{font-size:12px;color:var(--ink-2);line-height:1.5}
+.hint b{color:var(--rust)}
+.vals{font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;line-height:1.55}
+.vals span{color:var(--ink)}
+.theory{display:flex;gap:15px;font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.theory b{color:var(--ink)}
+
+#boxgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+input[type=number]{font-family:var(--body);font-size:16px;font-weight:600;width:84px;text-align:right;
+  padding:4px 6px;border:1px solid var(--line);border-radius:2px;background:var(--paper);color:var(--ink)}
+#boxgrid input{font-family:var(--body);font-size:14px;font-variant-numeric:tabular-nums;text-align:center;
+  padding:7px 2px;border:1px solid var(--line);border-radius:2px;background:var(--paper);color:var(--ink);width:100%}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:2px;
+  background:var(--rust);color:var(--paper);letter-spacing:.03em}
+
+@media (max-width:900px){
+  #stage{position:static!important;width:100%!important;height:auto!important;transform:none!important}
+  #hold{height:auto!important;overflow:visible}
+  header{flex-direction:column;align-items:flex-start;gap:11px}
+  .stats{flex-wrap:wrap;width:100%}
+  .stat{flex:1 1 44%;min-width:0}
+  main{flex-direction:column}
+  #side{width:100%}
+  h1{font-size:24px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#cred{max-width:1600px;margin:9px auto 0;padding:0 2px;font-size:12px;color:var(--ink-2);
+  opacity:.72;text-align:right;letter-spacing:.01em}
+@media (max-width:900px){#cred{text-align:left;margin-top:14px}}
+</style>
+
+<div id="fit"><div id="hold"><div id="stage">
+  <header>
+    <div class="htop">
+      <div>
+        <h1>표본평균의 분포</h1>
+        <div class="sub">누가 뽑혔는지, 그 평균이 어디에 쌓이는지를 끝까지 따라가 본다</div>
+      </div>
+      <div class="tabs" role="tablist">
+        <button id="tab-dist" role="tab" aria-selected="true">모집단 분포</button>
+        <button id="tab-box" role="tab" aria-selected="false">상자 속 숫자</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k">추출 횟수</div><div class="v" id="s-cnt">0</div><div class="t">회</div></div>
+      <div class="stat"><div class="k" id="s-mean-k">표본평균들의 평균</div><div class="v" id="s-mean">—</div><div class="t" id="s-mean-t">이론 μ = —</div></div>
+      <div class="stat hi"><div class="k">표본평균들의 표준편차 <span style="opacity:.7">(반복 실측)</span></div><div class="v" id="s-sd">—</div><div class="t" id="s-sd-t">이론값 = 표준오차 SE = —</div></div>
+      <div class="stat"><div class="k">표본크기 n</div><div class="v" id="s-n">10</div><div class="t" id="s-se-t">모집단 σ = —</div></div>
+    </div>
+  </header>
+
+  <main>
+    <div id="side">
+      <!-- 모집단 분포 탭 -->
+      <div id="side-dist" style="display:flex;flex-direction:column;gap:10px;flex:none">
+        <div class="card">
+          <h2>모집단 모양</h2>
+          <div class="seg" id="popseg"></div>
+          <div id="parm" style="margin-top:9px"></div>
+          <div class="theory" style="margin-top:8px">
+            <div>모평균 μ <b id="t-mu">—</b></div>
+            <div>모표준편차 σ <b id="t-sd">—</b></div>
+            <div>왜도 γ <b id="t-sk">—</b></div>
+          </div>
+          <div class="hint" style="margin-top:7px" id="t-need"></div>
+        </div>
+      </div>
+
+      <!-- 상자 탭 -->
+      <div id="side-box" hidden style="flex-direction:column;gap:10px;flex:none">
+        <div class="card">
+          <h2>상자 안의 숫자 <span class="badge" id="propbadge" hidden>모비율 모드</span></h2>
+          <div id="boxgrid"></div>
+          <div class="row" style="margin:9px 0 4px"><span>카드 장수 N</span><b id="Nlab">10</b></div>
+          <input type="range" id="N" min="4" max="12" step="1" value="10" aria-label="카드 장수">
+          <div class="acts" style="margin-top:8px">
+            <button class="act ghost" id="b-rand">임의 생성</button>
+            <button class="act ghost" id="b-prop">0 / 1 로</button>
+          </div>
+          <div class="acts" style="margin-top:6px">
+            <button class="act ghost" id="b-five">강의 사례 5장 (2·4·6·8·10)</button>
+          </div>
+          <div class="theory" style="margin-top:9px">
+            <div id="l-mu">모평균 μ <b id="b-mu">—</b></div>
+            <div>모표준편차 σ <b id="b-sd">—</b></div>
+          </div>
+          <div class="hint" style="margin-top:7px" id="prophint" hidden>
+            값이 모두 0 과 1 이면 모평균이 곧 <b>모비율</b>이고, 표본평균이 곧 표본비율이다.
+          </div>
+          <div class="hint" style="margin-top:7px"><b>복원추출</b> — 뽑은 카드를 도로 넣는다. 같은 카드가 두 번 나올 수 있고, 상자가 작아도 n 을 키울 수 있다.</div>
+        </div>
+      </div>
+
+      <!-- 공통 -->
+      <div class="card">
+        <h2>표본크기 n</h2>
+        <div class="row"><span id="nq">표본 하나에 몇 개를 뽑을까</span>
+          <input type="number" id="n" min="1" max="2000" step="1" value="10" aria-label="표본크기 n"></div>
+        <div class="seg" id="npre" style="margin-top:7px"></div>
+      </div>
+
+      <div class="card">
+        <h2>추출</h2>
+        <div class="acts">
+          <button class="act" id="play">▶ 반복 추출</button>
+          <button class="act ghost" id="one">+1회</button>
+          <button class="act ghost" id="reset">초기화</button>
+        </div>
+        <div class="acts" style="margin-top:6px">
+          <button class="act ghost" id="b100">+100회</button>
+          <button class="act ghost" id="b500">+500회</button>
+          <button class="act ghost" id="b1000">+1,000회</button>
+        </div>
+        <div class="row" style="margin:9px 0 4px"><span>속도</span></div>
+        <div class="seg" id="spd"></div>
+      </div>
+
+      <div class="card" style="flex:1">
+        <h2>직전 표본</h2>
+        <div class="vals" id="vals">[+1회] 를 누르면 뽑힌 값들이 여기 나타난다.</div>
+      </div>
+    </div>
+
+    <div id="panes">
+      <div class="pane">
+        <div class="hd"><span class="num">①</span><span class="ttl" id="h1t">모집단에서 n 개를 뽑는다</span>
+          <span class="note" id="n1">표시된 점이 이번에 뽑힌 값</span></div>
+        <canvas id="c1" width="1180" height="206"></canvas>
+      </div>
+      <div class="pane">
+        <div class="hd"><span class="num">②</span><span class="ttl">뽑힌 값들의 평균을 구한다</span>
+          <span class="note" id="n2">—</span></div>
+        <canvas id="c2" width="1180" height="144"></canvas>
+      </div>
+      <div class="pane" style="flex:1">
+        <div class="hd"><span class="num">③</span><span class="ttl">그 평균 하나가 아래에 쌓인다</span>
+          <span class="note" id="n3">—</span></div>
+        <canvas id="c3" width="1180" height="262"></canvas>
+      </div>
+    </div>
+  </main>
+</div></div>
+<div id="cred">경상국립대학교 경제학부 · 경제자료 처리 및 분석 · 권혁진</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var S=document.getElementById('stage'),H=document.getElementById('hold'),FIT=document.getElementById('fit');
+var dpr=Math.min(2,window.devicePixelRatio||1);
+function fit(){
+  if(window.matchMedia('(max-width:900px)').matches){S.style.transform='';H.style.height='';paint();return;}
+  var avail=H.clientWidth||FIT.clientWidth;
+  var k=Math.min(avail/1600, Math.max(380,(window.self!==window.top?1e5:window.innerHeight)-58)/900, 1.35);
+  S.style.transform='scale('+k+')'; H.style.height=(900*k)+'px';
+  dpr=Math.min(2,(window.devicePixelRatio||1)*Math.max(1,k)); paint();
+}
+
+/* ── 난수 ───────────────────────────────────────────── */
+var g2=null;
+function gauss(){ if(g2!==null){var v=g2;g2=null;return v;}
+  var u=Math.random()||1e-9,w=Math.random();g2=Math.sqrt(-2*Math.log(u))*Math.sin(2*Math.PI*w);
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*w);}
+function gamma(k){ /* Marsaglia–Tsang */
+  if(k<1)return gamma(k+1)*Math.pow(Math.random()||1e-9,1/k);
+  var d=k-1/3,c=1/Math.sqrt(9*d);
+  for(;;){var x=gauss(),v=1+c*x; if(v<=0)continue; v=v*v*v;
+    var u=Math.random();
+    if(u<1-0.0331*x*x*x*x)return d*v;
+    if(Math.log(u)<0.5*x*x+d*(1-v+Math.log(v)))return d*v;}}
+function beta(a,b){var x=gamma(a);return x/(x+gamma(b));}
+
+/* ── 모집단 정의 ────────────────────────────────────── */
+var P={
+ lognormal:{label:'로그정규(소득형)',kind:'c',
+   parm:{id:'sl',label:'왜도 조절  σ_log',min:.2,max:1.2,step:.05,
+     hint:'왜도를 키워도 모평균은 5,000 으로 고정된다 — 모양만 바뀐다.'},
+   build:function(v){var s=v.sl,m=Math.log(5000)-s*s/2;
+     return {mu:5000,sd:5000*Math.sqrt(Math.exp(s*s)-1),skew:(Math.exp(s*s)+2)*Math.sqrt(Math.exp(s*s)-1),
+       lo:0,hi:Math.min(30000,5000*Math.exp(2.6*s)),fmt:0,
+       pdf:function(x){return x<=0?0:Math.exp(-Math.pow(Math.log(x)-m,2)/(2*s*s))/(x*s);},
+       draw:function(){return Math.exp(m+s*gauss());}};}},
+ normal:{label:'정규분포',kind:'c',build:function(){return{mu:5000,sd:1500,skew:0,lo:200,hi:9800,fmt:0,
+   pdf:function(x){return Math.exp(-Math.pow((x-5000)/1500,2)/2);},
+   draw:function(){return 5000+1500*gauss();}};}},
+ uniform:{label:'균등분포',kind:'c',build:function(){return{mu:5000,sd:6000/Math.sqrt(12),skew:0,lo:1600,hi:8400,fmt:0,
+   pdf:function(x){return (x>=2000&&x<=8000)?1:0;},
+   draw:function(){return 2000+6000*Math.random();}};}},
+ bimodal:{label:'쌍봉분포',kind:'c',build:function(){
+   var m1=2600,s1=700,m2=7600,s2=900,mu=(m1+m2)/2;
+   var e2=.5*(s1*s1+m1*m1)+.5*(s2*s2+m2*m2);
+   return{mu:mu,sd:Math.sqrt(e2-mu*mu),skew:0,lo:0,hi:11000,fmt:0,
+     pdf:function(x){return Math.exp(-Math.pow((x-m1)/s1,2)/2)/s1+Math.exp(-Math.pow((x-m2)/s2,2)/2)/s2;},
+     draw:function(){return Math.random()<.5?m1+s1*gauss():m2+s2*gauss();}};}},
+ betaU:{label:'U자형(베타)',kind:'c',build:function(){var a=.5,b=.5,M=10000;
+   return{mu:M*a/(a+b),sd:M*Math.sqrt(a*b/((a+b)*(a+b)*(a+b+1))),skew:0,lo:0,hi:M,fmt:0,
+     pdf:function(x){var t=x/M;return (t<=0||t>=1)?0:Math.pow(t,a-1)*Math.pow(1-t,b-1);},
+     draw:function(){return M*beta(a,b);}};}},
+ betaJ:{label:'J자형(베타)',kind:'c',build:function(){var a=.8,b=3.2,M=14000;
+   var mu=M*a/(a+b),sd=M*Math.sqrt(a*b/((a+b)*(a+b)*(a+b+1)));
+   return{mu:mu,sd:sd,skew:2*(b-a)*Math.sqrt(a+b+1)/((a+b+2)*Math.sqrt(a*b)),lo:0,hi:M*.72,fmt:0,
+     pdf:function(x){var t=x/M;return (t<=0||t>=1)?0:Math.pow(t,a-1)*Math.pow(1-t,b-1);},
+     draw:function(){return M*beta(a,b);}};}},
+ pareto:{label:'두꺼운 꼬리(파레토)',kind:'c',build:function(){var al=2.5,xm=3000;
+   return{mu:al*xm/(al-1),sd:Math.sqrt(xm*xm*al/((al-1)*(al-1)*(al-2))),skew:NaN,lo:0,hi:26000,fmt:0,
+     slow:true,
+     pdf:function(x){return x<xm?0:al*Math.pow(xm,al)/Math.pow(x,al+1);},
+     draw:function(){return xm/Math.pow(Math.random()||1e-9,1/al);}};}},
+ dice:{label:'주사위',kind:'d',build:function(){return{mu:3.5,sd:Math.sqrt(35/12),skew:0,lo:.5,hi:6.5,pts:[1,2,3,4,5,6],fmt:2,
+   pmf:function(){return 1/6;},draw:function(){return 1+Math.floor(Math.random()*6);}};}},
+ coin:{label:'동전',kind:'d',
+   parm:{id:'p',label:'앞면이 나올 확률 p',min:.05,max:.95,step:.01,
+     hint:'앞면을 1, 뒷면을 0 으로 세면 앞면 비율이 곧 표본평균이다.'},
+   build:function(v){var p=v.p;return{mu:p,sd:Math.sqrt(p*(1-p)),skew:(1-2*p)/Math.sqrt(p*(1-p)),
+     lo:-.35,hi:1.35,pts:[0,1],fmt:3,
+     pmf:function(x){return x===1?p:1-p;},draw:function(){return Math.random()<p?1:0;}};}}
+};
+var order=['lognormal','normal','uniform','bimodal','betaU','betaJ','pareto','dice','coin'];
+
+/* ── 상태 ───────────────────────────────────────────── */
+var FIVE=[2,4,6,8,10];
+var st={mode:'dist',pop:'lognormal',pv:{sl:.7,p:.5},n:10,playing:false,speed:1,
+        means:[],cells:null,m3:'equal',cases:0,ymax:0,inSE:[0,0,0],seC:1,note3:'',blo:0,bhi:1,last:null,phase:3,frac:1,anim:null,
+        box:[1,2,3,4,5,6,7,8,9,10],repl:'with',exact:null};
+var D=null;
+
+function isProp(){return st.box.every(function(v){return v===0||v===1;});}
+function boxStats(){
+  var b=st.box,N=b.length,s=0;for(var i=0;i<N;i++)s+=b[i];
+  var mu=s/N,v=0;for(var j=0;j<N;j++)v+=Math.pow(b[j]-mu,2);
+  return {mu:mu,sd:Math.sqrt(v/N),N:N};
+}
+function boxD(){
+  var q=boxStats(),lo=Math.min.apply(null,st.box),hi=Math.max.apply(null,st.box);
+  var pad=Math.max((hi-lo)*.12,.5);
+  var pr=isProp();
+  return {mu:q.mu,sd:q.sd,N:q.N,lo:lo-pad,hi:hi+pad,vmin:lo,vmax:hi,fmt:pr?2:(hi>=1000?0:2),prop:pr,
+    draw:function(){return st.box[Math.floor(Math.random()*st.box.length)];}};
+}
+function SE(){
+  /* 모두 복원추출이므로 상자 탭에서도 n 은 뽑는 장수 그대로다 */
+  return D.sd/Math.sqrt(st.n);
+}
+function nf(x){var d=D.fmt;return x.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});}
+
+function gcd(a,b){while(b){var t=a%b;a=b;b=t;}return a;}
+/* 표본평균이 놓일 수 있는 격자 간격 (연속이면 0) */
+function latticeStep(){
+  var vals;
+  if(st.mode==='box')vals=st.box;
+  else if(P[st.pop].kind==='d')vals=D.pts;
+  else return 0;
+  var g=0;
+  for(var i=0;i<vals.length;i++){
+    var v=vals[i];
+    if(Math.abs(v-Math.round(v))>1e-9)return 0;
+    g=gcd(g,Math.abs(Math.round(v)));
+  }
+  return (g||1)/st.n;
+}
+function ncdf(z){
+  var t=1/(1+.2316419*Math.abs(z)),d=.3989422804014327*Math.exp(-z*z/2);
+  var p=d*t*(.319381530+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+  return z>0?1-p:p;
+}
+function niceMax(v){
+  if(v<=5)return 5;
+  var e=Math.pow(10,Math.floor(Math.log10(v))),f=v/e;
+  var m=f<=1?1:f<=1.5?1.5:f<=2?2:f<=3?3:f<=5?5:f<=7.5?7.5:10;
+  return m*e;
+}
+/* 히스토그램 칸: 폭은 격자 간격의 홀수 배, μ(에 가장 가까운 격자점)가 한 칸의 한가운데.
+   칸마다 격자점 수가 같고 경계가 격자점 사이에 놓여 막대가 들쭉날쭉하지 않다. */
+function alignedBins(){
+  var nb=st.nbins||46,wd=(st.bhi-st.blo)/nb,start=st.blo,stp=latticeStep();
+  if(stp>0){
+    var k=Math.max(1,Math.round(wd/stp)); if(k%2===0)k++;
+    wd=k*stp;
+    var base=Math.round(D.mu/stp)*stp,left=base-wd/2;
+    while(left>st.blo)left-=wd;
+    while(left+wd<=st.blo)left+=wd;
+    start=left;
+    nb=Math.max(3,Math.ceil((st.bhi-start)/wd-1e-9));
+    st.blo=start;st.bhi=start+nb*wd;
+  }else{
+    var left2=D.mu-wd/2;
+    while(left2>st.blo)left2-=wd;
+    start=left2;nb=Math.ceil((st.bhi-start)/wd-1e-9);
+    st.blo=start;st.bhi=start+nb*wd;
+  }
+  return {nb:nb,wd:wd,start:start};
+}
+/* 표본평균이 가질 수 있는 값마다 확률을 구해 둔다 (셀) */
+function buildCells(se){
+  var ex=enumerate();
+  if(ex){
+    /* 정확한 확률을 '값의 위치'로 칸에 담는다 — 상자 숫자가 불규칙해도 칸은 고르게,
+       μ 가 가운데 칸의 한가운데 오도록 */
+    var bins=alignedBins(),cc0=[];
+    for(var q=0;q<bins.nb;q++)cc0.push({v:bins.start+(q+.5)*bins.wd,p:0,c:0});
+    ex.forEach(function(c){
+      var k0=Math.floor((c.v-bins.start)/bins.wd+1e-9);
+      if(k0>=0&&k0<bins.nb)cc0[k0].p+=c.p;});
+    st.cells=cc0;st.m3='exact';st.cases=ex.cases;return;}
+  st.cases=0;
+  if(st.mode==='dist'&&P[st.pop].kind==='d'){
+    var pts=D.pts,pr=pts.map(function(v){return D.pmf(v);});
+    var span=(pts[pts.length-1]-pts[0])*st.n;
+    if(span<=600){
+      var cur=new Float64Array(span+1);cur[0]=1;var curHi=0;
+      for(var t=0;t<st.n;t++){
+        var nxt=new Float64Array(span+1);
+        for(var a=0;a<=curHi;a++){ if(!cur[a])continue;
+          for(var j=0;j<pts.length;j++)nxt[a+pts[j]-pts[0]]+=cur[a]*pr[j];}
+        curHi+=pts[pts.length-1]-pts[0];cur=nxt;}
+      var cells=[];
+      for(var k=0;k<=curHi;k++) if(cur[k]>1e-10)
+        cells.push({v:(k+st.n*pts[0])/st.n,p:cur[k],c:0});
+      if(cells.length<=170){st.cells=cells;st.m3='lattice';return;}
+    }
+  }
+  var bins=alignedBins(),nb=bins.nb,wd=bins.wd,start=bins.start;
+  var cc=[];
+  for(var i=0;i<nb;i++){
+    var a2=start+i*wd,b2=a2+wd;
+    cc.push({v:a2+wd/2,p:ncdf((b2-D.mu)/se)-ncdf((a2-D.mu)/se),c:0});
+  }
+  st.cells=cc;st.m3='equal';
+}
+/* ── 정확한 표본분포(완전열거) ──────────────────────── */
+function choose(n,k){var r=1;for(var i=0;i<k;i++)r=r*(n-i)/(i+1);return r;}
+function enumerate(){
+  if(st.mode!=='box')return null;
+  var vals=st.box.slice(),N=vals.length,n=st.repl==='with'?st.n:Math.min(st.n,N); /* 복원추출이면 n 장을 그대로 */
+  var total=st.repl==='with'?choose(N+n-1,n):choose(N,n);
+  if(!isFinite(total)||total>60000)return null;
+  var out=[],fac=[1];for(var i=1;i<=n;i++)fac[i]=fac[i-1]*i;
+  if(st.repl==='with'){
+    var denom=Math.pow(N,n);
+    (function rec(idx,left,sum,wt){
+      if(idx===N-1){var w=wt/fac[left];out.push([ (sum+vals[idx]*left)/n, w*fac[n]/denom ]);return;}
+      for(var c=0;c<=left;c++)rec(idx+1,left-c,sum+vals[idx]*c,wt/fac[c]);
+    })(0,n,0,1);
+  }else{
+    var cnt=choose(N,n),idxs=[];
+    (function rec2(start,left,sum){
+      if(left===0){out.push([sum/n,1/cnt]);return;}
+      for(var i2=start;i2<=N-left;i2++)rec2(i2+1,left-1,sum+vals[i2]);
+    })(0,n,0);
+  }
+  /* 같은 평균끼리 합친다 — 표본분포는 이산분포다 */
+  var map={},key;
+  out.forEach(function(p){key=p[0].toFixed(9);map[key]=(map[key]||0)+p[1];});
+  var vals=Object.keys(map).map(function(k){return {v:+k,p:map[k],c:0};});
+  vals.sort(function(a,b){return a.v-b.v;});
+  vals.cases=st.repl==='with'?Math.pow(N,n):choose(N,n);
+  return vals;
+}
+
+/* ── 컨트롤 ─────────────────────────────────────────── */
+function $(i){return document.getElementById(i);}
+var TD=$('tab-dist'),TB=$('tab-box');
+TD.onclick=function(){setMode('dist');};
+TB.onclick=function(){setMode('box');};
+function setMode(m){
+  st.mode=m;
+  TD.setAttribute('aria-selected',m==='dist');TB.setAttribute('aria-selected',m==='box');
+  $('side-dist').style.display=m==='dist'?'flex':'none';
+  $('side-box').hidden=m!=='box'; $('side-box').style.display=m==='box'?'flex':'none';
+  $('h1t').textContent=m==='box'?'상자에서 카드 n 장을 뽑는다':'모집단에서 n 개를 뽑는다';
+  $('nq').textContent=m==='box'?'카드를 몇 장 뽑을까':'표본 하나에 몇 개를 뽑을까';
+  rebuild();
+}
+
+var seg=$('popseg');
+order.forEach(function(k){
+  var b=document.createElement('button');b.textContent=P[k].label;b.setAttribute('aria-pressed',k===st.pop);
+  b.onclick=function(){st.pop=k;rebuild();};seg.appendChild(b);});
+function syncSeg(){[].forEach.call(seg.children,function(b,i){b.setAttribute('aria-pressed',order[i]===st.pop);});}
+
+var parm=$('parm');
+function drawParm(){
+  var p=P[st.pop].parm; parm.innerHTML='';
+  if(!p){parm.innerHTML='<div class="hint">이 분포는 조절할 값이 없다.</div>';return;}
+  var r=document.createElement('div');r.className='row';
+  r.innerHTML='<span>'+p.label+'</span><b id="pv">'+(+st.pv[p.id]).toFixed(2)+'</b>';
+  var s=document.createElement('input');s.type='range';s.min=p.min;s.max=p.max;s.step=p.step;
+  s.value=st.pv[p.id];s.id='parmrange';s.setAttribute('aria-label',p.label);
+  s.oninput=function(){st.pv[p.id]=+s.value;$('pv').textContent=(+s.value).toFixed(2);rebuild(true);};
+  var h=document.createElement('div');h.className='hint';h.style.marginTop='6px';h.textContent=p.hint;
+  parm.appendChild(r);parm.appendChild(s);parm.appendChild(h);
+}
+
+/* 상자 편집 */
+var grid=$('boxgrid');
+function drawBox(){
+  grid.innerHTML='';
+  st.box.forEach(function(v,i){
+    var el=document.createElement('input');el.type='text';el.inputMode='decimal';el.value=v;
+    el.id='bx'+i; el.setAttribute('aria-label',(i+1)+'번 카드');
+    el.onchange=function(){var x=parseFloat(el.value);
+      if(!isFinite(x)){el.value=st.box[i];return;}
+      st.box[i]=x;rebuild();};
+    grid.appendChild(el);});
+  $('Nlab').textContent=st.box.length;
+  $('N').value=st.box.length;
+}
+$('N').oninput=function(){
+  var N=+this.value,b=st.box.slice(0,N);
+  while(b.length<N)b.push(Math.round(1+Math.random()*14));
+  st.box=b;drawBox();rebuild();};
+$('b-rand').onclick=function(){
+  st.box=st.box.map(function(){return Math.round(1+Math.random()*19);});drawBox();rebuild();};
+$('b-prop').onclick=function(){
+  var N=st.box.length,k=Math.max(1,Math.round(N*0.4));
+  st.box=st.box.map(function(_,i){return i<k?1:0;});drawBox();rebuild();};
+$('b-five').onclick=function(){st.box=FIVE.slice();drawBox();rebuild();};
+
+/* 이번 주차의 모든 추출은 복원추출로 고정한다 */
+
+var nr=$('n'),npre=$('npre');
+function setN(v){
+  v=Math.max(1,Math.min(2000,Math.round(v)||1));
+  st.n=v;nr.value=v;$('s-n').textContent=v;syncN();clear();
+}
+nr.onchange=function(){setN(+nr.value);};
+nr.oninput=function(){if(+nr.value>=1&&+nr.value<=2000)setN(+nr.value);};
+[1,5,10,30,100,500,1000].forEach(function(v){
+  var b=document.createElement('button');b.textContent='n='+v;
+  b.onclick=function(){setN(v);};npre.appendChild(b);});
+function syncN(){[].forEach.call(npre.children,function(b){
+  b.setAttribute('aria-pressed',+b.textContent.slice(2)===st.n);});}
+
+var spd=$('spd');
+[['느리게',2],['보통',1],['빠르게',.38]].forEach(function(o){
+  var b=document.createElement('button');b.textContent=o[0];b.setAttribute('aria-pressed',o[1]===st.speed);
+  b.onclick=function(){st.speed=o[1];[].forEach.call(spd.children,function(x){x.setAttribute('aria-pressed',x===b);});};
+  spd.appendChild(b);});
+
+$('one').onclick=function(){if(!st.anim)step();};
+$('play').onclick=function(){st.playing=!st.playing;
+  $('play').textContent=st.playing?'❙❙ 멈춤':'▶ 반복 추출';
+  if(st.playing&&!st.anim)step();};
+function burst(k){for(var i=0;i<k;i++)push(sample().m);st.last=null;paint();}
+$('b100').onclick=function(){burst(100);};
+$('b500').onclick=function(){burst(500);};
+$('b1000').onclick=function(){burst(1000);};
+$('reset').onclick=function(){clear();};
+
+/* ── 상태 갱신 ──────────────────────────────────────── */
+function rebuild(keepParm){
+  if(st.mode==='box'){
+    D=boxD(); drawBox();
+    var pr=D.prop;
+    $('propbadge').hidden=!pr; $('prophint').hidden=!pr;
+    $('l-mu').innerHTML=(pr?'모비율 p ':'모평균 μ ')+'<b id="b-mu"></b>';
+    $('b-mu').textContent=nf(D.mu); $('b-sd').textContent=nf(D.sd);
+    $('s-mean-k').textContent=pr?'표본비율들의 평균':'표본평균들의 평균';
+    nr.max=2000;
+    
+  }else{
+    D=P[st.pop].build(st.pv); syncSeg(); if(!keepParm)drawParm();
+    $('s-mean-k').textContent='표본평균들의 평균';
+    nr.max=2000;
+    $('t-mu').textContent=nf(D.mu); $('t-sd').textContent=nf(D.sd);
+    var gsk=D.skew;
+    $('t-sk').textContent=isNaN(gsk)?'무한대':gsk.toFixed(2);
+    if(isNaN(gsk)){
+      $('t-need').innerHTML='이 모집단은 꼬리가 너무 두꺼워 왜도가 무한대다. '+
+        '중심극한정리는 성립하지만 <b>n 이 아주 커야</b> 정규분포에 가까워진다.';
+    }else if(Math.abs(gsk)<.05){
+      $('t-need').innerHTML='왜도가 거의 0 이라 <b>n 이 작아도</b> 금방 종 모양이 된다.';
+    }else{
+      var need=Math.ceil(25*gsk*gsk);
+      $('t-need').innerHTML='표본평균의 왜도 γ/√n = <b>'+(gsk/Math.sqrt(st.n)).toFixed(2)+
+        '</b> · 경험규칙(n ≥ 25γ²)이 요구하는 크기는 <b>n ≈ '+need.toLocaleString('ko-KR')+'</b>';
+    }
+  }
+  syncN(); clear();
+}
+function clear(){
+  cancelAnimationFrame(st.anim);st.anim=null;
+  st.means=[];st.last=null;st.phase=3;st.frac=1;st.ymax=0;
+  var se=SE(),half=Math.max(se*4,(D.hi-D.lo)*0.02);
+  if(st.mode==='box'){half=Math.max(se*4,(D.vmax-D.vmin)*.08);
+    half=Math.min(half,Math.max(D.mu-D.vmin,D.vmax-D.mu)+(D.vmax-D.vmin)*.06);}
+  else if(D.lo>=0&&D.mu-half<0)half=D.mu;
+  /* ③ 은 ② 를 μ 를 중심으로 확대한 그림 — μ 의 가로 위치를 ①·②·③ 에서 같게 둔다 */
+  var f=(D.mu-D.lo)/(D.hi-D.lo),W3=Math.max(half/f,half/(1-f));
+  W3=Math.min(W3,D.hi-D.lo);
+  st.vlo=D.mu-f*W3; st.vhi=st.vlo+W3; st.zoom=(D.hi-D.lo)/W3;
+  st.nbins=Math.max(46,Math.min(140,Math.round(46*W3/(2*half))));
+  st.blo=st.vlo;st.bhi=st.vhi;
+  st.inSE=[0,0,0];st.seC=se;
+  buildCells(se);
+  $('s-mean-t').textContent=(st.mode==='box'&&D.prop?'이론값 = 모비율 p = ':'이론값 = 기댓값 μ = ')+nf(D.mu);
+  $('s-sd-t').textContent='이론값 = 표준오차 SE = σ/√n = '+nf(se);
+  $('s-se-t').textContent='모집단 σ = '+nf(D.sd);
+  $('n3').innerHTML='<b style="color:var(--rust)">중심 = 기댓값 μ = '+nf(D.mu)+
+    '  ·  표준편차 = 표준오차 SE = σ/√n = '+nf(se)+'</b>'+
+    '<span style="opacity:.72">　— σ를 알 때. 모르면 표본 하나의 s로 ŜE = s/√n 를 쓴다</span>';
+  if(st.m3==='exact'){
+    var c0=st.cases;
+    st.note3='연한 막대 = 가능한 표본 '+(c0<=1e7?c0.toLocaleString('ko-KR')+'가지':'전부')+
+      '를 모두 센 정확한 기대도수';
+  }else if(st.m3==='lattice'){
+    st.note3='연한 막대 = 정확한 확률로 계산한 기대도수 (값 '+st.cells.length+'가지)';
+  }else st.note3='연한 막대 = 정규근사 N(μ, SE²)에서 기대되는 도수 — 치우친 분포에서는 어긋난다';
+  paint();
+}
+function sample(){
+  var v=[],s=0,i;
+  if(st.mode==='box'&&st.repl==='without'){
+    var pool=st.box.slice(),k=Math.min(st.n,pool.length);
+    for(i=0;i<k;i++){var j=Math.floor(Math.random()*pool.length);v.push(pool[j]);s+=pool[j];pool.splice(j,1);}
+  }else{
+    for(i=0;i<st.n;i++){var x=D.draw();v.push(x);s+=x;}
+  }
+  return {v:v,m:s/v.length};
+}
+function push(m){
+  if(st.means.length>20000)return;
+  st.means.push(m);
+  var dd=Math.abs(m-D.mu),se1=st.seC||1;
+  if(dd<=se1)st.inSE[0]++;
+  if(dd<=2*se1)st.inSE[1]++;
+  if(dd<=3*se1)st.inSE[2]++;
+  var A=st.cells; if(!A||!A.length)return;
+  if(st.m3==='equal'||st.m3==='exact'){
+    var k=Math.floor((m-st.blo)/(st.bhi-st.blo)*A.length+1e-9);
+    if(k>=0&&k<A.length)A[k].c++;
+    return;
+  }
+  var lo=0,hi=A.length-1;
+  while(lo<hi){var mid=(lo+hi)>>1; if(A[mid].v<m)lo=mid+1; else hi=mid;}
+  if(lo>0&&Math.abs(A[lo-1].v-m)<Math.abs(A[lo].v-m))lo--;
+  A[lo].c++;
+}
+function step(){
+  var s=sample(); st.last=s; st.phase=0; var t0=performance.now();
+  cancelAnimationFrame(st.anim);
+  var dur=[330,330,300,300].map(function(d){return d*st.speed;});
+  var total=dur.reduce(function(a,b){return a+b;},0), pushed=false;
+  st.anim=requestAnimationFrame(function loop(now){
+    var e=now-t0,acc=0,ph=3,fr=1;
+    for(var i=0;i<4;i++){ if(e<acc+dur[i]){ph=i;fr=(e-acc)/dur[i];break;} acc+=dur[i]; }
+    st.phase=ph; st.frac=Math.max(0,Math.min(1,fr));
+    if(ph>=3&&!pushed){push(s.m);pushed=true;}
+    paint();
+    if(e<total){st.anim=requestAnimationFrame(loop);}
+    else{st.anim=null;if(!pushed)push(s.m);st.phase=3;st.frac=1;paint();
+         if(st.playing)st.anim=requestAnimationFrame(function(){st.anim=null;step();});}
+  });
+}
+
+/* ── 그리기 ─────────────────────────────────────────── */
+function cs(id){return getComputedStyle(document.documentElement).getPropertyValue(id).trim();}
+var C={},ctx={};
+var SZ={};
+['c1','c2','c3'].forEach(function(id){C[id]=$(id);ctx[id]=C[id].getContext('2d');
+  SZ[id]=[C[id].getAttribute('width')|0, C[id].getAttribute('height')|0];});
+function prep(id){
+  var el=C[id],sz=SZ[id],cw=sz[0],ch=sz[1];
+  el.width=Math.round(cw*dpr); el.height=Math.round(ch*dpr);
+  if(window.matchMedia('(max-width:900px)').matches) el.style.height='';
+  var g=ctx[id];g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);
+  return {g:g,w:cw,h:ch};
+}
+function xmap(x,lo,hi,L,R){return L+(x-lo)/(hi-lo)*(R-L);}
+function short(x){
+  if(D.fmt>0)return x.toFixed(D.fmt);
+  if(Math.abs(x)>=10000)return (x/10000).toFixed(1).replace(/\.0$/,'')+'만';
+  return Math.round(x).toLocaleString('ko-KR');
+}
+function axis(g,w,h,lo,hi){
+  var L=62,R=w-18,B=h-27;
+  g.strokeStyle=cs('--line');g.lineWidth=1;
+  g.beginPath();g.moveTo(L,B+.5);g.lineTo(R,B+.5);g.stroke();
+  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='center';
+  for(var i=0;i<=6;i++){var t=lo+(hi-lo)*i/6,X=xmap(t,lo,hi,L,R);
+    g.beginPath();g.moveTo(X,B);g.lineTo(X,B+4);g.stroke();
+    g.fillText(short(t),X,B+19);}
+  return {L:L,R:R,B:B};
+}
+function muline(g,X,top,B,label){
+  g.strokeStyle=cs('--rust');g.lineWidth=2;g.setLineDash([5,4]);
+  g.beginPath();g.moveTo(X,top);g.lineTo(X,B);g.stroke();g.setLineDash([]);
+  if(label){g.fillStyle=cs('--rust');g.font='600 16px '+cs('--body');g.textAlign='left';
+    g.fillText(label,X+7,top+12);}
+}
+function paint(){ pane1(); pane2(); pane3(); stats(); }
+
+function pane1(){
+  var o=prep('c1'),g=o.g,w=o.w,h=o.h;
+  if(st.mode==='box')return paneBox(o);
+  var lo=D.lo,hi=D.hi,ax=axis(g,w,h,lo,hi),L=ax.L,R=ax.R,B=ax.B,T=14;
+  if(P[st.pop].kind==='c'){
+    var N=280,mx=0,ys=[],i;
+    for(i=0;i<=N;i++){var x=lo+(hi-lo)*i/N,y=D.pdf(x);if(!isFinite(y))y=0;ys.push(y);if(y>mx)mx=y;}
+    g.beginPath();g.moveTo(L,B);
+    for(i=0;i<=N;i++)g.lineTo(L+(R-L)*i/N,B-(ys[i]/mx)*(B-T));
+    g.lineTo(R,B);g.closePath();g.fillStyle=cs('--wash');g.fill();
+    g.strokeStyle=cs('--dot');g.lineWidth=1.6;g.beginPath();
+    for(i=0;i<=N;i++){var X=L+(R-L)*i/N,Y=B-(ys[i]/mx)*(B-T);i?g.lineTo(X,Y):g.moveTo(X,Y);}
+    g.stroke();
+  }else{
+    var mxp=0;D.pts.forEach(function(p){mxp=Math.max(mxp,D.pmf(p));});
+    D.pts.forEach(function(p){
+      var X=xmap(p,lo,hi,L,R),bw=Math.min(54,(R-L)/(D.pts.length*1.9)),Hh=(D.pmf(p)/mxp)*(B-T);
+      g.fillStyle=cs('--wash');g.fillRect(X-bw/2,B-Hh,bw,Hh);
+      g.strokeStyle=cs('--dot');g.lineWidth=1.4;g.strokeRect(X-bw/2+.5,B-Hh+.5,bw-1,Hh-1);});
+  }
+  muline(g,xmap(D.mu,lo,hi,L,R),T-6,B,'μ = '+nf(D.mu));
+  if(st.last){
+    var alpha=st.phase===0?(.35+.65*st.frac):(st.phase===1?1-st.frac*.75:.2);
+    g.globalAlpha=Math.max(.12,alpha);g.fillStyle=cs('--blue');
+    st.last.v.forEach(function(x,i2){
+      var X=xmap(x,lo,hi,L,R),Y=B-6-((i2*13)%44);
+      g.beginPath();g.arc(X,Y,4.3,0,6.284);g.fill();});
+    g.globalAlpha=1;
+  }
+  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='left';
+  g.fillText('모집단 분포',L,T-1);
+  $('n1').textContent=D.slow?'꼬리가 두꺼운 모집단 — CLT 는 성립하지만 아주 느리다':'표시된 점이 이번에 뽑힌 값';
+}
+
+function paneBox(o){
+  var g=o.g,w=o.w,h=o.h,N=st.box.length;
+  var cw=Math.min(118,(w-60)/N-9),chh=Math.min(84,h-66),gap=((w-40)-N*cw)/(N+1);
+  var picked={};
+  if(st.last&&st.phase<=1){
+    /* 복원추출에서는 같은 카드가 여러 번 뽑힐 수 있어 개수로 센다 */
+    st.last.v.forEach(function(v){
+      for(var i=0;i<N;i++)if(st.box[i]===v){picked[i]=(picked[i]||0)+1;break;}});
+  }
+  for(var i=0;i<N;i++){
+    var X=20+gap+i*(cw+gap),Y=22, on=picked[i];
+    g.fillStyle=on?cs('--blue'):cs('--wash');
+    g.strokeStyle=on?cs('--blue'):cs('--line');g.lineWidth=on?2:1;
+    g.beginPath();g.roundRect(X,Y,cw,chh,5);g.fill();g.stroke();
+    g.fillStyle=on?cs('--paper'):cs('--ink');
+    var txt=nf(st.box[i]);
+    var fs=Math.min(27,Math.max(12,(cw-14)/(txt.length*0.56)));
+    g.font='600 '+fs+'px '+cs('--body');g.textAlign='center';g.textBaseline='middle';
+    g.fillText(txt,X+cw/2,Y+chh/2);
+    g.textBaseline='alphabetic';
+    if(on>1){g.fillStyle=cs('--rust');g.font='700 16px '+cs('--body');
+      g.fillText('×'+on,X+cw-12,Y+15);}
+  }
+  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='left';
+  g.fillText('상자 = 모집단 (카드 '+N+'장)',20,16);
+  g.textAlign='right';
+  g.fillText((D.prop?'모비율 p = ':'모평균 μ = ')+nf(D.mu)+'    모표준편차 σ = '+nf(D.sd),w-20,16);
+  g.textAlign='left';
+  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');
+  g.fillText(st.repl==='with'?'복원추출 — 같은 카드가 다시 나올 수 있다':'비복원추출 — 뽑은 카드는 빼 둔다',20,h-8);
+  $('n1').textContent=st.last?('이번에 뽑힌 카드 '+st.last.v.length+'장'):'카드를 뽑으면 파랗게 표시된다';
+}
+
+function pane2(){
+  var o=prep('c2'),g=o.g,w=o.w,h=o.h,lo=D.lo,hi=D.hi;
+  var ax=axis(g,w,h,lo,hi),L=ax.L,R=ax.R,B=ax.B,lane=B-42;
+  g.strokeStyle=cs('--line');g.lineWidth=1;
+  g.beginPath();g.moveTo(L,lane+.5);g.lineTo(R,lane+.5);g.stroke();
+  muline(g,xmap(D.mu,lo,hi,L,R),13,B,null);
+  if(!st.last){
+    g.fillStyle=cs('--ink-2');g.font='16px '+cs('--body');g.textAlign='center';
+    g.fillText('표본을 뽑으면 여기에 뽑힌 값들이 놓인다',(L+R)/2,lane-14);
+    $('n2').textContent='—';return;
+  }
+  var s=st.last,XMN=xmap(s.m,lo,hi,L,R);
+  var conv=st.phase>=2?(st.phase===2?st.frac:1):0, appear=st.phase===0?st.frac:1;
+  g.fillStyle=cs('--blue');
+  var vv=s.v.length>240?s.v.slice(0,240):s.v;
+  vv.forEach(function(x,i){
+    var X0=xmap(x,lo,hi,L,R),X=X0+(XMN-X0)*conv,Y=lane-9-((i*11)%34)*(1-conv);
+    g.globalAlpha=.30+.55*appear;g.beginPath();g.arc(X,Y,4.3,0,6.284);g.fill();});
+  g.globalAlpha=1;
+  if(st.phase>=2){
+    g.fillStyle=cs('--green');g.beginPath();
+    var sz=7.5;g.moveTo(XMN,lane-9-sz);g.lineTo(XMN+sz,lane-9);g.lineTo(XMN,lane-9+sz);g.lineTo(XMN-sz,lane-9);
+    g.closePath();g.fill();
+    g.font='700 16px '+cs('--body');g.textAlign='center';
+    g.fillText((D.prop?'p̂ = ':'X̄ = ')+nf(s.m),XMN,lane-24);
+  }
+  $('n2').textContent='n = '+s.v.length+' · '+(D.prop?'p̂':'X̄')+' = '+nf(s.m)+
+    ' · 차이 '+(s.m-D.mu>=0?'+':'')+nf(s.m-D.mu);
+}
+
+function pane3(){
+  var o=prep('c3'),g=o.g,w=o.w,h=o.h,lo=st.vlo,hi=st.vhi;
+  var ax=axis(g,w,h,lo,hi),L=ax.L,R=ax.R,B=ax.B,T=20;
+  var A=st.cells||[],sim=st.means.length;
+  var need=4;
+  A.forEach(function(c){ if(c.c>need)need=c.c; var e=sim*c.p; if(e>need)need=e;});
+  st.ymax=Math.max(st.ymax||0,niceMax(need*1.28));
+  function yy(v){return B-(v/st.ymax)*(B-T);}
+  g.strokeStyle=cs('--line');g.font='14px '+cs('--body');
+  for(var t=1;t<=4;t++){
+    var gv=st.ymax*t/4;
+    g.globalAlpha=.4;g.beginPath();g.moveTo(L,yy(gv));g.lineTo(R,yy(gv));g.stroke();g.globalAlpha=1;
+    g.fillStyle=cs('--ink-2');g.textAlign='right';
+    g.fillText(Math.round(gv).toLocaleString('ko-KR'),L-6,yy(gv)+4);
+  }
+  var eq=st.m3==='equal'||st.m3==='exact';
+  var bw=eq?((st.bhi-st.blo)/A.length)*(R-L)/(hi-lo):Math.max(3,Math.min(42,(R-L)/(A.length*1.22)));
+  g.save();g.beginPath();g.rect(L,0,R-L,B+1);g.clip();
+  A.forEach(function(c,i){
+    var X=xmap(c.v,lo,hi,L,R);
+    var exp=sim*c.p;
+    if(exp>0.35){
+      g.fillStyle=cs('--wash');g.fillRect(X-bw/2,yy(exp),bw-1,B-yy(exp));
+      g.strokeStyle=cs('--dot');g.lineWidth=1;
+      g.strokeRect(X-bw/2+.5,yy(exp)+.5,bw-2,Math.max(0,B-yy(exp)-1));
+    }
+    if(c.c){
+      g.fillStyle=cs('--blue');g.globalAlpha=.86;
+      g.fillRect(X-bw/2+1.6,yy(c.c),Math.max(1,bw-3.2),B-yy(c.c));g.globalAlpha=1;}
+  });
+  g.restore();
+  muline(g,xmap(D.mu,lo,hi,L,R),T-12,B,null);
+  if(st.last&&st.phase>=2){
+    /* ② 에서의 위치에서 출발해 ③ 의 위치로 떨어진다 — μ 가 같은 세로선이라 같은 쪽으로 */
+    var fall=st.phase===3?st.frac:0;
+    var X2=xmap(st.last.m,D.lo,D.hi,L,R),X3=xmap(st.last.m,lo,hi,L,R),XN=X2+(X3-X2)*fall;
+    g.fillStyle=cs('--green');g.globalAlpha=st.phase===3?1:.5;
+    var Y3=T-16+fall*(B-T+8),sz=7.5;
+    g.beginPath();g.moveTo(XN,Y3-sz);g.lineTo(XN+sz,Y3);g.lineTo(XN,Y3+sz);g.lineTo(XN-sz,Y3);
+    g.closePath();g.fill();g.globalAlpha=1;
+  }
+  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='left';
+  g.fillText((D.prop?'표본비율 ':'표본평균 ')+sim.toLocaleString('ko-KR')+'개 · 세로축은 도수',L,T-6);
+  g.textAlign='right';g.font='14px '+cs('--body');g.fillStyle=cs('--ink-2');
+  g.fillText(st.note3||'',R,T-6);
+  g.textAlign='left';g.font='15px '+cs('--body');
+  /* ±1 SE 괄호 — 이 분포의 '표준편차'가 곧 표준오차임을 눈으로 */
+  var se3=st.seC||SE(),XA=xmap(D.mu-se3,lo,hi,L,R),XB2=xmap(D.mu+se3,lo,hi,L,R),YB=T+13;
+  g.strokeStyle=cs('--rust');g.lineWidth=2;
+  g.beginPath();g.moveTo(XA,YB);g.lineTo(XB2,YB);
+  g.moveTo(XA,YB);g.lineTo(XA,YB+9);g.moveTo(XB2,YB);g.lineTo(XB2,YB+9);g.stroke();
+  g.fillStyle=cs('--rust');g.font='700 15px '+cs('--body');g.textAlign='center';
+  var sl='표준편차 = 표준오차 SE = '+nf(se3),sw=g.measureText(sl).width;
+  var sx=Math.max(L+sw/2,Math.min(R-sw/2,(XA+XB2)/2));
+  /* 괄호가 왼쪽 끝 제목과 겹치면 글자를 괄호 아래로 */
+  var under=sx-sw/2<L+330;
+  g.fillText(sl,sx,under?YB+27:YB-7);
+
+  /* 좌: 정규분포가 말하는 비율 · 우: 실제로 그 안에 들어온 비율 */
+  var ROW=[['μ ± 1 SE','68.3%'],['μ ± 2 SE','95.4%'],['μ ± 3 SE','99.7%']];
+  var lh=27,y0=(T+B)/2-lh;
+  /* μ 가 왼쪽에 치우치면 막대가 왼쪽에 몰리므로 '정규분포라면' 표를 오른쪽 표 옆으로 옮긴다 */
+  var fmu=(D.mu-lo)/(hi-lo),TL=fmu<0.4?R-420:L+14;
+  g.textAlign='left';g.font='15px '+cs('--body');g.fillStyle=cs('--ink-2');
+  g.fillText('정규분포라면',TL,y0-24);
+  ROW.forEach(function(r,i){
+    g.font='16px '+cs('--body');g.fillStyle=cs('--ink-2');
+    g.fillText(r[0],TL,y0+i*lh);
+    g.font='700 17px '+cs('--body');g.fillStyle=cs('--ink');
+    g.fillText(r[1],TL+102,y0+i*lh);
+  });
+  g.textAlign='right';g.font='15px '+cs('--body');g.fillStyle=cs('--ink-2');
+  g.fillText('실제로 들어온 비율',R-14,y0-24);
+  ROW.forEach(function(r,i){
+    var v=sim?(st.inSE[i]/sim*100).toFixed(1)+'%':'—';
+    g.font='700 18px '+cs('--body');g.fillStyle=cs('--blue');
+    g.fillText(v,R-14,y0+i*lh);
+  });
+}
+function stats(){
+  var m=st.means,k=m.length;
+  $('s-cnt').textContent=k.toLocaleString('ko-KR');
+  if(!k){$('s-mean').textContent='—';$('s-sd').textContent='—';}
+  else{
+    var s=0,i;for(i=0;i<k;i++)s+=m[i];var mu=s/k,v=0;
+    for(i=0;i<k;i++)v+=Math.pow(m[i]-mu,2);
+    $('s-mean').textContent=nf(mu);
+    $('s-sd').textContent=k>1?nf(Math.sqrt(v/(k-1))):'—';
+  }
+  var box=$('vals');
+  if(!st.last){ if(!k)box.textContent='[+1회] 를 누르면 뽑힌 값들이 여기 나타난다.'; }
+  else{
+    var show=st.last.v.slice(0,12).map(function(x){return nf(x);}).join(' · ');
+    var lv=st.last.v,ln=lv.length,ls=0,li;
+    for(li=0;li<ln;li++)ls+=Math.pow(lv[li]-st.last.m,2);
+    var sHat=ln>1?Math.sqrt(ls/(ln-1)):null;
+    box.innerHTML='<span>'+show+(ln>12?' · … ('+ln+'개)':'')+'</span><br>이 '+
+      ln+'개의 '+(D.prop?'비율':'평균')+' X̄ → <span>'+nf(st.last.m)+'</span>'+
+      (sHat===null?'':'  ·  표준편차 s → <span>'+nf(sHat)+
+        '</span><br>추정 표준오차 ŜE = s/√n = <span>'+nf(sHat/Math.sqrt(ln))+'</span>');
+  }
+}
+
+/* ── 시작 ───────────────────────────────────────────── */
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    this.beginPath();this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);
+    this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};
+}
+drawBox(); setMode('dist');
+$('s-n').textContent=st.n;
+window.addEventListener('resize',fit);
+if(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').addEventListener)
+  window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);
+fit(); step();
+})();
+</script>
+
+</body></html>
+
+<!-- econviz shell (GitHub/블로그용) -->
+<style>
+html.embed body, html.embed .ht{min-height:0!important}
+</style>
+<script>
+(function(){
+  var emb = window.self !== window.top;
+  if (emb) document.documentElement.classList.add('embed');
+  var NARROW = 900, done = [];
+  function own(el){ for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) return true; return false; }
+  function check(el){
+    var t = el.tagName;
+    if (t === 'SCRIPT' || t === 'STYLE' || t === 'CANVAS' || el.closest('svg,.katex,#cred,footer,.econviz-skip')) return;
+    if (!own(el) && t !== 'INPUT' && t !== 'SELECT' && t !== 'BUTTON') return;
+    if (el.dataset.fsb) return;
+    var fs = parseFloat(getComputedStyle(el).fontSize);
+    if (fs && fs < 12.95){ el.dataset.fs0 = el.style.fontSize; el.dataset.fsb = 1; el.style.fontSize = '13px'; done.push(el); }
+  }
+  function scan(root){ if (root.nodeType !== 1) root = root.parentElement; if (!root) return; check(root); var all = root.getElementsByTagName('*'); for (var i = 0; i < all.length; i++) check(all[i]); }
+  var narrowNow = null;
+  function bump(roots){
+    var narrow = window.innerWidth <= NARROW;
+    if (!narrow){ if (narrowNow !== false){ done.forEach(function(el){ el.style.fontSize = el.dataset.fs0 || ''; delete el.dataset.fsb; }); done = []; } narrowNow = false; return; }
+    if (narrowNow !== true || !roots){ narrowNow = true; scan(document.body); return; }
+    roots.forEach(scan);
+  }
+  var lastH = 0;
+  function post(){
+    if (!emb) return;
+    var b = document.body, h = Math.ceil(Math.max(b.scrollHeight, b.getBoundingClientRect().bottom + window.scrollY));
+    if (Math.abs(h - lastH) > 2){ lastH = h; parent.postMessage({type:'econviz-height', h:h}, '*'); }
+  }
+  var q = 0, pend = [], full = true;
+  function tick(recs){
+    if (recs && recs.length && recs[0].addedNodes){ recs.forEach(function(r){ r.addedNodes.forEach(function(n){ pend.push(n); }); }); } else full = true;
+    if (q) return;
+    q = requestAnimationFrame(function(){ q = 0; var r = full ? null : pend; pend = []; full = false; bump(r); post(); });
+  }
+  function start(){
+    tick();
+    new MutationObserver(function(r){ tick(r); }).observe(document.body, {childList:true, subtree:true});
+    if (window.ResizeObserver) new ResizeObserver(function(){ tick(); }).observe(document.body);
+    window.addEventListener('resize', function(){ tick(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ tick(); });
+    setTimeout(function(){ tick(); }, 600); setTimeout(function(){ tick(); }, 2000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+</body></html>

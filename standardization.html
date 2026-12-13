@@ -1,0 +1,616 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>표준화</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 레이아웃: 1600×900 고정 무대를 통째로 축소·확대 — 차트와 글자가 같은 비율로 변한다.
+   좁은 화면에서는 무대를 풀고 한 줄로 쌓는다. */
+:root{
+  --paper:#FBFAF8; --card:#FFFFFF; --ink:#26333F; --ink-2:#5B6672; --line:#DFE3E8;
+  --rust:#B5652D; --blue:#2F6FAF; --green:#2E7D5B; --wash:#EDF1F5; --dot:#9FB4C7;
+  --display:"Gowun Batang",Georgia,"Times New Roman",serif;
+  --body:"IBM Plex Sans KR",-apple-system,"Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#14191E; --card:#1C232A; --ink:#E6EAEE; --ink-2:#9BA7B4; --line:#2E3842;
+  --rust:#D98A4E; --blue:#6BA3DB; --green:#5FB08A; --wash:#232C35; --dot:#55687A;
+  color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#14191E; --card:#1C232A; --ink:#E6EAEE; --ink-2:#9BA7B4; --line:#2E3842;
+  --rust:#D98A4E; --blue:#6BA3DB; --green:#5FB08A; --wash:#232C35; --dot:#55687A;
+  color-scheme:dark;}
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);margin:0}
+#fit{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px}
+#hold{position:relative;width:100%;overflow:hidden}
+#stage{position:absolute;top:0;left:0;width:1600px;height:900px;transform-origin:top left;display:flex;flex-direction:column;gap:12px}
+
+h1{font-family:var(--display);font-size:32px;font-weight:700;margin:0;letter-spacing:-.01em}
+.sub{font-size:15px;color:var(--ink-2);margin-top:3px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;border-bottom:2px solid var(--ink);padding-bottom:9px}
+.htop{display:flex;align-items:center;gap:18px}
+.tabs{display:flex;gap:4px}
+.tabs button{font-family:var(--display);font-size:16px;font-weight:700;padding:7px 15px;border:1px solid var(--line);
+  border-bottom:none;background:transparent;color:var(--ink-2);border-radius:3px 3px 0 0;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.stats{display:flex;gap:9px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:7px 13px;min-width:164px}
+.stat .k{font-size:11.5px;color:var(--ink-2);letter-spacing:.04em}
+.stat .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25}
+.stat .t{font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.stat.hi .v{color:var(--rust)}
+
+main{flex:1;display:flex;gap:15px;min-height:0}
+#side{width:376px;flex:none;display:flex;flex-direction:column;gap:10px}
+#panes{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:11px 13px;flex:none}
+.card h2{font-size:13.5px;font-weight:700;margin:0 0 8px;letter-spacing:.03em;color:var(--ink-2)}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:8px 12px 5px;display:flex;flex-direction:column;min-height:0}
+.pane .hd{display:flex;align-items:baseline;gap:9px;margin-bottom:2px}
+.pane .num{font-family:var(--display);font-size:16px;font-weight:700;color:var(--rust)}
+.pane .ttl{font-size:14.5px;font-weight:600}
+.pane .note{font-size:12.5px;color:var(--ink-2);margin-left:auto;font-variant-numeric:tabular-nums;text-align:right}
+canvas{display:block;width:100%;height:auto}
+
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{font-family:var(--body);font-size:12.5px;padding:5px 9px;border:1px solid var(--line);background:transparent;
+  color:var(--ink-2);border-radius:2px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
+.seg button:focus-visible,.act:focus-visible,input:focus-visible,.tabs button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.row{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--ink-2);margin-bottom:4px}
+.row b{color:var(--ink);font-size:14.5px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--rust);margin:0}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.act{flex:1;min-width:62px;font-family:var(--body);font-size:13.5px;font-weight:600;padding:9px 7px;border-radius:2px;
+  border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
+.act.ghost{background:transparent;color:var(--ink)}
+.act[disabled]{opacity:.35;cursor:not-allowed}
+.hint{font-size:12px;color:var(--ink-2);line-height:1.5}
+.hint b{color:var(--rust)}
+.vals{font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;line-height:1.55}
+.vals span{color:var(--ink)}
+.theory{display:flex;gap:15px;font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.theory b{color:var(--ink)}
+
+#boxgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+input[type=number]{font-family:var(--body);font-size:16px;font-weight:600;width:84px;text-align:right;
+  padding:4px 6px;border:1px solid var(--line);border-radius:2px;background:var(--paper);color:var(--ink)}
+#boxgrid input{font-family:var(--body);font-size:14px;font-variant-numeric:tabular-nums;text-align:center;
+  padding:7px 2px;border:1px solid var(--line);border-radius:2px;background:var(--paper);color:var(--ink);width:100%}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:2px;
+  background:var(--rust);color:var(--paper);letter-spacing:.03em}
+
+@media (max-width:900px){
+  #stage{position:static!important;width:100%!important;height:auto!important;transform:none!important}
+  #hold{height:auto!important;overflow:visible}
+  header{flex-direction:column;align-items:flex-start;gap:11px}
+  .stats{flex-wrap:wrap;width:100%}
+  .stat{flex:1 1 44%;min-width:0}
+  main{flex-direction:column}
+  #side{width:100%}
+  h1{font-size:24px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>
+.sub2{font-size:12px;color:var(--ink-2);margin-top:3px;line-height:1.5}
+.fld{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12.5px;color:var(--ink-2)}
+.fld input[type=number]{width:78px}
+.dotA,.dotB{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.dotA{background:var(--blue)} .dotB{background:var(--green)}
+.tblz{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.tblz th{font-size:11.5px;color:var(--ink-2);font-weight:600;text-align:right;padding:3px 8px;border-bottom:1px solid var(--line)}
+.tblz th:first-child{text-align:left}
+.tblz td{padding:3px 8px;text-align:right;border-bottom:1px solid var(--line)}
+.tblz td:first-child{text-align:left;color:var(--ink-2)}
+.tblz tr.on td{color:var(--rust);font-weight:700;background:var(--wash)}
+
+#cred{max-width:1600px;margin:9px auto 0;padding:0 2px;font-size:12px;color:var(--ink-2);
+  opacity:.72;text-align:right;letter-spacing:.01em}
+@media (max-width:900px){#cred{text-align:left;margin-top:14px}}
+</style>
+<div id="fit"><div id="hold"><div id="stage">
+
+  <header>
+    <div class="htop">
+      <div>
+        <h1>표준화</h1>
+        <div class="sub">평균을 빼고 표준편차로 나누면, 서로 다른 분포를 같은 자로 잴 수 있다</div>
+      </div>
+      <div class="tabs" role="tablist">
+        <button id="tab-cmp" role="tab" aria-selected="true">두 점수 비교</button>
+        <button id="tab-area" role="tab" aria-selected="false">가운데 몇 %?</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k" id="k1">—</div><div class="v" id="v1">—</div><div class="t" id="t1">—</div></div>
+      <div class="stat"><div class="k" id="k2">—</div><div class="v" id="v2">—</div><div class="t" id="t2">—</div></div>
+      <div class="stat hi"><div class="k" id="k3">—</div><div class="v" id="v3">—</div><div class="t" id="t3">—</div></div>
+      <div class="stat"><div class="k" id="k4">—</div><div class="v" id="v4">—</div><div class="t" id="t4">—</div></div>
+    </div>
+  </header>
+
+  <main>
+    <div id="side">
+
+      <!-- ── 비교 탭 ───────────────────────────── -->
+      <div class="card" id="cA">
+        <h2><span class="dotA"></span>과목 A</h2>
+        <div class="fld"><span>평균 μ</span><input type="number" id="muA" value="70" step="1" min="0" max="200"></div>
+        <div class="fld"><span>표준편차 σ</span><input type="number" id="sdA" value="12" step="1" min="1" max="100"></div>
+        <div class="row"><span>내 원점수</span><b id="xAv">82</b></div>
+        <input type="range" id="xA" min="0" max="140" step="1" value="82" aria-label="과목 A 원점수">
+      </div>
+
+      <div class="card" id="cB">
+        <h2><span class="dotB"></span>과목 B</h2>
+        <div class="fld"><span>평균 μ</span><input type="number" id="muB" value="55" step="1" min="0" max="200"></div>
+        <div class="fld"><span>표준편차 σ</span><input type="number" id="sdB" value="20" step="1" min="1" max="100"></div>
+        <div class="row"><span>내 원점수</span><b id="xBv">75</b></div>
+        <input type="range" id="xB" min="0" max="140" step="1" value="75" aria-label="과목 B 원점수">
+      </div>
+
+      <div class="card" id="cT">
+        <h2>무엇을 표준화하는가</h2>
+        <div class="seg" style="margin-bottom:7px">
+          <button id="m-one" aria-pressed="true">한 사람의 점수</button>
+          <button id="m-avg" aria-pressed="false">n 명의 평균</button>
+        </div>
+        <div id="nwrap" style="display:none">
+          <div class="row"><span>몇 명의 평균인가</span><b id="nv">25</b></div>
+          <input type="range" id="nn" min="2" max="100" step="1" value="25" aria-label="표본크기 n">
+        </div>
+        <div class="hint" id="hT">분모가 <b>σ</b>다. 개인 한 사람이 평균에서 얼마나 떨어져 있는지를 잰다.</div>
+      </div>
+
+      <div class="card" id="cP" style="flex:1">
+        <h2>미리 놓인 상황</h2>
+        <div class="seg">
+          <button id="p-same">같은 z</button>
+          <button id="p-rev">원점수와 뒤집힘</button>
+          <button id="p-spread">퍼짐만 다름</button>
+        </div>
+        <div class="hint" style="margin-top:8px" id="hP">두 과목의 μ·σ 와 내 점수를 바꿔 가며 z 가 어떻게 움직이는지 본다.</div>
+      </div>
+
+      <!-- ── 면적 탭 ───────────────────────────── -->
+      <div class="card" id="aL">
+        <h2>신뢰수준에서 거꾸로 찾기</h2>
+        <div class="seg">
+          <button id="L90">90%</button><button id="L95" aria-pressed="true">95%</button><button id="L99">99%</button>
+        </div>
+        <div class="hint" style="margin-top:8px">가운데에 남길 비율을 정하면 <b>z 가 정해진다.</b></div>
+      </div>
+
+      <div class="card" id="aZ">
+        <h2>z 를 직접 움직이기</h2>
+        <div class="row"><span>경계 ± z</span><b id="zv">1.96</b></div>
+        <input type="range" id="zr" min="0" max="3.5" step="0.01" value="1.96" aria-label="경계 z">
+        <div class="seg" style="margin-top:8px">
+          <button id="Z1">±1σ</button><button id="Z2">±2σ</button><button id="Z3">±3σ</button>
+        </div>
+        <div class="hint" style="margin-top:8px">경험법칙 <b>68 · 95 · 99.7</b> 은 z = 1, 2, 3 자리의 값이다.</div>
+      </div>
+
+      <div class="card" id="aX" style="flex:1">
+        <h2>엑셀로 확인하기</h2>
+        <div class="vals" id="xlv">—</div>
+        <div class="hint" style="margin-top:9px">앞의 함수는 <b>z → 면적</b>, 뒤의 함수는 <b>면적 → z</b> 다. 서로 역방향이다.</div>
+        <div class="hint" style="margin-top:14px;padding-top:11px;border-top:1px solid var(--line)">
+          <b>1.96 은 외우는 숫자가 아니라 구해지는 숫자다.</b><br>
+          95% 를 가운데에 남기겠다고 정하는 순간, 양쪽에 2.5% 씩이 남고 그 경계가 1.96 으로 결정된다.</div>
+        <div class="hint" style="margin-top:12px">다음 절의 신뢰구간 <b>X̄ ± 1.96 × SE</b> 에서 1.96 이 바로 이 자리다.</div>
+      </div>
+
+    </div>
+
+    <div id="panes">
+      <!-- 비교 탭 -->
+      <div class="pane" id="pn1">
+        <div class="hd"><span class="num">①</span><span class="ttl">원점수 — 두 분포는 자가 다르다</span>
+          <span class="note" id="n1">—</span></div>
+        <canvas id="c1" width="1180" height="206"></canvas>
+      </div>
+      <div class="pane" id="pn2">
+        <div class="hd"><span class="num">②</span><span class="ttl">평균을 빼고, 표준편차로 나눈다</span>
+          <span class="note" id="n2">—</span></div>
+        <canvas id="c2" width="1180" height="170"></canvas>
+      </div>
+      <div class="pane" id="pn3" style="flex:1">
+        <div class="hd"><span class="num">③</span><span class="ttl">표준정규분포 N(0, 1) — 같은 자 위에 올려 놓는다</span>
+          <span class="note" id="n3">—</span></div>
+        <canvas id="c3" width="1180" height="296"></canvas>
+      </div>
+
+      <!-- 면적 탭 -->
+      <div class="pane" id="pn4" style="flex:1">
+        <div class="hd"><span class="num">①</span><span class="ttl">표준정규분포에서 가운데를 잘라낸다</span>
+          <span class="note" id="n4">—</span></div>
+        <canvas id="c4" width="1180" height="544"></canvas>
+      </div>
+      <div class="pane" id="pn5">
+        <div class="hd"><span class="num">②</span><span class="ttl">자주 쓰는 자리</span>
+          <span class="note" id="n5">가운데 비율이 정해지면 z 가 따라 정해진다</span></div>
+        <div style="overflow:hidden"><table class="tblz" id="tz"></table></div>
+      </div>
+    </div>
+  </main>
+</div></div>
+<div id="cred">경상국립대학교 경제학부 · 경제자료 처리 및 분석 · 권혁진</div>
+</div>
+
+<script>
+"use strict";
+var $=function(i){return document.getElementById(i);};
+var FIT=$('fit'),H=$('hold'),S=$('stage'),dpr=1;
+
+/* ── 표준정규 ─────────────────────────────────── */
+function phi(z){return Math.exp(-z*z/2)/Math.sqrt(2*Math.PI);}
+function Phi(z){                                   /* 누적분포 (Abramowitz–Stegun) */
+  var s=z<0?-1:1,x=Math.abs(z)/Math.SQRT2,t=1/(1+0.3275911*x);
+  var y=1-(((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t)*Math.exp(-x*x);
+  return 0.5*(1+s*y);
+}
+function invPhi(p){                                /* 면적 → z (이분법) */
+  var lo=-8,hi=8,m;
+  for(var i=0;i<80;i++){m=(lo+hi)/2;if(Phi(m)<p)lo=m;else hi=m;}
+  return (lo+hi)/2;
+}
+function tailTxt(z){var t=1-Phi(z);return t<0.0001?'상위 0.01% 미만':(t>0.9999?'상위 99.99% 초과':'상위 '+pc(t));}
+function f2(x){return x.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function pc(x){return (x*100).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';}
+function pc2(x){return (x*100).toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';}
+
+var st={tab:'cmp',mode:'one',n:25,z:1.959964};
+
+/* ── 캔버스 ───────────────────────────────────── */
+function cs(id){return getComputedStyle(document.documentElement).getPropertyValue(id).trim();}
+var C={},ctx={},SZ={};
+['c1','c2','c3','c4'].forEach(function(id){C[id]=$(id);ctx[id]=C[id].getContext('2d');
+  SZ[id]=[C[id].getAttribute('width')|0,C[id].getAttribute('height')|0];});
+function prep(id){
+  var el=C[id],sz=SZ[id],cw=sz[0],ch=sz[1];
+  el.width=Math.round(cw*dpr); el.height=Math.round(ch*dpr);
+  if(window.matchMedia('(max-width:900px)').matches) el.style.height='';
+  var g=ctx[id];g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);
+  return {g:g,w:cw,h:ch};
+}
+function xmap(v,lo,hi,L,R){return L+(v-lo)/(hi-lo)*(R-L);}
+function axis(g,L,R,Y,lo,hi,ticks,fmt,fs){
+  g.strokeStyle=cs('--line');g.lineWidth=1;
+  g.beginPath();g.moveTo(L,Y+.5);g.lineTo(R,Y+.5);g.stroke();
+  g.fillStyle=cs('--ink-2');g.font=(fs||13)+'px '+cs('--body');g.textAlign='center';g.textBaseline='top';
+  ticks.forEach(function(t){
+    var X=xmap(t,lo,hi,L,R);
+    g.strokeStyle=cs('--line');g.beginPath();g.moveTo(X+.5,Y);g.lineTo(X+.5,Y+5);g.stroke();
+    g.fillText(fmt(t),X,Y+8);
+  });
+}
+/* 정규곡선 경로 (μ,sd 는 데이터 단위) */
+function curve(g,mu,sd,lo,hi,L,R,T,B,peak){
+  g.beginPath();
+  for(var i=0;i<=320;i++){
+    var v=lo+(hi-lo)*i/320, y=B-phi((v-mu)/sd)/0.39894*peak;
+    i?g.lineTo(xmap(v,lo,hi,L,R),y):g.moveTo(xmap(v,lo,hi,L,R),y);
+  }
+}
+function fillBand(g,mu,sd,a,b,lo,hi,L,R,B,peak,col){
+  g.save();g.beginPath();
+  g.moveTo(xmap(a,lo,hi,L,R),B);
+  for(var i=0;i<=200;i++){
+    var v=a+(b-a)*i/200;
+    g.lineTo(xmap(v,lo,hi,L,R),B-phi((v-mu)/sd)/0.39894*peak);
+  }
+  g.lineTo(xmap(b,lo,hi,L,R),B);g.closePath();
+  g.fillStyle=col;g.fill();g.restore();
+}
+
+/* ── 비교 탭 계산 ─────────────────────────────── */
+function D(){
+  var muA=+$('muA').value||0, sdA=Math.max(1,+$('sdA').value||1);
+  var muB=+$('muB').value||0, sdB=Math.max(1,+$('sdB').value||1);
+  var xA=+$('xA').value, xB=+$('xB').value;
+  var k=st.mode==='avg'?Math.sqrt(st.n):1;
+  var seA=sdA/k, seB=sdB/k;
+  return {muA:muA,sdA:sdA,muB:muB,sdB:sdB,xA:xA,xB:xB,seA:seA,seB:seB,
+          zA:(xA-muA)/seA, zB:(xB-muB)/seB, k:k};
+}
+
+function drawCmp(){
+  var d=D(),blue=cs('--blue'),grn=cs('--green'),rust=cs('--rust'),ink=cs('--ink'),mut=cs('--ink-2');
+
+  /* ① 원점수 */
+  var p=prep('c1'),g=p.g,L=56,R=p.w-20,B=p.h-30,T=14;
+  var lo=0,hi=140,peak=B-T-4;
+  [[d.muA,d.seA,blue,d.xA,'A'],[d.muB,d.seB,grn,d.xB,'B']].forEach(function(q,i){
+    fillBand(g,q[0],q[1],lo,hi,lo,hi,L,R,B,peak,q[2]+'22');
+    curve(g,q[0],q[1],lo,hi,L,R,T,B,peak);g.strokeStyle=q[2];g.lineWidth=2;g.stroke();
+    var Xm=xmap(q[0],lo,hi,L,R);
+    g.strokeStyle=q[2];g.lineWidth=1;g.setLineDash([2,3]);
+    g.beginPath();g.moveTo(Xm,B);g.lineTo(Xm,B-peak*0.99);g.stroke();g.setLineDash([]);
+    g.fillStyle=q[2];g.font='13px '+cs('--body');g.textAlign='center';g.textBaseline='bottom';
+    g.fillText('μ '+q[0],Xm,B-peak*0.99-3);
+    var X=xmap(q[3],lo,hi,L,R),yl=T+6+i*23;
+    g.setLineDash([4,3]);g.strokeStyle=q[2];g.lineWidth=2;
+    g.beginPath();g.moveTo(X,B);g.lineTo(X,yl+4);g.stroke();g.setLineDash([]);
+    g.beginPath();g.arc(X,B-phi((q[3]-q[0])/q[1])/0.39894*peak,4.5,0,6.284);g.fillStyle=q[2];g.fill();
+    g.font='700 16px '+cs('--body');g.textAlign=(X>p.w-150?'right':'left');g.textBaseline='top';
+    g.fillText('  과목 '+q[4]+'  '+q[3]+'점  ',X,yl);
+  });
+  axis(g,L,R,B,lo,hi,[0,20,40,60,80,100,120,140],function(t){return t;},13);
+  g.fillStyle=mut;g.font='13px '+cs('--body');g.textAlign='left';g.textBaseline='top';
+  g.fillText('점',8,B-6);
+
+  /* ② 계산 */
+  p=prep('c2');g=p.g;
+  var rows=[['A',d.xA,d.muA,d.seA,d.zA,blue],['B',d.xB,d.muB,d.seB,d.zB,grn]];
+  var dn=st.mode==='avg'?'σ/√n':'σ';
+  g.textBaseline='middle';
+  rows.forEach(function(r,i){
+    var y=46+i*70, X=70;
+    g.fillStyle=r[5];g.font='700 19px '+cs('--body');g.textAlign='left';
+    g.fillText('과목 '+r[0],X,y);
+    g.fillStyle=ink;g.font='22px '+cs('--body');
+    var s1='( '+r[1]+' − '+r[2]+' )';
+    g.fillText(s1,X+90,y-12);
+    var w1=g.measureText(s1).width;
+    g.strokeStyle=cs('--line');g.lineWidth=1.5;
+    g.beginPath();g.moveTo(X+90,y+4.5);g.lineTo(X+90+w1,y+4.5);g.stroke();
+    g.textAlign='center';g.fillText(f2(r[3]),X+90+w1/2,y+22);
+    g.textAlign='left';g.fillStyle=mut;g.font='13px '+cs('--body');
+    g.fillText(dn,X+96+w1,y+22);
+    g.fillStyle=ink;g.font='22px '+cs('--body');
+    g.fillText('=',X+120+w1,y);
+    g.fillStyle=r[5];g.font='700 28px '+cs('--body');
+    g.fillText('z = '+f2(r[4]),X+150+w1,y);
+  });
+  g.fillStyle=mut;g.font='13.5px '+cs('--body');g.textAlign='right';
+  g.fillText('분자 = 평균에서 떨어진 거리   ·   분모 = 그 분포에서 ‘1칸’의 크기',p.w-16,p.h-16);
+
+  /* ③ 표준정규 */
+  p=prep('c3');g=p.g;L=56;R=p.w-20;B=p.h-34;T=16;
+  lo=-4;hi=4;peak=B-T-26;
+  var zmax=Math.max(Math.abs(d.zA),Math.abs(d.zB));
+  if(zmax>3.6){lo=-Math.ceil(zmax)-.5;hi=-lo;}
+  curve(g,0,1,lo,hi,L,R,T,B,peak);g.strokeStyle=cs('--dot');g.lineWidth=2;g.stroke();
+  fillBand(g,0,1,lo,hi,lo,hi,L,R,B,peak,cs('--wash'));
+  curve(g,0,1,lo,hi,L,R,T,B,peak);g.strokeStyle=cs('--dot');g.lineWidth=2;g.stroke();
+  [[d.zA,blue,'A'],[d.zB,grn,'B']].forEach(function(q,i){
+    var zz=Math.max(lo,Math.min(hi,q[0])),X=xmap(zz,lo,hi,L,R);
+    fillBand(g,0,1,lo,zz,lo,hi,L,R,B,peak,q[1]+'1E');
+    g.strokeStyle=q[1];g.lineWidth=2.5;
+    g.beginPath();g.moveTo(X,B);g.lineTo(X,B-phi(zz)/0.39894*peak-4);g.stroke();
+    g.fillStyle=q[1];g.font='700 17px '+cs('--body');g.textBaseline='bottom';
+    var tl=1-Phi(q[0]), ts=tl<0.0001?'상위 0.01% 미만':(tl>0.9999?'상위 99.99% 초과':'상위 '+pc(tl));
+    var lb=q[2]+'  z = '+f2(q[0])+'   '+ts, hw=g.measureText(lb).width/2;
+    g.textAlign = (X+hw>p.w-8)?'right':((X-hw<L)?'left':'center');
+    g.fillText(lb,X,B-phi(zz)/0.39894*peak-7-i*23);
+  });
+  var tk=[];for(var t=Math.ceil(lo);t<=Math.floor(hi);t++)tk.push(t);
+  axis(g,L,R,B,lo,hi,tk,function(v){return v;},13.5);
+  g.fillStyle=mut;g.font='13px '+cs('--body');g.textAlign='left';g.textBaseline='top';
+  g.fillText('z',8,B-6);
+  g.textAlign='right';g.font='13.5px '+cs('--body');
+  g.fillText('가로축 단위가 사라졌다 — 이제 두 점수는 같은 자 위에 있다',p.w-14,T-4);
+
+  /* 설명줄 */
+  $('n1').textContent='A  μ '+d.muA+' · '+(st.mode==='avg'?'SE ':'σ ')+f2(d.seA)+
+    '   |   B  μ '+d.muB+' · '+(st.mode==='avg'?'SE ':'σ ')+f2(d.seB);
+  $('n2').innerHTML='분모는 <b style="color:'+rust+'">'+dn+'</b>';
+  var diff=d.zA-d.zB, verdict;
+  if(Math.abs(diff)<0.005) verdict='두 과목이 똑같다';
+  else verdict=(diff>0?'과목 A':'과목 B')+' 가 더 앞섰다';
+  $('n3').textContent=verdict+' · z 차이 '+f2(Math.abs(diff));
+
+  $('k1').innerHTML='<span class="dotA"></span>과목 A 의 z';
+  $('v1').textContent=f2(d.zA); $('v1').style.color=blue;
+  $('t1').textContent=tailTxt(d.zA);
+  $('k2').innerHTML='<span class="dotB"></span>과목 B 의 z';
+  $('v2').textContent=f2(d.zB); $('v2').style.color=grn;
+  $('t2').textContent=tailTxt(d.zB);
+  $('k3').textContent='원점수로는?';
+  $('v3').textContent=(d.xA>d.xB?'A 가 높다':d.xA<d.xB?'B 가 높다':'같다');
+  $('t3').textContent=d.xA+'점  vs  '+d.xB+'점';
+  $('k4').textContent='표준화하면?';
+  $('v4').textContent=verdict.replace(' 가 더 앞섰다','').replace('두 과목이 ','');
+  $('v4').style.color=(Math.abs(diff)<0.005?ink:(diff>0?blue:grn));
+  $('t4').textContent='z '+f2(d.zA)+'  vs  '+f2(d.zB);
+}
+
+/* ── 면적 탭 ──────────────────────────────────── */
+var ZROW=[[1,'경험법칙 ±1σ'],[1.645,'신뢰수준 90%'],[1.96,'신뢰수준 95%'],[2,'경험법칙 ±2σ'],
+          [2.576,'신뢰수준 99%'],[3,'경험법칙 ±3σ']];
+function drawArea(){
+  var z=st.z,mid=Phi(z)-Phi(-z),tail=(1-mid)/2;
+  var rust=cs('--rust'),mut=cs('--ink-2'),ink=cs('--ink');
+  var p=prep('c4'),g=p.g,L=70,R=p.w-30,B=p.h-46,T=36,lo=-3.9,hi=3.9,peak=B-T-10;
+
+  fillBand(g,0,1,lo,hi,lo,hi,L,R,B,peak,cs('--wash'));
+  if(z>0.005) fillBand(g,0,1,-z,z,lo,hi,L,R,B,peak,rust+'33');
+  curve(g,0,1,lo,hi,L,R,T,B,peak);g.strokeStyle=cs('--dot');g.lineWidth=2;g.stroke();
+
+  /* 경계선 */
+  [-z,z].forEach(function(q){
+    if(Math.abs(q)<0.005)return;
+    var X=xmap(q,lo,hi,L,R);
+    g.strokeStyle=rust;g.lineWidth=2.5;
+    g.beginPath();g.moveTo(X,B);g.lineTo(X,T-6);g.stroke();
+    g.fillStyle=rust;g.font='700 18px '+cs('--body');g.textAlign='center';g.textBaseline='bottom';
+    g.fillText((q<0?'−':'+')+f2(Math.abs(q)),X,T-10);
+  });
+  /* 가운데 면적 */
+  g.fillStyle=rust;g.font='700 40px '+cs('--body');g.textAlign='center';g.textBaseline='middle';
+  g.fillText(pc2(mid),(L+R)/2,B-peak*0.42);
+  g.font='15px '+cs('--body');g.fillStyle=ink;
+  g.fillText('가운데',(L+R)/2,B-peak*0.42-38);
+
+  /* 꼬리 */
+  [[-3.9,-z,-1],[z,3.9,1]].forEach(function(q){
+    if(q[1]-q[0]<=0.01)return;
+    var Xc=xmap(q[2]<0?(q[0]+q[1])/2-0.25:(q[0]+q[1])/2+0.25,lo,hi,L,R);
+    g.fillStyle=cs('--blue');g.font='700 17px '+cs('--body');g.textAlign='center';g.textBaseline='top';
+    g.fillText(pc2(tail),Xc,B-74);
+    g.font='13.5px '+cs('--body');g.fillStyle=mut;
+    g.fillText('꼬리',Xc,B-54);
+    var Xa=xmap(q[0],lo,hi,L,R),Xb=xmap(q[1],lo,hi,L,R);
+    g.strokeStyle=cs('--blue');g.lineWidth=1.5;
+    g.beginPath();g.moveTo(Xa,B-30);g.lineTo(Xb,B-30);
+    g.moveTo(Xa,B-34);g.lineTo(Xa,B-26);g.moveTo(Xb,B-34);g.lineTo(Xb,B-26);g.stroke();
+  });
+
+  axis(g,L,R,B,lo,hi,[-3,-2,-1,0,1,2,3],function(v){return v;},14);
+  g.fillStyle=mut;g.font='13.5px '+cs('--body');g.textAlign='left';g.textBaseline='top';
+  g.fillText('z',12,B-8);
+  g.textAlign='center';
+  g.fillText('양쪽 끝에 '+pc2(tail)+' 씩을 잘라내면, 가운데에 '+pc2(mid)+' 가 남는다.',(L+R)/2,B+30);
+
+  /* 표 */
+  var html='<tr><th>자리</th><th>z</th><th>가운데</th><th>한쪽 꼬리</th></tr>';
+  ZROW.forEach(function(r){
+    var m=Phi(r[0])-Phi(-r[0]);
+    html+='<tr'+(Math.abs(r[0]-z)<0.005?' class="on"':'')+'><td>'+r[1]+'</td><td>'+r[0].toFixed(3)+
+      '</td><td>'+pc2(m)+'</td><td>'+pc2((1-m)/2)+'</td></tr>';
+  });
+  $('tz').innerHTML=html;
+
+  $('n4').textContent='z = '+f2(z)+' · 가운데 '+pc2(mid)+' · 꼬리 각 '+pc2(tail);
+  $('zv').textContent=f2(z);
+  $('xlv').innerHTML=
+    '=NORM.S.DIST(<span>'+f2(z)+'</span>, TRUE)  →  <span>'+pc2(Phi(z))+'</span><br>'+
+    '=NORM.S.INV(<span>'+(1-tail).toFixed(4)+'</span>)  →  <span>'+z.toFixed(4)+'</span>';
+
+  $('k1').textContent='경계 z';$('v1').textContent=f2(z);$('v1').style.color=rust;
+  $('t1').textContent='평균에서 표준편차 '+f2(z)+' 배';
+  $('k2').textContent='가운데 면적';$('v2').textContent=pc2(mid);$('v2').style.color='';
+  $('t2').textContent='−z 부터 +z 까지';
+  $('k3').textContent='한쪽 꼬리';$('v3').textContent=pc2(tail);
+  $('t3').textContent='양쪽 합 '+pc2(2*tail);
+  $('k4').textContent='엑셀';$('v4').textContent='NORM.S.INV';$('v4').style.color='';
+  $('t4').textContent='('+(1-tail).toFixed(4)+') = '+z.toFixed(4);
+}
+
+function paint(){ st.tab==='cmp'?drawCmp():drawArea(); }
+
+/* ── 탭 ───────────────────────────────────────── */
+var CMP=['cA','cB','cT','cP','pn1','pn2','pn3'], AREA=['aL','aZ','aX','pn4','pn5'];
+function setTab(t){
+  st.tab=t;
+  $('tab-cmp').setAttribute('aria-selected',t==='cmp');
+  $('tab-area').setAttribute('aria-selected',t==='area');
+  CMP.forEach(function(i){$(i).style.display=(t==='cmp')?'':'none';});
+  AREA.forEach(function(i){$(i).style.display=(t==='area')?'':'none';});
+  $('pn3').style.flex=(t==='cmp')?'1':'';
+  paint();
+}
+$('tab-cmp').onclick=function(){setTab('cmp');};
+$('tab-area').onclick=function(){setTab('area');};
+
+/* ── 입력 ─────────────────────────────────────── */
+['muA','sdA','muB','sdB'].forEach(function(i){$(i).oninput=paint;});
+$('xA').oninput=function(){$('xAv').textContent=this.value;paint();};
+$('xB').oninput=function(){$('xBv').textContent=this.value;paint();};
+function setMode(m){
+  st.mode=m;
+  $('m-one').setAttribute('aria-pressed',m==='one');
+  $('m-avg').setAttribute('aria-pressed',m==='avg');
+  $('nwrap').style.display=(m==='avg')?'':'none';
+  $('hT').innerHTML=(m==='one')
+    ? '분모가 <b>σ</b> 다. 개인 한 사람이 평균에서 얼마나 떨어져 있는지를 잰다.'
+    : '분모가 <b>σ/√n</b> 다. n 명의 평균이 모평균에서 얼마나 떨어져 있는지를 잰다. 분모가 작아지므로 같은 거리라도 z 가 커진다.';
+  paint();
+}
+$('m-one').onclick=function(){setMode('one');};
+$('m-avg').onclick=function(){setMode('avg');};
+$('nn').oninput=function(){st.n=+this.value;$('nv').textContent=this.value;paint();};
+
+function preset(a,b){
+  $('muA').value=a[0];$('sdA').value=a[1];$('xA').value=a[2];$('xAv').textContent=a[2];
+  $('muB').value=b[0];$('sdB').value=b[1];$('xB').value=b[2];$('xBv').textContent=b[2];
+  paint();
+}
+$('p-same').onclick=function(){preset([70,12,82],[55,20,75]);
+  $('hP').innerHTML='원점수는 82 와 75 로 다르지만 <b>z 는 둘 다 1.00</b> — 같은 위치다.';};
+$('p-rev').onclick=function(){preset([70,5,78],[55,25,88]);
+  $('hP').innerHTML='원점수는 B 가 높지만 <b>z 는 A 가 높다</b> — 순위가 뒤집힌다.';};
+$('p-spread').onclick=function(){preset([60,8,76],[60,24,76]);
+  $('hP').innerHTML='평균도 점수도 같은데 <b>σ 만 다르다</b> — 퍼진 과목에서는 같은 점수가 덜 특별하다.';};
+
+function setZ(z){st.z=Math.max(0,Math.min(3.5,z));$('zr').value=st.z;
+  ['L90','L95','L99'].forEach(function(i){$(i).setAttribute('aria-pressed','false');});
+  paint();}
+$('zr').oninput=function(){setZ(+this.value);};
+$('L90').onclick=function(){setZ(invPhi(0.95));$('L90').setAttribute('aria-pressed','true');};
+$('L95').onclick=function(){setZ(invPhi(0.975));$('L95').setAttribute('aria-pressed','true');};
+$('L99').onclick=function(){setZ(invPhi(0.995));$('L99').setAttribute('aria-pressed','true');};
+$('Z1').onclick=function(){setZ(1);};
+$('Z2').onclick=function(){setZ(2);};
+$('Z3').onclick=function(){setZ(3);};
+
+/* ── 무대 축소 ────────────────────────────────── */
+function fit(){
+  if(window.matchMedia('(max-width:900px)').matches){S.style.transform='';H.style.height='';paint();return;}
+  var avail=H.clientWidth||FIT.clientWidth;
+  var k=Math.min(avail/1600, Math.max(380,(window.self!==window.top?1e5:window.innerHeight)-58)/900, 1.35);
+  S.style.transform='scale('+k+')'; H.style.height=(900*k)+'px';
+  dpr=Math.min(2,(window.devicePixelRatio||1)*Math.max(1,k)); paint();
+}
+window.addEventListener('resize',fit);
+if(window.matchMedia){var mq=window.matchMedia('(prefers-color-scheme:dark)');
+  if(mq.addEventListener)mq.addEventListener('change',paint);}
+setMode('one'); setTab('cmp'); fit();
+</script>
+
+
+<!-- econviz shell (GitHub/블로그용) -->
+<style>
+html.embed body, html.embed .ht{min-height:0!important}
+</style>
+<script>
+(function(){
+  var emb = window.self !== window.top;
+  if (emb) document.documentElement.classList.add('embed');
+  var NARROW = 900, done = [];
+  function own(el){ for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) return true; return false; }
+  function check(el){
+    var t = el.tagName;
+    if (t === 'SCRIPT' || t === 'STYLE' || t === 'CANVAS' || el.closest('svg,.katex,#cred,footer,.econviz-skip')) return;
+    if (!own(el) && t !== 'INPUT' && t !== 'SELECT' && t !== 'BUTTON') return;
+    if (el.dataset.fsb) return;
+    var fs = parseFloat(getComputedStyle(el).fontSize);
+    if (fs && fs < 12.95){ el.dataset.fs0 = el.style.fontSize; el.dataset.fsb = 1; el.style.fontSize = '13px'; done.push(el); }
+  }
+  function scan(root){ if (root.nodeType !== 1) root = root.parentElement; if (!root) return; check(root); var all = root.getElementsByTagName('*'); for (var i = 0; i < all.length; i++) check(all[i]); }
+  var narrowNow = null;
+  function bump(roots){
+    var narrow = window.innerWidth <= NARROW;
+    if (!narrow){ if (narrowNow !== false){ done.forEach(function(el){ el.style.fontSize = el.dataset.fs0 || ''; delete el.dataset.fsb; }); done = []; } narrowNow = false; return; }
+    if (narrowNow !== true || !roots){ narrowNow = true; scan(document.body); return; }
+    roots.forEach(scan);
+  }
+  var lastH = 0;
+  function post(){
+    if (!emb) return;
+    var b = document.body, h = Math.ceil(Math.max(b.scrollHeight, b.getBoundingClientRect().bottom + window.scrollY));
+    if (Math.abs(h - lastH) > 2){ lastH = h; parent.postMessage({type:'econviz-height', h:h}, '*'); }
+  }
+  var q = 0, pend = [], full = true;
+  function tick(recs){
+    if (recs && recs.length && recs[0].addedNodes){ recs.forEach(function(r){ r.addedNodes.forEach(function(n){ pend.push(n); }); }); } else full = true;
+    if (q) return;
+    q = requestAnimationFrame(function(){ q = 0; var r = full ? null : pend; pend = []; full = false; bump(r); post(); });
+  }
+  function start(){
+    tick();
+    new MutationObserver(function(r){ tick(r); }).observe(document.body, {childList:true, subtree:true});
+    if (window.ResizeObserver) new ResizeObserver(function(){ tick(); }).observe(document.body);
+    window.addEventListener('resize', function(){ tick(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ tick(); });
+    setTimeout(function(){ tick(); }, 600); setTimeout(function(){ tick(); }, 2000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+</body></html>

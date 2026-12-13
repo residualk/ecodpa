@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>회귀계수 시뮬레이터 — 기울기는 우연일까</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+.ht{--paper:#FBFAF8;--card:#FFFFFF;--ink:#26333F;--ink-2:#5B6672;--line:#DFE3E8;--rust:#B5652D;--blue:#2F6FAF;--green:#2E7D5B;--wash:#EDF1F5;--dot:#9FB4C7;
+  --display:"Gowun Batang",Georgia,"Times New Roman",serif;--body:"IBM Plex Sans KR",-apple-system,"Malgun Gothic",sans-serif;
+  background:var(--paper);color:var(--ink);font-family:var(--body);min-height:100vh;margin:0}
+@media (prefers-color-scheme:dark){.ht:not([data-theme="light"]){--paper:#14191E;--card:#1C232A;--ink:#E6EAEE;--ink-2:#9BA7B4;--line:#2E3842;--rust:#D98A4E;--blue:#6BA3DB;--green:#5FB08A;--wash:#232C35;--dot:#52677B}}
+.ht[data-theme="dark"]{--paper:#14191E;--card:#1C232A;--ink:#E6EAEE;--ink-2:#9BA7B4;--line:#2E3842;--rust:#D98A4E;--blue:#6BA3DB;--green:#5FB08A;--wash:#232C35;--dot:#52677B}
+.ht *{box-sizing:border-box}
+.ht .hold{position:relative;width:100%;overflow:hidden}
+.ht .stage{position:absolute;top:0;left:0;width:1600px;height:900px;transform-origin:top left;padding:24px;display:flex;flex-direction:column;gap:14px}
+.ht .top{height:72px;display:flex;align-items:flex-end;gap:22px;border-bottom:2px solid var(--ink);padding-bottom:10px;flex:none}
+.ht .eyebrow{font-size:14px;color:var(--rust);font-weight:600;letter-spacing:.05em}
+.ht h1{font-family:var(--display);font-size:29px;font-weight:700;margin:2px 0 0;line-height:1.2;white-space:nowrap}
+.ht .tabs{display:flex;gap:8px;margin-left:auto}
+.ht button{font-family:var(--body);font-size:17px;font-weight:600;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:4px;padding:8px 14px;cursor:pointer;line-height:1.2}
+.ht button:hover{border-color:var(--ink)}
+.ht button:focus-visible,.ht input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ht .tabs button.on,.ht .seg button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.ht .theme{font-size:14px;padding:7px 10px;color:var(--ink-2)}
+.ht .pane{height:766px;display:flex;gap:18px;flex:none}
+.ht .pane[hidden]{display:none}
+.ht .main{width:1064px;flex:none;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.ht canvas{display:block;width:1040px;height:640px}
+.ht .cap{height:86px;overflow:hidden;font-size:16px;line-height:1.55;color:var(--ink-2);background:var(--wash);border-left:3px solid var(--rust);padding:7px 14px;border-radius:0 3px 3px 0}
+.ht .side{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0}
+.ht .card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:12px 16px}
+.ht .card h2{font-family:var(--display);font-size:19px;margin:0 0 8px;font-weight:700}
+.ht .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;font-size:16px}
+.ht .row>span:first-child,.ht .row>label{color:var(--ink-2)}
+.ht .row b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.ht .row.big b{font-size:27px;color:var(--rust)}
+.ht .row+.row{border-top:1px solid var(--line)}
+.ht .seg{display:flex;gap:6px}
+.ht .seg button{padding:6px 12px;font-size:16px}
+.ht .btns{display:flex;gap:8px;flex-wrap:wrap}
+.ht .btns button{flex:1;white-space:nowrap}
+.ht input[type=number]{font-family:var(--body);font-size:18px;font-weight:600;width:104px;padding:5px 8px;text-align:right;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:4px}
+.ht input[type=range]{flex:1;accent-color:var(--rust);height:26px;min-width:0}
+.ht input[type=checkbox]{width:20px;height:20px;accent-color:var(--rust)}
+.ht .grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.ht .grid2 .row+.row{border-top:0}
+.ht .fix{font-size:15px;color:var(--ink-2);line-height:1.5;margin:0 0 4px}
+.ht .verdict{display:block;text-align:center;font-size:20px;font-weight:700;border-radius:4px;padding:9px 6px;margin-top:8px}
+.ht .verdict.rej{background:var(--rust);color:#fff}
+.ht .verdict.keep{background:var(--wash);color:var(--ink);border:1.5px solid var(--line)}
+@media (max-width:900px){
+  .ht .stage{position:static;width:auto;height:auto;padding:14px}
+  .ht .top{height:auto;flex-direction:column;align-items:flex-start;gap:8px}
+  .ht h1{white-space:normal;font-size:23px}
+  .ht .tabs{margin-left:0;flex-wrap:wrap}
+  .ht .pane{height:auto;flex-direction:column}
+  .ht .main{width:auto}
+  .ht canvas{width:100%;height:auto}
+  .ht .cap{height:auto}
+}
+@media (prefers-reduced-motion:reduce){.ht *{transition:none!important}}
+</style>
+</head>
+<body>
+<!-- EcoDPA T10 · 08-Regression · v1.0 · 탭: ① 기울기의 표집변동 ② 더미변수와 교차항 -->
+<div class="ht" id="app">
+<div class="hold"><div class="stage">
+<header class="top">
+  <div><div class="eyebrow">경제자료 처리 및 분석 · 회귀분석</div><h1>기울기는 우연일까 — 회귀계수 시뮬레이터</h1></div>
+  <nav class="tabs"><button data-tab="t1" class="on">① 기울기의 표집변동</button><button data-tab="t2">② 더미변수와 교차항</button></nav>
+  <button class="theme" data-act="theme" aria-label="밝은 화면과 어두운 화면 바꾸기">화면 밝기</button>
+</header>
+
+<section class="pane" data-pane="t1">
+  <div class="main"><canvas data-c="c1" width="1040" height="640"></canvas><div class="cap" data-o="1cap"></div></div>
+  <aside class="side">
+    <div class="card"><h2>가상의 모집단</h2>
+      <div class="row"><span>표본크기</span><div class="seg" data-seg="1n"><button data-v="25">25</button><button data-v="100" class="on">100</button><button data-v="400">400</button></div></div>
+      <div class="row"><span>잔차의 크기</span><div class="seg" data-seg="1sd"><button data-v="150">작다</button><button data-v="316" class="on">보통</button><button data-v="600">크다</button></div></div>
+      <div class="row"><span>광고비의 범위</span><div class="seg" data-seg="1x"><button data-v="narrow">20~35</button><button data-v="wide" class="on">0~55</button></div></div>
+      <div class="row"><span>모집단의 기울기</span><div class="seg" data-seg="1beta"><button data-v="0">0</button><button data-v="14" class="on">14</button></div><label for="i1pop">직선 보기</label><input id="i1pop" type="checkbox" data-i="1pop"></div>
+    </div>
+    <div class="card"><h2>표본을 뽑아 회귀직선을 구한다</h2>
+      <div class="btns"><button data-run="1">1번 뽑기</button><button data-run="100">+100번</button><button data-run="1000">+1,000번</button><button data-act="reset1">처음부터</button></div>
+    </div>
+    <div class="card"><h2>방금 뽑은 표본 하나</h2>
+      <div class="row big"><span>기울기</span><b data-o="1b">–</b></div>
+      <div class="row"><span>표준오차 (이 표본으로 계산)</span><b data-o="1se">–</b></div>
+      <div class="row"><span>95% 신뢰구간</span><b data-o="1ci">–</b></div>
+    </div>
+    <div class="card"><h2>지금까지 뽑은 표본 전체</h2>
+      <div class="row"><span>뽑은 횟수</span><b data-o="1reps">0번</b></div>
+      <div class="row"><span>기울기들의 표준편차</span><b data-o="1sd">–</b></div>
+      <div class="row"><span>공식으로 계산한 표준오차</span><b data-o="1seT">–</b></div>
+      <div class="row"><span>신뢰구간이 모집단의 기울기를 포함</span><b data-o="1cov">–</b></div>
+    </div>
+  </aside>
+</section>
+
+<section class="pane" data-pane="t2" hidden>
+  <div class="main"><canvas data-c="c2" width="1040" height="640"></canvas><div class="cap" data-o="2cap"></div></div>
+  <aside class="side">
+    <div class="card"><h2>식의 유형</h2>
+      <div class="btns"><button data-pre="one">한 직선</button><button data-pre="par">평행한 두 직선</button><button data-pre="int">기울기가 다른 두 직선</button></div>
+      <p class="fix" style="margin:8px 0 0" data-o="2eq"></p>
+    </div>
+    <div class="card"><h2>계수를 직접 바꾼다</h2>
+      <div class="row"><label for="i2b0">β₀ 절편</label><input id="i2b0" type="range" data-i="2b0" min="1200" max="2200" step="10"><b data-o="2b0"></b></div>
+      <div class="row"><label for="i2b1">β₁ 광고비</label><input id="i2b1" type="range" data-i="2b1" min="0" max="20" step="1"><b data-o="2b1"></b></div>
+      <div class="row"><label for="i2b3">β₃ 역세권</label><input id="i2b3" type="range" data-i="2b3" min="-200" max="800" step="10"><b data-o="2b3"></b></div>
+      <div class="row"><label for="i2b4">β₄ 교차항</label><input id="i2b4" type="range" data-i="2b4" min="-10" max="20" step="1"><b data-o="2b4"></b></div>
+    </div>
+    <div class="card"><h2>0과 1을 대입한 두 식</h2>
+      <div class="grid2">
+        <div class="row"><span>비역세권 절편</span><b data-o="2i0"></b></div><div class="row"><span>기울기</span><b data-o="2s0"></b></div>
+        <div class="row"><span>역세권 절편</span><b data-o="2i1"></b></div><div class="row"><span>기울기</span><b data-o="2s1"></b></div>
+      </div>
+    </div>
+    <div class="card"><h2>두 집단의 차이</h2>
+      <div class="row"><label for="i2x">광고비</label><input id="i2x" type="range" data-i="2x" min="0" max="70" step="5"><b data-o="2x"></b></div>
+      <div class="row big"><span>그 광고비에서의 차이</span><b data-o="2diff"></b></div>
+      <div class="row"><span>잔차제곱합</span><b data-o="2sse"></b></div>
+    </div>
+  </aside>
+</section>
+</div></div>
+</div>
+<script>
+function initSimulator(root){
+  var $=function(s){return root.querySelector(s)}, $$=function(s){return Array.prototype.slice.call(root.querySelectorAll(s))};
+  /* ---------- 통계 함수 ---------- */
+  function erfc(x){var z=Math.abs(x),t=1/(1+0.5*z);
+    var r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));
+    return x>=0?r:2-r;}
+  function nCdf(z){return 0.5*erfc(-z/Math.SQRT2)}
+  function nPdf(z){return Math.exp(-0.5*z*z)/Math.sqrt(2*Math.PI)}
+  function nInv(p){var a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],
+    b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],
+    c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],
+    d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416],q,r,x;
+    if(p<0.02425){q=Math.sqrt(-2*Math.log(p));x=(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+    else if(p>1-0.02425){q=Math.sqrt(-2*Math.log(1-p));x=-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+    else{q=p-0.5;r=q*q;x=(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);}
+    var e=nCdf(x)-p,u=e*Math.sqrt(2*Math.PI)*Math.exp(x*x/2);return x-u/(1+x*u/2);}
+  function lgam(x){var c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.001208650973866179,-0.000005395239384953],y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);
+    var s=1.000000000190015;for(var j=0;j<6;j++){y+=1;s+=c[j]/y;}return -t+Math.log(2.5066282746310005*s/x);}
+  function betacf(a,b,x){var qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap,F=1e-300;if(Math.abs(d)<F)d=F;d=1/d;var h=d;
+    for(var m=1;m<=300;m++){var m2=2*m,aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;h*=d*c;
+      aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;var del=d*c;h*=del;if(Math.abs(del-1)<3e-13)break;}
+    return h;}
+  function betai(a,b,x){if(x<=0)return 0;if(x>=1)return 1;var bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));
+    return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b;}
+  function tCdf(t,df){var p=0.5*betai(df/2,0.5,df/(df+t*t));return t>0?1-p:p;}
+  function tPdf(t,df){return Math.exp(lgam((df+1)/2)-lgam(df/2)-0.5*Math.log(df*Math.PI)-(df+1)/2*Math.log(1+t*t/df));}
+  function tInv(p,df){var lo=-60,hi=60;for(var i=0;i<90;i++){var m=(lo+hi)/2;if(tCdf(m,df)<p)lo=m;else hi=m;}return (lo+hi)/2;}
+  function binomPmf(k,n,p){if(k<0||k>n)return 0;return Math.exp(lgam(n+1)-lgam(k+1)-lgam(n-k+1)+k*Math.log(p)+(n-k)*Math.log(1-p));}
+  var API={nCdf:nCdf,nInv:nInv,tCdf:tCdf,tInv:tInv,binomPmf:binomPmf};
+
+  /* ---------- 캔버스 ---------- */
+  var C={},SZ={};
+  $$('canvas').forEach(function(el){var id=el.getAttribute('data-c');C[id]=el;SZ[id]=[el.getAttribute('width')|0,el.getAttribute('height')|0];});
+  function prep(id){var el=C[id],sz=SZ[id],dpr=Math.min(2,window.devicePixelRatio||1);
+    el.width=Math.round(sz[0]*dpr);el.height=Math.round(sz[1]*dpr);var g=el.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,sz[0],sz[1]);return g;}
+  function col(n){return getComputedStyle(root).getPropertyValue('--'+n).trim()||'#888';}
+  var FONT='"IBM Plex Sans KR",-apple-system,"Malgun Gothic",sans-serif';
+  function txt(g,s,x,y,o){o=o||{};g.font=(o.w||500)+' '+(o.s||17)+'px '+FONT;g.fillStyle=o.c||col('ink');g.textAlign=o.a||'center';g.textBaseline=o.b||'alphabetic';g.fillText(s,x,y);}
+  function fmt(v,d){if(!isFinite(v))return '–';var s=v.toFixed(d==null?2:d);return s.replace('-','−');}
+  function pfmt(p){return p<0.0001?'0.0001 미만':p.toFixed(4);}
+  function comma(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+  /* 밀도곡선 그리기: o={x0,x1,pdf,fills:[{a,b,c,al}],top,bot,left,right,ymax} */
+  function density(g,o){var L=o.left,R=o.right,T=o.top,B=o.bot,X=function(v){return L+(v-o.x0)/(o.x1-o.x0)*(R-L)},Y=function(v){return B-v/o.ymax*(B-T)};
+    (o.fills||[]).forEach(function(f){var a=Math.max(f.a,o.x0),b=Math.min(f.b,o.x1);if(b<=a)return;g.beginPath();g.moveTo(X(a),B);
+      for(var i=0;i<=120;i++){var v=a+(b-a)*i/120;g.lineTo(X(v),Y(f.pdf?f.pdf(v):o.pdf(v)));}g.lineTo(X(b),B);g.closePath();g.globalAlpha=f.al;g.fillStyle=f.c;g.fill();g.globalAlpha=1;});
+    (o.curves||[{pdf:o.pdf,c:col('blue')}]).forEach(function(cv){g.beginPath();for(var i=0;i<=400;i++){var v=o.x0+(o.x1-o.x0)*i/400,y=Y(cv.pdf(v));if(i)g.lineTo(X(v),y);else g.moveTo(X(v),y);}
+      g.lineWidth=3;g.strokeStyle=cv.c;g.stroke();});
+    g.beginPath();g.moveTo(L,B);g.lineTo(R,B);g.lineWidth=1.5;g.strokeStyle=col('ink');g.stroke();
+    return {X:X,Y:Y};}
+  function vline(g,x,y0,y1,c,dash,w){g.save();g.beginPath();g.setLineDash(dash||[]);g.moveTo(x,y0);g.lineTo(x,y1);g.lineWidth=w||2;g.strokeStyle=c;g.stroke();g.restore();}
+  function ticks(g,M,vals,labs,B,sub){vals.forEach(function(v,i){var x=M.X(v);g.beginPath();g.moveTo(x,B);g.lineTo(x,B+7);g.lineWidth=1.5;g.strokeStyle=col('ink');g.stroke();
+      txt(g,labs[i],x,B+27,{s:16});if(sub)txt(g,sub[i],x,B+47,{s:14,c:col('ink-2')});});}
+  function set(k,v){var e=$('[data-o="'+k+'"]');if(e)e.textContent=v;}
+  function verdict(k,rej){var e=$('[data-o="'+k+'"]');if(!e)return;e.textContent=rej?'귀무가설을 기각한다':'귀무가설을 기각하지 못한다';e.className='verdict '+(rej?'rej':'keep');}
+
+
+  var DATA={x:[2,0,53,17,36,33,3,14,10,72,3,4,46,7,17,14,20,14,4,4,19,13,14,31,4,7,3,0,17,72,13,30,7,12,43,7,4,39,19,36,27,29,5,7,15,14,8,25,18,62,14,15,11,21,23,29,15,28,12,24,27,14,36,4,53,17,26,24,38,32,1,13,22,6,5,16,62,14,16,22,63,15,6,26,16,15,17,49,12,26,10,17,24,9,17,14,22,5,5,19],d:[0,0,1,1,1,1,0,1,1,1,0,0,1,0,1,1,0,1,0,0,0,1,0,1,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,1,1,0,1,1,1,0,0,1,1,0,1,1,1,1,0,0,0,1,0,1,1,1,0,1,0,0,0,1,0,0,0,1,1,1,0,0,1,1,0,1,0,1,1,1,1,0,0,1,1,0,0,1],y:[1754,1333,2717,2137,2021,2364,1796,2190,1466,2803,1551,1990,2653,1790,2362,2211,1519,1885,1569,1636,1704,2203,1652,2684,2239,1643,1765,1751,2100,2793,2077,2178,1422,1696,1643,1608,1869,1773,2033,2619,2470,2564,1723,1564,1681,1455,1801,1918,2430,1811,2015,1920,2080,1706,1725,2137,1937,1670,2166,2621,1921,1619,2053,1900,2251,2523,1848,2309,2888,2450,1231,1771,1563,1682,1848,2416,2417,2137,1906,2030,2659,1889,1908,1513,2313,2219,1498,2338,2284,2561,1944,1847,2306,1589,1909,2322,2161,1754,1337,2293]};
+  function seg(k,v){$$('[data-seg="'+k+'"] button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')==v);});}
+  function onSeg(k,f){$$('[data-seg="'+k+'"] button').forEach(function(b){b.addEventListener('click',function(){seg(k,b.getAttribute('data-v'));f(b.getAttribute('data-v'));});});}
+  function onIn(k,f,ev){var e=$('[data-i="'+k+'"]');e.addEventListener(ev||'input',function(){f(e.type=='checkbox'?e.checked:parseFloat(e.value));});}
+  function gauss(){var u=0,v=0;while(u===0)u=Math.random();while(v===0)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+  function axes(g,L,R,T,B,xt,yt,X,Y,xl,yl){g.strokeStyle=col('line');g.lineWidth=1;
+    yt.forEach(function(v){g.beginPath();g.moveTo(L,Y(v));g.lineTo(R,Y(v));g.stroke();txt(g,comma(v),L-8,Y(v)+5,{s:14,a:'right',c:col('ink-2')});});
+    g.beginPath();g.moveTo(L,B);g.lineTo(R,B);g.moveTo(L,T);g.lineTo(L,B);g.lineWidth=1.5;g.strokeStyle=col('ink');g.stroke();
+    xt.forEach(function(v){g.beginPath();g.moveTo(X(v),B);g.lineTo(X(v),B+6);g.stroke();txt(g,String(v).replace('-','−'),X(v),B+24,{s:14,c:col('ink-2')});});
+    txt(g,xl,(L+R)/2,B+48,{s:15,c:col('ink-2')});if(yl){g.save();g.translate(L-58,(T+B)/2);g.rotate(-Math.PI/2);txt(g,yl,0,0,{s:15,c:col('ink-2')});g.restore();}}
+
+  /* ================= ① 기울기의 표집변동 ================= */
+  var A0=1720, OBS=15;
+  var S1={n:100,sd:316,wide:true,beta:14,showPop:false,reps:0,slopes:[],lines:[],cur:null,cover:0,seSum:0};
+  function xr1(){return S1.wide?[0,55]:[20,35];}
+  function seTheory(){var r=xr1(),sx=(r[1]-r[0])/Math.sqrt(12);return S1.sd/(Math.sqrt(S1.n)*sx);}
+  function reset1(){S1.reps=0;S1.slopes=[];S1.lines=[];S1.cur=null;S1.cover=0;S1.seSum=0;}
+  function sample1(keep){var n=S1.n,r=xr1(),xs=new Array(n),ys=new Array(n),sx=0,sy=0,i;
+    for(i=0;i<n;i++){xs[i]=r[0]+Math.random()*(r[1]-r[0]);ys[i]=A0+S1.beta*xs[i]+S1.sd*gauss();sx+=xs[i];sy+=ys[i];}
+    var mx=sx/n,my=sy/n,sxx=0,sxy=0;for(i=0;i<n;i++){sxx+=(xs[i]-mx)*(xs[i]-mx);sxy+=(xs[i]-mx)*(ys[i]-my);}
+    var b=sxy/sxx,a=my-b*mx,sse=0;for(i=0;i<n;i++){var e=ys[i]-a-b*xs[i];sse+=e*e;}
+    var se=Math.sqrt(sse/(n-2)/sxx),tc=tInv(0.975,n-2),lo=b-tc*se,hi=b+tc*se;
+    S1.reps++;S1.slopes.push(b);S1.seSum+=se;if(lo<=S1.beta&&S1.beta<=hi)S1.cover++;
+    if(keep){S1.lines.push([a,b]);if(S1.lines.length>30)S1.lines.shift();S1.cur={xs:xs,ys:ys,a:a,b:b,se:se,t:b/se,lo:lo,hi:hi};}
+    else S1.last={a:a,b:b,se:se,t:b/se,lo:lo,hi:hi,xs:xs,ys:ys};}
+  function run1(k){for(var i=0;i<k;i++)sample1(i>=k-30||k<=30);if(k>30){S1.cur=S1.cur;}
+    draw1();}
+  function draw1(){var g=prep('c1'),W=1040,H=640,ink=col('ink'),ink2=col('ink-2');
+    /* 왼쪽: 산점도 */
+    var L=78,R=520,T=58,B=560,r=[0,55],X=function(v){return L+(v-r[0])/(r[1]-r[0])*(R-L)},y0=1000,y1=3400,Y=function(v){return B-(v-y0)/(y1-y0)*(B-T)};
+    txt(g,'방금 뽑은 표본 '+S1.n+'곳과 회귀직선',L,34,{s:18,w:700,a:'left'});
+    axes(g,L,R,T,B,[0,10,20,30,40,50],[1000,1500,2000,2500,3000],X,Y,'광고비 (만 원)','월 매출 (만 원)');
+    g.save();g.beginPath();g.rect(L,T,R-L,B-T);g.clip();
+    S1.lines.forEach(function(l,i){if(i==S1.lines.length-1)return;g.beginPath();g.moveTo(X(0),Y(l[0]));g.lineTo(X(55),Y(l[0]+l[1]*55));g.lineWidth=1;g.globalAlpha=0.35;g.strokeStyle=col('dot');g.stroke();g.globalAlpha=1;});
+    if(S1.cur){var c=S1.cur,step=Math.max(1,Math.floor(c.xs.length/200));g.fillStyle=col('dot');
+      for(var i=0;i<c.xs.length;i+=step){g.beginPath();g.arc(X(c.xs[i]),Y(c.ys[i]),S1.n>200?2.4:3.6,0,6.3);g.fill();}
+      g.beginPath();g.moveTo(X(0),Y(c.a));g.lineTo(X(55),Y(c.a+c.b*55));g.lineWidth=3.5;g.strokeStyle=col('rust');g.stroke();}
+    if(S1.showPop){g.beginPath();g.setLineDash([8,6]);g.moveTo(X(0),Y(A0));g.lineTo(X(55),Y(A0+S1.beta*55));g.lineWidth=2;g.strokeStyle=ink;g.stroke();g.setLineDash([]);}
+    g.restore();
+    if(S1.cur)txt(g,'기울기 '+fmt(S1.cur.b,1),L+14,T+26,{s:22,w:700,a:'left',c:col('rust')});
+    else txt(g,'「1번 뽑기」를 누른다',(L+R)/2,(T+B)/2,{s:19,c:ink2});
+    if(S1.showPop)txt(g,'점선: 가정한 모집단의 직선',R-8,B-12,{s:14,a:'right',c:ink2});
+    txt(g,'옅은 선: 앞서 뽑은 표본들의 회귀직선(최근 30개)',L,H-14,{s:14,a:'left',c:ink2});
+    /* 오른쪽: 기울기의 히스토그램 */
+    var HL=590,HR=1016,HT=58,HB=560,se=seTheory(),lo=S1.beta-4.5*se,hi=S1.beta+4.5*se,nb=30,bw=(hi-lo)/nb,cnt=new Array(nb).fill(0),out=0;
+    S1.slopes.forEach(function(b){var k=Math.floor((b-lo)/bw);if(k>=0&&k<nb)cnt[k]++;else out++;});
+    var mx=Math.max.apply(null,cnt),expMax=S1.reps*bw/(se*Math.sqrt(2*Math.PI)),top=Math.max(mx,expMax,4),stepY=[5,10,20,50,100,200,500,1000,2000,5000],ymax=5;
+    for(var q=0;q<stepY.length;q++){if(stepY[q]>=top*1.08){ymax=stepY[q];break;}ymax=stepY[q];}
+    var HX=function(v){return HL+(v-lo)/(hi-lo)*(HR-HL)},HY=function(v){return HB-v/ymax*(HB-HT)};
+    txt(g,'지금까지 뽑은 표본들의 기울기 (횟수)',HL,34,{s:18,w:700,a:'left'});
+    g.beginPath();g.moveTo(HL,HB);g.lineTo(HR,HB);g.lineWidth=1.5;g.strokeStyle=ink;g.stroke();
+    for(var k=0;k<nb;k++){if(!cnt[k])continue;g.fillStyle=col('blue');g.globalAlpha=0.85;g.fillRect(HX(lo+k*bw)+1,HY(cnt[k]),(HR-HL)/nb-2,HB-HY(cnt[k]));g.globalAlpha=1;}
+    if(S1.reps>=30){g.beginPath();for(var j=0;j<=200;j++){var v=lo+(hi-lo)*j/200,e=S1.reps*bw*Math.exp(-0.5*Math.pow((v-S1.beta)/se,2))/(se*Math.sqrt(2*Math.PI));if(j)g.lineTo(HX(v),HY(e));else g.moveTo(HX(v),HY(e));}g.lineWidth=2;g.strokeStyle=ink;g.stroke();
+      txt(g,'곡선: 정규분포로 계산한 기대 횟수',HR,HT+2,{s:14,a:'right',c:ink2});}
+    var dec=se<1?1:(se<4?0:0),tk=[];for(var m=-4;m<=4;m+=2)tk.push(S1.beta+m*se);
+    tk.forEach(function(v){g.beginPath();g.moveTo(HX(v),HB);g.lineTo(HX(v),HB+6);g.strokeStyle=ink;g.stroke();txt(g,fmt(v,se<2.5?1:0),HX(v),HB+24,{s:14,c:ink2});});
+    txt(g,'표본에서 구한 기울기',(HL+HR)/2,HB+48,{s:15,c:ink2});
+    txt(g,comma(ymax)+'번',HL-6,HT+6,{s:13,a:'right',c:ink2});
+    if(S1.cur&&S1.cur.b>lo&&S1.cur.b<hi){vline(g,HX(S1.cur.b),HT+30,HB,col('rust'),[],2.5);txt(g,'방금 '+fmt(S1.cur.b,1),HX(S1.cur.b),HT+24,{s:15,w:700,c:col('rust')});}
+    if(S1.beta===0){if(OBS<hi){vline(g,HX(OBS),HT+70,HB,ink,[6,5],2);txt(g,'실제 자료의 15',HX(OBS),HT+64,{s:15,w:700});}
+      else txt(g,'실제 자료의 기울기 15는 → 화면 밖',HR,HT+64,{s:15,w:700,a:'right'});}
+    if(out)txt(g,'범위 밖 '+out+'번',HR,HB-8,{s:13,a:'right',c:ink2});
+    /* 결과 */
+    var sd=NaN;if(S1.reps>1){var mm=0;S1.slopes.forEach(function(b){mm+=b;});mm/=S1.reps;var vv=0;S1.slopes.forEach(function(b){vv+=(b-mm)*(b-mm);});sd=Math.sqrt(vv/(S1.reps-1));}
+    var c2=S1.cur;set('1reps',comma(S1.reps)+'번');set('1b',c2?fmt(c2.b,2):'–');set('1se',c2?fmt(c2.se,2):'–');set('1t',c2?fmt(c2.t,2):'–');
+    set('1ci',c2?fmt(c2.lo,1)+' ~ '+fmt(c2.hi,1):'–');set('1sd',isFinite(sd)?fmt(sd,2):'–');set('1seT',fmt(se,2));
+    set('1cov',S1.reps?comma(S1.cover)+'번 ('+fmt(100*S1.cover/S1.reps,1)+'%)':'–');
+    var ext=0;if(S1.beta===0)S1.slopes.forEach(function(b){if(Math.abs(b)>=OBS)ext++;});
+    var cap;
+    if(!S1.reps)cap='같은 모집단에서 가맹점 '+S1.n+'곳을 뽑아 회귀직선을 구한다. 「1번 뽑기」를 여러 번 눌러 기울기가 매번 달라지는 것을 본다.';
+    else if(S1.beta===0)cap='모집단의 기울기를 0으로 두었다. 표본 기울기는 0을 중심으로 '+fmt(se,1)+' 안팎으로 달라진다. '+comma(S1.reps)+'번 중 기울기가 15 이상이거나 −15 이하인 표본은 '+ext+'번이다. 실제 자료의 기울기 15는 이 세계에서는 나오기 어려운 값이다.';
+    else if(S1.reps<30)cap='표본을 뽑을 때마다 직선이 달라진다. 지금까지 '+S1.reps+'번 뽑았다. 「+100번」을 눌러 기울기들이 어떤 모양으로 쌓이는지 본다.';
+    else cap='기울기들은 종 모양으로 쌓인다. 실험에서 얻은 기울기들의 표준편차는 '+fmt(sd,2)+'이고, 방금 뽑은 표본 하나로 계산한 표준오차는 '+(c2?fmt(c2.se,2):'–')+'이다. 표본 하나만으로도 기울기가 달라지는 정도를 알 수 있다.';
+    set('1cap',cap);}
+
+  /* ================= ② 더미변수와 교차항 ================= */
+  var PRE2={one:{b0:1720,b1:14,b3:0,b4:0},par:{b0:1600,b1:10,b3:400,b4:0},int:{b0:1660,b1:6,b3:240,b4:8}};
+  var S2={b0:1720,b1:14,b3:0,b4:0,x:20};
+  function sse2(){var s=0;for(var i=0;i<DATA.x.length;i++){var p=S2.b0+S2.b1*DATA.x[i]+(DATA.d[i]?S2.b3+S2.b4*DATA.x[i]:0),e=DATA.y[i]-p;s+=e*e;}return s;}
+  function sync2(){['b0','b1','b3','b4','x'].forEach(function(k){$('[data-i="2'+k+'"]').value=S2[k];});draw2();}
+  function draw2(){var g=prep('c2'),W=1040,H=640,L=92,R=1000,T=50,B=566,x0=0,x1=75,y0=1000,y1=3200,X=function(v){return L+(v-x0)/(x1-x0)*(R-L)},Y=function(v){return B-(v-y0)/(y1-y0)*(B-T)};
+    axes(g,L,R,T,B,[0,10,20,30,40,50,60,70],[1000,1500,2000,2500,3000],X,Y,'광고비 (만 원)','월 매출 (만 원, 면적 60㎡ 기준)');
+    g.save();g.beginPath();g.rect(L,T,R-L,B-T);g.clip();
+    for(var i=0;i<DATA.x.length;i++){g.beginPath();g.arc(X(DATA.x[i]),Y(DATA.y[i]),4.2,0,6.3);g.fillStyle=DATA.d[i]?col('rust'):col('blue');g.globalAlpha=0.5;g.fill();g.globalAlpha=1;}
+    var same=(S2.b3===0&&S2.b4===0);
+    g.lineWidth=3.5;g.beginPath();g.moveTo(X(0),Y(S2.b0));g.lineTo(X(75),Y(S2.b0+S2.b1*75));g.strokeStyle=same?col('ink'):col('blue');g.stroke();
+    if(!same){g.beginPath();g.moveTo(X(0),Y(S2.b0+S2.b3));g.lineTo(X(75),Y(S2.b0+S2.b3+(S2.b1+S2.b4)*75));g.strokeStyle=col('rust');g.stroke();
+      var ya=S2.b0+S2.b1*S2.x,yb=ya+S2.b3+S2.b4*S2.x;vline(g,X(S2.x),Y(ya),Y(yb),col('ink'),[],2.5);
+      g.fillStyle=col('ink');[ya,yb].forEach(function(v){g.beginPath();g.arc(X(S2.x),Y(v),5,0,6.3);g.fill();});}
+    g.restore();
+    if(!same)txt(g,'차이 '+fmt(S2.b3+S2.b4*S2.x,0).replace(/\B(?=(\d{3})+(?!\d))/g,','),X(S2.x)+10,Y((2*S2.b0+2*S2.b1*S2.x+S2.b3+S2.b4*S2.x)/2)+6,{s:17,w:700,a:'left'});
+    g.fillStyle=col('blue');g.globalAlpha=0.6;g.beginPath();g.arc(L+22,T+16,6,0,6.3);g.fill();g.globalAlpha=1;txt(g,'비역세권 (D = 0)',L+36,T+22,{s:16,a:'left'});
+    g.fillStyle=col('rust');g.globalAlpha=0.6;g.beginPath();g.arc(L+22,T+44,6,0,6.3);g.fill();g.globalAlpha=1;txt(g,'역세권 (D = 1)',L+36,T+50,{s:16,a:'left'});
+    var s=sse2(),min=same?9295100:(S2.b4===0?5695100:5335100);
+    var sg=function(v){return (v<0?' − ':' + ')+comma(Math.abs(v));};
+    set('2eq','매출 = '+comma(S2.b0)+sg(S2.b1)+'×광고비'+sg(S2.b3)+'×D'+sg(S2.b4)+'×(D×광고비)');
+    set('2i0',comma(S2.b0));set('2s0',fmt(S2.b1,0));set('2i1',comma(S2.b0+S2.b3));set('2s1',fmt(S2.b1+S2.b4,0));
+    set('2b0',comma(S2.b0));set('2b1',fmt(S2.b1,0));set('2b3',fmt(S2.b3,0));set('2b4',fmt(S2.b4,0));set('2x',S2.x+'만 원');
+    set('2diff',fmt(S2.b3+S2.b4*S2.x,0)+'만 원');set('2sse',comma(Math.round(s)));
+    var shape=same?'두 집단이 한 직선을 따른다':(S2.b4===0?'평행한 두 직선이다. 간격은 어디서나 '+fmt(S2.b3,0)+'이다':'기울기가 다른 두 직선이다. 간격은 '+fmt(S2.b3,0)+' + '+fmt(S2.b4,0)+' × 광고비로 달라진다');
+    var best=(s<=min*1.0005)?' 이 유형의 식 가운데 잔차제곱합이 가장 작다(엑셀이 찾은 값).':' 잔차제곱합이 가장 작은 값('+comma(min)+')보다 크다.';
+    set('2cap','β₃(더미변수의 계수)는 역세권 직선의 절편을, β₄(교차항의 계수)는 역세권 직선의 기울기를 바꾼다. 지금은 '+shape+'.'+best);}
+
+  /* ================= 연결 ================= */
+  var DRAW={t1:draw1,t2:draw2},cur='t1';
+  function show(t){cur=t;$$('[data-tab]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-tab')==t);});$$('[data-pane]').forEach(function(p){p.hidden=p.getAttribute('data-pane')!=t;});DRAW[t]();}
+  $$('[data-tab]').forEach(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-tab'));});});
+  $$('[data-run]').forEach(function(b){b.addEventListener('click',function(){run1(parseInt(b.getAttribute('data-run'),10));});});
+  $('[data-act="reset1"]').addEventListener('click',function(){reset1();draw1();});
+  onSeg('1n',function(v){S1.n=parseInt(v,10);reset1();draw1();});onSeg('1sd',function(v){S1.sd=parseFloat(v);reset1();draw1();});
+  onSeg('1x',function(v){S1.wide=(v=='wide');reset1();draw1();});onSeg('1beta',function(v){S1.beta=parseFloat(v);reset1();draw1();});
+  onIn('1pop',function(v){S1.showPop=v;draw1();},'change');
+  ['b0','b1','b3','b4','x'].forEach(function(k){onIn('2'+k,function(v){if(isFinite(v)){S2[k]=v;draw2();}});});
+  $$('[data-pre]').forEach(function(b){b.addEventListener('click',function(){var p=PRE2[b.getAttribute('data-pre')];S2.b0=p.b0;S2.b1=p.b1;S2.b3=p.b3;S2.b4=p.b4;sync2();});});
+  $('[data-act="theme"]').addEventListener('click',function(){var dark=root.getAttribute('data-theme')?root.getAttribute('data-theme')=='dark':window.matchMedia('(prefers-color-scheme:dark)').matches;root.setAttribute('data-theme',dark?'light':'dark');DRAW[cur]();});
+  var hold=$('.hold'),stage=$('.stage');
+  function fit(){var w=hold.clientWidth;if(window.innerWidth<=900){stage.style.transform='';hold.style.height='';return;}var k=w/1600;stage.style.transform='scale('+k+')';hold.style.height=(900*k)+'px';}
+  window.addEventListener('resize',fit);fit();
+  reset1();sync2();show('t1');
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){DRAW[cur]();});
+  root.__sim=API;API.show=show;API.run1=run1;API.S1=S1;API.S2=S2;API.sse2=sse2;API.seTheory=seTheory;API.preset=function(k){var p=PRE2[k];S2.b0=p.b0;S2.b1=p.b1;S2.b3=p.b3;S2.b4=p.b4;sync2();};
+  return function(){window.removeEventListener('resize',fit);};
+}
+
+initSimulator(document.getElementById('app'));
+</script>
+
+<!-- econviz shell (GitHub/블로그용) -->
+<style>
+html.embed body, html.embed .ht{min-height:0!important}
+</style>
+<script>
+(function(){
+  var emb = window.self !== window.top;
+  if (emb) document.documentElement.classList.add('embed');
+  var NARROW = 900, done = [];
+  function own(el){ for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) return true; return false; }
+  function check(el){
+    var t = el.tagName;
+    if (t === 'SCRIPT' || t === 'STYLE' || t === 'CANVAS' || el.closest('svg,.katex,#cred,footer,.econviz-skip')) return;
+    if (!own(el) && t !== 'INPUT' && t !== 'SELECT' && t !== 'BUTTON') return;
+    if (el.dataset.fsb) return;
+    var fs = parseFloat(getComputedStyle(el).fontSize);
+    if (fs && fs < 12.95){ el.dataset.fs0 = el.style.fontSize; el.dataset.fsb = 1; el.style.fontSize = '13px'; done.push(el); }
+  }
+  function scan(root){ if (root.nodeType !== 1) root = root.parentElement; if (!root) return; check(root); var all = root.getElementsByTagName('*'); for (var i = 0; i < all.length; i++) check(all[i]); }
+  var narrowNow = null;
+  function bump(roots){
+    var narrow = window.innerWidth <= NARROW;
+    if (!narrow){ if (narrowNow !== false){ done.forEach(function(el){ el.style.fontSize = el.dataset.fs0 || ''; delete el.dataset.fsb; }); done = []; } narrowNow = false; return; }
+    if (narrowNow !== true || !roots){ narrowNow = true; scan(document.body); return; }
+    roots.forEach(scan);
+  }
+  var lastH = 0;
+  function post(){
+    if (!emb) return;
+    var b = document.body, h = Math.ceil(Math.max(b.scrollHeight, b.getBoundingClientRect().bottom + window.scrollY));
+    if (Math.abs(h - lastH) > 2){ lastH = h; parent.postMessage({type:'econviz-height', h:h}, '*'); }
+  }
+  var q = 0, pend = [], full = true;
+  function tick(recs){
+    if (recs && recs.length && recs[0].addedNodes){ recs.forEach(function(r){ r.addedNodes.forEach(function(n){ pend.push(n); }); }); } else full = true;
+    if (q) return;
+    q = requestAnimationFrame(function(){ q = 0; var r = full ? null : pend; pend = []; full = false; bump(r); post(); });
+  }
+  function start(){
+    tick();
+    new MutationObserver(function(r){ tick(r); }).observe(document.body, {childList:true, subtree:true});
+    if (window.ResizeObserver) new ResizeObserver(function(){ tick(); }).observe(document.body);
+    window.addEventListener('resize', function(){ tick(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ tick(); });
+    setTimeout(function(){ tick(); }, 600); setTimeout(function(){ tick(); }, 2000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+</body>
+</html>

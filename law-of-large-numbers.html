@@ -1,0 +1,578 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>계속 던지면 · 계속 뽑으면 — 대수의 법칙</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 레이아웃: 1600×900 고정 무대를 통째로 축소·확대 — 차트와 글자가 같은 비율로 변한다. */
+:root{
+  --paper:#FBFAF8; --card:#FFFFFF; --ink:#26333F; --ink-2:#5B6672; --line:#DFE3E8;
+  --rust:#B5652D; --blue:#2F6FAF; --green:#2E7D5B; --wash:#EDF1F5; --dot:#9FB4C7;
+  --mute:#B7C0C9; --violet:#7D5BA6;
+  --display:"Gowun Batang",Georgia,"Times New Roman",serif;
+  --body:"IBM Plex Sans KR",-apple-system,"Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#14191E; --card:#1C232A; --ink:#E6EAEE; --ink-2:#9BA7B4; --line:#2E3842;
+  --rust:#D98A4E; --blue:#6BA3DB; --green:#5FB08A; --wash:#232C35; --dot:#55687A;
+  --mute:#44515D; --violet:#A287C6; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#14191E; --card:#1C232A; --ink:#E6EAEE; --ink-2:#9BA7B4; --line:#2E3842;
+  --rust:#D98A4E; --blue:#6BA3DB; --green:#5FB08A; --wash:#232C35; --dot:#55687A;
+  --mute:#44515D; --violet:#A287C6; color-scheme:dark;}
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);margin:0}
+#fit{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px}
+#hold{position:relative;width:100%;overflow:hidden}
+#stage{position:absolute;top:0;left:0;width:1600px;height:900px;transform-origin:top left;display:flex;flex-direction:column;gap:12px}
+
+h1{font-family:var(--display);font-size:32px;font-weight:700;margin:0;letter-spacing:-.01em}
+.sub{font-size:15px;color:var(--ink-2);margin-top:3px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;border-bottom:2px solid var(--ink);padding-bottom:9px}
+.stats{display:flex;gap:9px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:7px 13px;min-width:158px}
+.stat .k{font-size:11.5px;color:var(--ink-2);letter-spacing:.04em}
+.stat .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25}
+.stat .t{font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.stat.hi .v{color:var(--blue)}
+.stat.warn .v{color:var(--rust)}
+
+main{flex:1;display:flex;gap:15px;min-height:0}
+#side{width:376px;flex:none;display:flex;flex-direction:column;gap:10px}
+#panes{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:11px 13px}
+.card h2{font-size:13.5px;font-weight:700;margin:0 0 8px;letter-spacing:.03em;color:var(--ink-2)}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:8px 12px 5px;display:flex;flex-direction:column;min-height:0}
+.pane .hd{display:flex;align-items:baseline;gap:9px;margin-bottom:2px}
+.pane .num{font-family:var(--display);font-size:16px;font-weight:700;color:var(--rust)}
+.pane .ttl{font-size:14.5px;font-weight:600}
+.pane .note{font-size:12.5px;color:var(--ink-2);margin-left:auto;font-variant-numeric:tabular-nums;text-align:right}
+canvas{display:block;width:100%;height:auto}
+#duo{display:flex;gap:10px;flex:1;min-height:0}
+#duo .pane{flex:1;min-width:0}
+
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{font-family:var(--body);font-size:12.5px;padding:6px 10px;border:1px solid var(--line);background:transparent;
+  color:var(--ink-2);border-radius:2px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
+.seg button:focus-visible,.act:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.row{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--ink-2);margin-bottom:4px}
+.row b{color:var(--ink);font-size:14.5px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--rust);margin:0}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.act{flex:1;min-width:92px;font-family:var(--body);font-size:13.5px;font-weight:600;padding:9px 7px;border-radius:2px;
+  border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
+.act.ghost{background:transparent;color:var(--ink)}
+.hint{font-size:12px;color:var(--ink-2);line-height:1.55}
+.hint b{color:var(--rust)}
+.gam{font-size:13px;line-height:1.6;color:var(--ink-2)}
+.gam b{color:var(--ink);font-variant-numeric:tabular-nums}
+.gam .big{display:block;font-size:19px;font-weight:700;color:var(--rust);font-variant-numeric:tabular-nums;margin:4px 0}
+
+@media (max-width:900px){
+  #stage{position:static!important;width:100%!important;height:auto!important;transform:none!important}
+  #hold{height:auto!important;overflow:visible}
+  header{flex-direction:column;align-items:flex-start;gap:11px}
+  .stats{flex-wrap:wrap;width:100%}
+  .stat{flex:1 1 44%;min-width:0}
+  main{flex-direction:column}
+  #side{width:100%}
+  #duo{flex-direction:column}
+  h1{font-size:24px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#cred{max-width:1600px;margin:9px auto 0;padding:0 2px;font-size:12px;color:var(--ink-2);
+  opacity:.72;text-align:right;letter-spacing:.01em}
+@media (max-width:900px){#cred{text-align:left;margin-top:14px}}
+</style>
+
+<div id="fit"><div id="hold"><div id="stage">
+  <header>
+    <div>
+      <h1 id="h1">동전을 계속 던지면</h1>
+      <div class="sub" id="sub">비율은 확률로 다가가지만, 횟수의 차이는 메워지지 않는다</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k" id="s-nk">던진 횟수</div><div class="v" id="s-n">0</div><div class="t" id="s-nt">회</div></div>
+      <div class="stat"><div class="k" id="s-hk">앞면 수</div><div class="v" id="s-h">0</div><div class="t" id="s-ht">기대 0</div></div>
+      <div class="stat hi"><div class="k" id="s-rk">누적비율</div><div class="v" id="s-r">—</div><div class="t" id="s-rt">확률 p = 0.50</div></div>
+      <div class="stat warn"><div class="k" id="s-dk">횟수의 차이</div><div class="v" id="s-d">0</div><div class="t" id="s-dt">앞면 수 − 기대값</div></div>
+    </div>
+  </header>
+
+  <main>
+    <div id="side">
+      <div class="card">
+        <h2 id="caseh">무엇을 던지나</h2>
+        <div class="seg" id="caseseg"></div>
+        <div class="row" id="prow" style="margin:10px 0 4px"><span id="plab">앞면이 나올 확률 p</span><b id="pv">0.50</b></div>
+        <input type="range" id="p" min="0.02" max="0.98" step="0.01" value="0.5" aria-label="확률 p">
+        <div class="hint" style="margin-top:7px" id="casehint"></div>
+      </div>
+
+      <div class="card">
+        <h2 id="acth">던지기</h2>
+        <div class="acts">
+          <button class="act" id="play">▶ 계속 던지기</button>
+          <button class="act ghost" id="one">+1회</button>
+        </div>
+        <div class="acts" style="margin-top:6px">
+          <button class="act ghost" id="b100">+100회</button>
+          <button class="act ghost" id="b500">+500회</button>
+          <button class="act ghost" id="b1000">+1,000회</button>
+        </div>
+        <div class="acts" style="margin-top:6px">
+          <button class="act ghost" id="reset">초기화</button>
+        </div>
+        <div class="row" style="margin:9px 0 4px"><span>속도</span></div>
+        <div class="seg" id="spd"></div>
+      </div>
+
+      <div class="card" style="flex:1">
+        <h2>도박사의 오류</h2>
+        <div class="gam" id="gam"></div>
+      </div>
+    </div>
+
+    <div id="panes">
+      <div class="pane">
+        <div class="hd"><span class="num">①</span><span class="ttl" id="t1">한 번씩 던진 결과</span>
+          <span class="note" id="n1">최근 결과가 오른쪽에 쌓인다</span></div>
+        <canvas id="c1" width="1180" height="112"></canvas>
+      </div>
+      <div class="pane" style="flex:1.25">
+        <div class="hd"><span class="num">②</span><span class="ttl" id="t2">누적비율은 확률로 다가간다</span>
+          <span class="note" id="n2">가로축은 로그 눈금</span></div>
+        <canvas id="c2" width="1180" height="268"></canvas>
+      </div>
+      <div id="duo">
+        <div class="pane">
+          <div class="hd"><span class="num">③</span><span class="ttl" id="t3">비율의 오차</span>
+            <span class="note">0 으로 간다</span></div>
+          <canvas id="c3" width="580" height="196"></canvas>
+        </div>
+        <div class="pane">
+          <div class="hd"><span class="num">④</span><span class="ttl" id="t4">횟수의 오차</span>
+            <span class="note">0 으로 가지 않는다</span></div>
+          <canvas id="c4" width="580" height="196"></canvas>
+        </div>
+      </div>
+    </div>
+  </main>
+</div></div>
+<div id="cred">경상국립대학교 경제학부 · 경제자료 처리 및 분석 · 권혁진</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+function $(i){return document.getElementById(i);}
+var S=$('stage'),H=$('hold'),FIT=$('fit');
+var dpr=Math.min(2,window.devicePixelRatio||1);
+function fit(){
+  if(window.matchMedia('(max-width:900px)').matches){S.style.transform='';H.style.height='';paint();return;}
+  var avail=H.clientWidth||FIT.clientWidth;
+  var k=Math.min(avail/1600, Math.max(380,(window.self!==window.top?1e5:window.innerHeight)-58)/900, 1.35);
+  S.style.transform='scale('+k+')'; H.style.height=(900*k)+'px';
+  dpr=Math.min(2,(window.devicePixelRatio||1)*Math.max(1,k)); paint();
+}
+
+var CASES={
+ coin:{label:'동전',p:.5,one:'앞면',zero:'뒷면',plab:'앞면이 나올 확률 p',
+   hint:'공정한 동전이면 p = 0.5 이다. p 를 다른 값으로 바꿔 보면, 동전이라서 0.5 로 가는 것이 아니라 "실제 확률이 무엇이든 그쪽으로 간다"는 것을 알 수 있다.'},
+ dice:{label:'주사위 6',p:1/6,one:'6',zero:'그 외',plab:'6 이 나올 확률 p',
+   hint:'주사위에서 6 이 나오는 비율은 1/6 ≈ 0.167 로 다가간다. 초반 열 번쯤에서는 0 이거나 0.4 가 되기도 한다.'},
+ claim:{label:'자전거 사고',p:.03,one:'사고 발생',zero:'무사고',plab:'한 해에 사고가 날 확률 p',
+   hint:'보험료는 이 비율 위에 세워진다. 한 사람의 1년은 예측할 수 없지만, 가입자가 많아지면 사고 비율은 안정된다.'},
+ vote:{label:'지지 여부',p:.42,one:'지지',zero:'비지지',plab:'지지할 확률 p',
+   hint:'여론조사도 같은 원리다. 응답자를 늘릴수록 표본 지지율이 실제 지지율 쪽으로 다가간다.'},
+ live:{label:'생활비 상자',box:[2,4,6,8,10],unit:10,
+   hint:'카드 2·4·6·8·10 (단위 10만 원) 중 한 장을 뽑고 다시 넣는다. 학생 한 명을 무작위로 뽑아 생활비를 기록하는 것과 같다. 모평균 μ = 6 (60만 원), 모표준편차 σ = √8 = 2.83. 앞면 비율이 0.5 로 가듯, 평균 생활비는 6 으로 간다.'}
+};
+var ORDER=['coin','live','dice','claim','vote'];
+
+var st={cs:'coin',p:.5,paths:1,n:0,speed:1,playing:false,raf:null,
+        H:[],hist:[],recent:[],last:0,mk:[]};
+function playLab(){return isBox()?'▶ 계속 뽑기':'▶ 계속 던지기';}
+function isBox(){return !!CASES[st.cs].box;}
+function MU(){var c=CASES[st.cs];if(!c.box)return st.p;var s=0;c.box.forEach(function(v){s+=v;});return s/c.box.length;}
+function VAR(){var c=CASES[st.cs];if(!c.box)return st.p*(1-st.p);var m=MU(),v=0;c.box.forEach(function(x){v+=(x-m)*(x-m);});return v/c.box.length;}
+function LO(){return isBox()?Math.min.apply(null,CASES[st.cs].box):0;}
+function HI(){return isBox()?Math.max.apply(null,CASES[st.cs].box):1;}
+function draw1(){var c=CASES[st.cs];return c.box?c.box[Math.floor(Math.random()*c.box.length)]:(Math.random()<st.p?1:0);}
+function won(x){var c=CASES[st.cs];return c.unit?(x*c.unit).toLocaleString('ko-KR',{maximumFractionDigits:1})+'만 원':'';}
+
+function newRun(){
+  st.n=0; st.H=[]; st.hist=[]; st.recent=[]; st.mk=[];
+  for(var i=0;i<st.paths;i++){st.H.push(0);st.hist.push([[0,0]]);}
+  st.last=0; paint();
+}
+function flip(k){
+  var i;
+  for(var t=0;t<k;t++){
+    st.n++;
+    for(i=0;i<st.paths;i++){
+      var r=draw1();
+      st.H[i]+=r;
+      if(i===0){st.recent.push(r); if(st.recent.length>72)st.recent.shift();
+        if(st.n<=5||st.n===10||st.n===100||st.n===1000)st.mk.push([st.n,st.H[0]]);}
+    }
+    var rec=st.n<=240||st.n>=st.last*1.015;
+    if(rec){st.last=st.n;
+      for(i=0;i<st.paths;i++)st.hist[i].push([st.n,st.H[i]]);}
+  }
+  paint();
+}
+
+/* ── 컨트롤 ─────────────────────────────────────────── */
+var caseseg=$('caseseg');
+ORDER.forEach(function(k){
+  var b=document.createElement('button');b.textContent=CASES[k].label;b.setAttribute('aria-pressed',k===st.cs);
+  b.onclick=function(){st.cs=k;if(!CASES[k].box){st.p=CASES[k].p;$('p').value=st.p;}syncCase();newRun();};
+  caseseg.appendChild(b);});
+function syncCase(){
+  var c=CASES[st.cs],bx=!!c.box;
+  [].forEach.call(caseseg.children,function(b,i){b.setAttribute('aria-pressed',ORDER[i]===st.cs);});
+  $('casehint').textContent=c.hint;
+  $('prow').style.display=bx?'none':''; $('p').style.display=bx?'none':'';
+  if(!bx){$('plab').textContent=c.plab;$('pv').textContent=st.p.toFixed(2);}
+  $('h1').textContent=bx?'생활비 상자에서 계속 뽑으면':'동전을 계속 던지면';
+  $('sub').textContent=bx?'평균은 모평균으로 다가가지만, 합계의 차이는 메워지지 않는다':'비율은 확률로 다가가지만, 횟수의 차이는 메워지지 않는다';
+  $('caseh').textContent=bx?'무엇을 던지나 · 무엇을 뽑나':'무엇을 던지나';
+  $('acth').textContent=bx?'뽑기 (복원추출)':'던지기';
+  $('t1').textContent=bx?'한 명씩 뽑은 결과':'한 번씩 던진 결과';
+  var u=bx?'명':'회';$('one').textContent='+1'+u;$('b100').textContent='+100'+u;$('b500').textContent='+500'+u;$('b1000').textContent='+1,000'+u;
+  if(!st.playing)$('play').textContent=playLab();
+  $('s-nk').textContent=bx?'뽑은 학생 수 n':'던진 횟수'; $('s-nt').textContent=bx?'명':'회';
+  $('s-hk').textContent=bx?'합계':c.one+' 수';
+  $('s-rk').textContent=bx?'누적평균':'누적비율';
+  $('s-rt').textContent=bx?('모평균 μ = '+MU()+' ('+won(MU())+')'):('확률 p = '+st.p.toFixed(2));
+  $('s-dk').textContent=bx?'합계의 차이':'횟수의 차이'; $('s-dt').textContent=bx?'합계 − 기대값 nμ':c.one+' 수 − 기대값';
+  $('t2').textContent=bx?'누적평균은 모평균으로 다가간다':'누적비율은 확률로 다가간다';
+  $('t3').textContent=bx?'평균의 오차':'비율의 오차';
+  $('t4').textContent=bx?'합계의 오차':'횟수의 오차';
+}
+$('p').oninput=function(){if(isBox())return;st.p=+this.value;$('pv').textContent=st.p.toFixed(2);
+  $('s-rt').textContent='확률 p = '+st.p.toFixed(2);newRun();};
+
+var spd=$('spd');
+[['한 번씩',1],['빠르게',12],['아주 빠르게',120]].forEach(function(o){
+  var b=document.createElement('button');b.textContent=o[0];b.setAttribute('aria-pressed',o[1]===st.speed);
+  b.style.flex='1';
+  b.onclick=function(){st.speed=o[1];
+    [].forEach.call(spd.children,function(x){x.setAttribute('aria-pressed',x===b);});};
+  spd.appendChild(b);});
+
+$('one').onclick=function(){flip(1);};
+$('b100').onclick=function(){flip(100);};
+$('b500').onclick=function(){flip(500);};
+$('b1000').onclick=function(){flip(1000);};
+$('reset').onclick=function(){newRun();};
+$('play').onclick=function(){
+  st.playing=!st.playing;
+  $('play').textContent=st.playing?'❙❙ 멈춤':playLab();
+  if(st.playing)loop(); else cancelAnimationFrame(st.raf);
+};
+function loop(){
+  flip(st.speed);
+  if(st.n>2000000){st.playing=false;$('play').textContent=playLab();return;}
+  st.raf=requestAnimationFrame(loop);
+}
+
+/* ── 그리기 ─────────────────────────────────────────── */
+function cs(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+var C={},ctx={};
+var SZ={};
+['c1','c2','c3','c4'].forEach(function(id){C[id]=$(id);ctx[id]=C[id].getContext('2d');
+  SZ[id]=[C[id].getAttribute('width')|0, C[id].getAttribute('height')|0];});
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    this.beginPath();this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);
+    this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};
+}
+function prep(id){
+  var el=C[id],sz=SZ[id],cw=sz[0],ch=sz[1];
+  el.width=Math.round(cw*dpr);el.height=Math.round(ch*dpr);
+  var g=ctx[id];g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);
+  return {g:g,w:cw,h:ch};
+}
+var PC=['--blue','--green','--rust','--violet','--dot'];
+function paint(){pane1();pane2();pane34();stats();}
+
+function pane1(){
+  var bx=isBox(),o=prep('c1'),g=o.g,w=o.w,h=o.h,R=st.recent,N=bx?36:72;
+  var RR=R.slice(-N),bw=(w-40)/N, Y=26, bh=Math.min(44,h-52);
+  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='left';
+  if(bx)g.fillText('최근에 뽑힌 '+N+'명의 생활비 (카드 값, 단위 10만 원)',20,16);
+  for(var i=0;i<RR.length;i++){
+    var X=20+(N-RR.length+i)*bw;
+    if(bx){
+      var lo=LO(),hi=HI(),f=(RR[i]-lo)/Math.max(1e-9,hi-lo);
+      g.fillStyle=cs('--blue');g.globalAlpha=.18+.72*f;
+      g.beginPath();g.roundRect(X+1,Y,bw-2,bh,2);g.fill();g.globalAlpha=1;
+      g.fillStyle=f>.45?'#FFFFFF':cs('--ink');g.font='600 15px '+cs('--body');g.textAlign='center';
+      g.fillText(String(RR[i]),X+bw/2,Y+bh/2+5);g.textAlign='left';
+    }else{
+      g.fillStyle=RR[i]?cs('--blue'):cs('--mute');
+      g.beginPath();g.roundRect(X+1,Y,bw-2,bh,2);g.fill();
+    }
+  }
+  if(!R.length){
+    g.fillStyle=cs('--ink-2');g.textAlign='center';g.font='16px '+cs('--body');
+    g.fillText(isBox()?'[+1명] 또는 [계속 뽑기] 를 누르면 결과가 하나씩 쌓인다':'[+1회] 또는 [계속 던지기] 를 누르면 결과가 하나씩 쌓인다',w/2,Y+bh/2+5);
+  }
+  var c=CASES[st.cs];
+  g.textAlign='left';g.font='15px '+cs('--body');
+  if(bx){
+    g.fillStyle=cs('--ink-2');g.fillText('진할수록 생활비가 많다 · 2 = 20만 원, 10 = 100만 원',20,h-8);
+    $('n1').textContent=st.n?('마지막 '+st.recent[st.recent.length-1]+' ('+won(st.recent[st.recent.length-1])+')'):'결과가 오른쪽에 쌓인다';
+  }else{
+    g.fillStyle=cs('--blue');g.fillText('■ '+c.one,20,h-8);
+    g.fillStyle=cs('--mute');g.fillText('■ '+c.zero,100,h-8);
+    $('n1').textContent=st.n?('마지막 '+(st.recent[st.recent.length-1]?c.one:c.zero)):'결과가 오른쪽에 쌓인다';
+  }
+}
+
+function logAxis(g,w,h,maxN){
+  var L=60,R=w-16,B=h-27,T=16;
+  var hi=Math.max(10,maxN);
+  g.strokeStyle=cs('--line');g.lineWidth=1;
+  g.beginPath();g.moveTo(L,B+.5);g.lineTo(R,B+.5);g.stroke();
+  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='center';
+  var dec=Math.ceil(Math.log10(hi));
+  for(var e=0;e<=dec;e++){
+    var v=Math.pow(10,e); if(v>hi)break;
+    var X=L+(Math.log10(v)/Math.log10(hi))*(R-L);
+    g.beginPath();g.moveTo(X,B);g.lineTo(X,B+4);g.stroke();
+    if(R-X>98||st.n<=12)
+      g.fillText(v>=10000?(v/10000)+'만':v.toLocaleString('ko-KR'),X,B+19);
+  }
+  if(st.n>12){
+    g.strokeStyle=cs('--ink-2');g.beginPath();g.moveTo(R,B);g.lineTo(R,B+6);g.stroke();
+    g.fillStyle=cs('--ink');g.font='700 15px '+cs('--body');g.textAlign='right';
+    g.fillText('n = '+st.n.toLocaleString('ko-KR'),R,B+20);
+  }
+  return {L:L,R:R,B:B,T:T,hi:hi};
+}
+function lx(n,a){return a.L+(Math.log10(Math.max(1,n))/Math.log10(a.hi))*(a.R-a.L);}
+
+function pane2(){
+  var o=prep('c2'),g=o.g,w=o.w,h=o.h;
+  var a=logAxis(g,w,h,st.n),L=a.L,R=a.R,B=a.B,T=a.T;
+  var bx=isBox(),y0=LO(),y1=HI(),mu=MU(),vr=VAR();
+  function ly(r){return B-((r-y0)/(y1-y0))*(B-T);}
+  g.strokeStyle=cs('--line');g.lineWidth=1;g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='right';
+  (bx?CASES[st.cs].box:[0,.25,.5,.75,1]).forEach(function(v){
+    g.beginPath();g.moveTo(L,ly(v));g.lineTo(R,ly(v));g.globalAlpha=.5;g.stroke();g.globalAlpha=1;
+    g.fillText(bx?String(v):v.toFixed(2),L-7,ly(v)+4);});
+  g.strokeStyle=cs('--dot');g.lineWidth=1.3;g.setLineDash([4,4]);
+  [1,-1].forEach(function(sg){
+    g.beginPath();
+    for(var q=1;q<=Math.max(10,st.n);q*=1.05){
+      var se=1.96*Math.sqrt(vr/q);
+      var X=lx(q,a),Y=ly(Math.max(y0,Math.min(y1,mu+sg*se)));
+      q<=1.05?g.moveTo(X,Y):g.lineTo(X,Y);}
+    g.stroke();});
+  g.setLineDash([]);
+  g.strokeStyle=cs('--rust');g.lineWidth=2.2;g.setLineDash([6,4]);
+  g.beginPath();g.moveTo(L,ly(mu));g.lineTo(R,ly(mu));g.stroke();g.setLineDash([]);
+  g.fillStyle=cs('--rust');g.font='700 16px '+cs('--body');g.textAlign='left';
+  g.fillText(bx?('μ = '+mu+' ('+won(mu)+')'):('p = '+st.p.toFixed(2)),L+8,ly(mu)+21);
+  for(var i=0;i<st.paths;i++){
+    var hs=st.hist[i]; if(!hs||hs.length<2)continue;
+    g.strokeStyle=cs(PC[i%PC.length]);g.lineWidth=1.8;g.globalAlpha=st.paths>1?.85:1;
+    g.beginPath();
+    for(var j=1;j<hs.length;j++){
+      var n=hs[j][0],X=lx(n,a),Y=ly(hs[j][1]/n);
+      j===1?g.moveTo(X,Y):g.lineTo(X,Y);}
+    g.stroke();g.globalAlpha=1;
+  }
+  /* 처음 다섯 번(점)과 n = 10 · 100 · 1,000 지점의 값 — 슬라이드 [결과] 표와 같은 자리 */
+  st.mk.forEach(function(m){
+    var n=m[0],v=m[1]/n,X=lx(n,a),Y=ly(v),big=n>=10;
+    g.fillStyle=cs(big?'--blue':'--rust');
+    g.beginPath();g.arc(X,Y,big?5:4.5,0,6.2832);g.fill();
+    if(!big)return;
+    var txt=bx?((v*CASES[st.cs].unit).toFixed(1)+'만 원'):v.toFixed(3);
+    g.font='600 14px '+cs('--body');
+    var l1='n = '+n.toLocaleString('ko-KR'),bw2=Math.max(g.measureText(l1).width,g.measureText(txt).width)+12;
+    var bxL=Math.min(R-bw2,Math.max(L,X-bw2/2)),up=Y-T>58,by=up?Y-50:Y+12;
+    g.fillStyle=cs('--card');g.globalAlpha=.92;g.beginPath();g.roundRect(bxL,by,bw2,38,3);g.fill();g.globalAlpha=1;
+    g.strokeStyle=cs('--blue');g.lineWidth=1;g.beginPath();g.moveTo(X,up?by+38:by);g.lineTo(X,up?Y-5:Y+5);g.stroke();
+    g.fillStyle=cs('--blue');g.textAlign='center';
+    g.fillText(l1,bxL+bw2/2,by+15);g.fillText(txt,bxL+bw2/2,by+32);
+  });
+  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='left';
+  g.fillText(bx?'누적평균 X̄ₙ':'누적비율',L,T-1);
+  g.textAlign='right';g.fillStyle=cs('--dot');
+  g.fillText(bx?'점선 띠 = μ ± 1.96σ/√n':'점선 띠 = p ± 1.96√(p(1−p)/n)',R,T-1);
+  $('n2').textContent='가로축은 로그 눈금 · '+(bx?'뽑은 학생 수 ':'던진 횟수 ')+st.n.toLocaleString('ko-KR');
+}
+
+function pane34(){
+  /* ③ 비율의 오차 */
+  var o=prep('c3'),g=o.g,w=o.w,h=o.h;
+  var a=logAxis(g,w,h,st.n),L=a.L,R=a.R,B=a.B,T=a.T;
+  var bx=isBox(),mu=MU(),vr=VAR(),lim=bx?Math.max(mu-LO(),HI()-mu):.5;
+  function y3(d){return (B+T)/2-(d/lim)*((B-T)/2);}
+  g.strokeStyle=cs('--line');g.globalAlpha=.6;g.lineWidth=1;
+  g.beginPath();g.moveTo(L,y3(0));g.lineTo(R,y3(0));g.stroke();g.globalAlpha=1;
+  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='right';
+  g.fillText('+'+(bx?lim:'0.5'),L-7,y3(lim)+10);g.fillText('0',L-7,y3(0)+4);g.fillText('−'+(bx?lim:'0.5'),L-7,y3(-lim)-2);
+  g.strokeStyle=cs('--dot');g.lineWidth=1.3;g.setLineDash([4,4]);
+  [1,-1].forEach(function(sg){
+    g.beginPath();
+    for(var q=1;q<=Math.max(10,st.n);q*=1.05){
+      var se=1.96*Math.sqrt(vr/q);
+      var X=lx(q,a),Y=y3(Math.max(-lim,Math.min(lim,sg*se)));
+      q<=1.05?g.moveTo(X,Y):g.lineTo(X,Y);}
+    g.stroke();});
+  g.setLineDash([]);
+  for(var i=0;i<st.paths;i++){
+    var hs=st.hist[i]; if(!hs||hs.length<2)continue;
+    g.strokeStyle=cs(PC[i%PC.length]);g.lineWidth=1.6;g.globalAlpha=.85;g.beginPath();
+    for(var j=1;j<hs.length;j++){
+      var n=hs[j][0],X=lx(n,a),Y=y3(Math.max(-lim,Math.min(lim,hs[j][1]/n-mu)));
+      j===1?g.moveTo(X,Y):g.lineTo(X,Y);}
+    g.stroke();g.globalAlpha=1;
+  }
+  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='left';
+  g.fillText(bx?'누적평균 − μ':'누적비율 − p',L,T-1);
+
+  /* ④ 횟수의 오차 */
+  o=prep('c4');g=o.g;w=o.w;h=o.h;
+  a=logAxis(g,w,h,st.n);L=a.L;R=a.R;B=a.B;T=a.T;
+  var mx=10;
+  for(var k=0;k<st.paths;k++){
+    var hh=st.hist[k]; if(!hh)continue;
+    for(var m=1;m<hh.length;m++)mx=Math.max(mx,Math.abs(hh[m][1]-hh[m][0]*mu));
+  }
+  mx=Math.max(mx,1.1*Math.sqrt(Math.max(1,st.n)*vr))*1.12;
+  function y4(d){return (B+T)/2-(d/mx)*((B-T)/2);}
+  g.strokeStyle=cs('--line');g.globalAlpha=.6;g.lineWidth=1;
+  g.beginPath();g.moveTo(L,y4(0));g.lineTo(R,y4(0));g.stroke();g.globalAlpha=1;
+  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='right';
+  g.fillText('+'+Math.round(mx),L-7,y4(mx)+10);g.fillText('0',L-7,y4(0)+4);
+  g.fillText('−'+Math.round(mx),L-7,y4(-mx)-2);
+  /* ±√(n p(1-p)) 띠 */
+  g.strokeStyle=cs('--dot');g.lineWidth=1.4;g.setLineDash([4,4]);
+  [1,-1].forEach(function(sg){
+    g.beginPath();
+    for(var n2=1;n2<=Math.max(10,st.n);n2*=1.06){
+      var sd=Math.sqrt(n2*vr);
+      var X=lx(n2,a),Y=y4(sg*sd);
+      n2<=1.06?g.moveTo(X,Y):g.lineTo(X,Y);}
+    g.stroke();});
+  g.setLineDash([]);
+  for(var i2=0;i2<st.paths;i2++){
+    var hs2=st.hist[i2]; if(!hs2||hs2.length<2)continue;
+    g.strokeStyle=cs(PC[i2%PC.length]);g.lineWidth=1.6;g.globalAlpha=.85;g.beginPath();
+    for(var j2=1;j2<hs2.length;j2++){
+      var n3=hs2[j2][0],X2=lx(n3,a),Y2=y4(hs2[j2][1]-n3*mu);
+      j2===1?g.moveTo(X2,Y2):g.lineTo(X2,Y2);}
+    g.stroke();g.globalAlpha=1;
+  }
+  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='left';
+  g.fillText(bx?'합계 − nμ':CASES[st.cs].one+' 수 − 기대값',L,T-1);
+  g.textAlign='right';g.fillStyle=cs('--dot');
+  g.fillText(bx?'점선 = ± √n σ':'점선 = ± √(n p(1−p))',R,T-1);
+}
+
+function stats(){
+  var c=CASES[st.cs],n=st.n,hd=st.H[0]||0;
+  $('s-n').textContent=n.toLocaleString('ko-KR');
+  $('s-h').textContent=hd.toLocaleString('ko-KR');
+  var bx=isBox(),mu=MU();
+  $('s-ht').textContent='기대 '+(bx?(n*mu).toLocaleString('ko-KR'):(n*mu).toFixed(1));
+  $('s-r').textContent=n?(bx?(hd/n).toFixed(3):(hd/n).toFixed(4)):'—';
+  if(bx&&n)$('s-rt').textContent='모평균 μ = '+mu+' · 지금 '+won(hd/n);
+  else if(bx)$('s-rt').textContent='모평균 μ = '+mu+' ('+won(mu)+')';
+  var d=hd-n*mu;
+  $('s-d').textContent=(d>=0?'+':'')+d.toFixed(1);
+  var gam=$('gam');
+  if(!n){gam.innerHTML=isBox()?'뽑기 시작하면, "앞으로 평균이 맞춰지도록 차이가 메워질 것"이라는 생각이 왜 틀렸는지 숫자로 보인다.':'던지기 시작하면, "앞으로 균형이 맞춰질 것"이라는 생각이 왜 틀렸는지 숫자로 보인다.';return;}
+  if(bx){
+    gam.innerHTML='지금까지 합계가 기대값 nμ 보다'+
+    '<span class="big">'+(d>=0?'+'+d.toFixed(0)+' 많다':Math.abs(d).toFixed(0)+' 적다')+'</span>'+
+    '(생활비로 '+won(Math.abs(d))+'). 이 차이가 앞으로 <b>메워질까?</b> 아니다. 다음에 뽑힐 학생의 기댓값은 여전히 <b>'+mu+'</b> 이다.<br><br>'+
+    '평균이 '+mu+' 로 가는 것은 차이가 메워져서가 아니라, 뒤에 뽑는 학생이 많아져 '+
+    '<b>앞의 차이가 희석</b>되기 때문이다. ④번에서 선이 0 으로 돌아가지 않는 것이 그 증거다.';
+    return;
+  }
+  var need=-d;
+  gam.innerHTML=
+    '지금까지 '+c.one+'이 기대보다'+
+    '<span class="big">'+(d>=0?'+'+d.toFixed(1)+'회 많다':Math.abs(d).toFixed(1)+'회 적다')+'</span>'+
+    '이 차이가 앞으로 <b>메워질까?</b> 아니다. 다음 던지기의 확률은 여전히 <b>'+st.p.toFixed(2)+'</b> 이다.<br><br>'+
+    '비율이 '+st.p.toFixed(2)+' 로 가는 것은 차이가 메워져서가 아니라, 뒤에 던지는 횟수가 많아져 '+
+    '<b>앞의 차이가 희석</b>되기 때문이다. ④번에서 선이 0 으로 돌아가지 않는 것이 그 증거다.';
+}
+
+/* ── 시작 ───────────────────────────────────────────── */
+syncCase(); newRun();
+window.addEventListener('resize',fit);
+if(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').addEventListener)
+  window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);
+fit(); flip(60);
+})();
+</script>
+
+</body></html>
+
+<!-- econviz shell (GitHub/블로그용) -->
+<style>
+html.embed body, html.embed .ht{min-height:0!important}
+</style>
+<script>
+(function(){
+  var emb = window.self !== window.top;
+  if (emb) document.documentElement.classList.add('embed');
+  var NARROW = 900, done = [];
+  function own(el){ for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) return true; return false; }
+  function check(el){
+    var t = el.tagName;
+    if (t === 'SCRIPT' || t === 'STYLE' || t === 'CANVAS' || el.closest('svg,.katex,#cred,footer,.econviz-skip')) return;
+    if (!own(el) && t !== 'INPUT' && t !== 'SELECT' && t !== 'BUTTON') return;
+    if (el.dataset.fsb) return;
+    var fs = parseFloat(getComputedStyle(el).fontSize);
+    if (fs && fs < 12.95){ el.dataset.fs0 = el.style.fontSize; el.dataset.fsb = 1; el.style.fontSize = '13px'; done.push(el); }
+  }
+  function scan(root){ if (root.nodeType !== 1) root = root.parentElement; if (!root) return; check(root); var all = root.getElementsByTagName('*'); for (var i = 0; i < all.length; i++) check(all[i]); }
+  var narrowNow = null;
+  function bump(roots){
+    var narrow = window.innerWidth <= NARROW;
+    if (!narrow){ if (narrowNow !== false){ done.forEach(function(el){ el.style.fontSize = el.dataset.fs0 || ''; delete el.dataset.fsb; }); done = []; } narrowNow = false; return; }
+    if (narrowNow !== true || !roots){ narrowNow = true; scan(document.body); return; }
+    roots.forEach(scan);
+  }
+  var lastH = 0;
+  function post(){
+    if (!emb) return;
+    var b = document.body, h = Math.ceil(Math.max(b.scrollHeight, b.getBoundingClientRect().bottom + window.scrollY));
+    if (Math.abs(h - lastH) > 2){ lastH = h; parent.postMessage({type:'econviz-height', h:h}, '*'); }
+  }
+  var q = 0, pend = [], full = true;
+  function tick(recs){
+    if (recs && recs.length && recs[0].addedNodes){ recs.forEach(function(r){ r.addedNodes.forEach(function(n){ pend.push(n); }); }); } else full = true;
+    if (q) return;
+    q = requestAnimationFrame(function(){ q = 0; var r = full ? null : pend; pend = []; full = false; bump(r); post(); });
+  }
+  function start(){
+    tick();
+    new MutationObserver(function(r){ tick(r); }).observe(document.body, {childList:true, subtree:true});
+    if (window.ResizeObserver) new ResizeObserver(function(){ tick(); }).observe(document.body);
+    window.addEventListener('resize', function(){ tick(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ tick(); });
+    setTimeout(function(){ tick(); }, 600); setTimeout(function(){ tick(); }, 2000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+</body></html>
