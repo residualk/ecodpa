@@ -123,7 +123,37 @@ input[type=range]{width:100%;accent-color:var(--rust);margin:0}
 </style>
 </head>
 <body>
-<div id="fit"><div id="hold"><div id="stage">
+<style id="compact-ui-css">
+#compact-toolbar{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#153b45;color:white;padding:5px 12px;font:13px system-ui,"Malgun Gothic",sans-serif;min-height:34px}
+#compact-toolbar button{background:#28515a;color:white;border:1px solid #78969d;border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer}
+#compact-toolbar button:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(min-width:901px){
+html.compact #fit{padding:6px 10px}
+html.compact #stage{gap:6px}
+html.compact #stage header{gap:10px;padding-bottom:5px}
+html.compact #stage h1{font-size:28px}
+html.compact #stage .sub{font-size:15px}
+html.compact #stage .htop,html.compact #stage .stats{gap:6px}
+html.compact #stage .stat{padding:4px 8px;min-width:140px}
+html.compact #stage .stat .v{font-size:21px}
+html.compact #stage main{gap:8px}
+html.compact #stage #side,html.compact #stage .side{gap:6px;overflow:auto;min-height:0}
+html.compact #stage #panes,html.compact #stage .panes,html.compact #stage #duo{gap:6px}
+html.compact #stage .card{padding:7px 10px;border-radius:6px}
+html.compact #stage .card h2{margin-bottom:5px}
+html.compact #stage .act{padding:5px 7px}
+html.compact #stage .seg button{padding:4px 7px}
+html.compact #stage .pane{padding:5px 8px;min-height:0;overflow:auto}
+html.compact #stage canvas{max-width:100%;height:auto;object-fit:contain}
+html.compact #stage .pane canvas{flex:1 1 auto;min-height:0;max-height:100%}
+html.compact #stage .tabs button{padding:5px 9px}
+html.compact #cred{margin-top:3px}
+}
+</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button></div><script id="compact-ui-js">
+(function(){var doc=document.documentElement,b=document.getElementById('compact-toggle');doc.classList.add('compact');
+b.addEventListener('click',function(){var on=doc.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});
+})();
+</script><div id="fit"><div id="hold"><div id="stage">
   <nav class="vtabs" role="tablist" aria-label="화면 고르기">
     <span class="lbl">신뢰구간 · 두 화면</span>
     <button role="tab" data-v="dog" aria-selected="true">산책하는 강아지 <small>도입 — 주인은 어디에 있을까</small></button>
@@ -874,7 +904,7 @@ function fit(){
   if(window.matchMedia('(max-width:900px)').matches){S.style.transform='';H.style.height='';d=Math.min(2,window.devicePixelRatio||1);}
   else{
     var avail=H.clientWidth||FIT.clientWidth;
-    var k=Math.min(avail/1600, Math.max(380,(window.self!==window.top?1e5:window.innerHeight)-58)/900, 1.35);
+    var k=Math.min(avail/1600, Math.max(380,(window.self!==window.top?1e5:window.innerHeight)-(document.documentElement.classList.contains('compact')?78:96))/900, 1.35);
     S.style.transform='scale('+k+')'; H.style.height=(900*k)+'px';
     d=Math.min(2,(window.devicePixelRatio||1)*Math.max(1,k));
   }
