@@ -1,0 +1,356 @@
+"""Phase 1: independent statistical checks using Python statistics and SciPy."""
+import json, math, pathlib, statistics, threading, http.server, socketserver
+from scipy import stats
+from playwright.sync_api import sync_playwright
+OUT=pathlib.Path("qa-results"); OUT.mkdir(exist_ok=True)
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*args): pass
+server=socketserver.TCPServer(("127.0.0.1",0),Quiet)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+URL=f"http://127.0.0.1:{server.server_address[1]}"
+results=[]
+def check(file,case,fn):
+    try:
+        results.append(dict(file=file,case=case,status="pass",observations=fn()))
+    except Exception as e:
+        results.append(dict(file=file,case=case,status="fail",error=str(e) or type(e).__name__))
+def close(actual,expected,tol,label):
+    assert actual is not None and math.isfinite(actual) and abs(actual-expected)<=tol, f"{label}: actual={actual}, reference={expected}, tolerance={tol}"
+def load(browser,file,ready):
+    page=browser.new_page(viewport={"width":1366,"height":768})
+    errors=[]
+    page.on("pageerror",lambda exc:errors.append(str(exc)))
+    page.goto(URL+"/"+file,wait_until="domcontentloaded",timeout=20000)
+    page.wait_for_function(ready,timeout=15000)
+    return page,errors
+def no_errors(errors):
+    assert not errors,str(errors)
+    return {"errors":errors}
+def descriptive(page,data,weights):
+    r=page.evaluate("""([x,w])=>{let m=mean(x);return {mean:m,median:median(x),weighted:weightedMean(x,w),dev:sumDev(x,m),ss:sumSqDev(x,m),sd:sampleStdev(x),abs:sumAbsDev(x,m)}}""",[data,weights])
+    m=statistics.mean(data)
+    refs=dict(mean=m,median=statistics.median(data),weighted=sum(x*w for x,w in zip(data,weights))/sum(weights),dev=0,ss=sum((x-m)**2 for x in data),sd=statistics.stdev(data),abs=sum(abs(x-m) for x in data))
+    for k,v in refs.items():close(r[k],v,1e-8*max(1,abs(v)),k)
+    return r
+def distribution(page,id,params,points,reference):
+    r=page.evaluate("""([id,p,x])=>{const d=DISTS[id];return x.map(v=>({x:v,density:(d.type==='d'?d.pmf:d.pdf)(v,p),cdf:d.cdf(v,p)}))}""",[id,params,points])
+    problems=[]
+    for z in r:
+        x=z["x"]
+        for k,expected,tol in [("density",reference.pmf(x) if id in ("binomial","poisson") else reference.pdf(x),2e-6),("cdf",reference.cdf(x),2e-5)]:
+            if z[k] is None or abs(z[k]-expected)>tol:
+                problems.append(dict(x=x,quantity=k,actual=z[k],reference=float(expected),tolerance=tol))
+    assert not problems,json.dumps(problems)
+    return r
+def interval_case(page,id,p,a,b,expected):
+    r=page.evaluate("""([id,p,a,b])=>{const d=DISTS[id],r=d.xr(p);return {prob:calcProb(d,p,r[0],r[1],a,b),ends:endInfo(d,r[0],r[1],a,b)}}""",[id,p,a,b])
+    close(r["prob"],expected,2e-5,"interval probability")
+    return r
+def standard_case(page,avg,n,values):
+    page.locator("#tab-cmp").click()
+    page.locator("#m-avg" if avg else "#m-one").click()
+    for k,v in zip(["muA","sdA","xA","muB","sdB","xB","nn"],[*values,n]):
+        page.locator("#"+k).evaluate("(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}",v)
+    d=page.evaluate("D()")
+    k=math.sqrt(n) if avg else 1
+    for j,letter in [(0,"A"),(3,"B")]:
+        se=values[j+1]/k
+        z=(values[j+2]-values[j])/se
+        close(d["se"+letter],se,1e-9,"SE")
+        close(d["z"+letter],z,1e-9,"z")
+        close(float(page.locator("#v"+str(1 if letter=="A" else 2)).inner_text().replace("−","-")),z,.0051,"display z")
+    return d
+def area_case(page,z):
+    page.locator("#tab-area").click()
+    page.locator("#zr").evaluate("(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}",z)
+    middle=stats.norm.cdf(z)-stats.norm.cdf(-z)
+    tail=stats.norm.sf(z)
+    for selector,expected in [("#v2",middle),("#v3",tail)]:
+        actual=float(page.locator(selector).inner_text().replace("%",""))/100
+        close(actual,expected,.000051,selector)
+    return {"z":z,"middle":middle,"tail":tail}
+def lln_case(page,case,p,sequence):
+    page.locator("#caseseg button").nth(case).click()
+    if case!=1:
+        page.locator("#p").evaluate("(e,p)=>{e.value=p;e.dispatchEvent(new Event('input'))}",p)
+    page.locator("#reset").click()
+    page.evaluate("""seq=>{let i=0;Math.random=()=>seq[i++%seq.length]}""",sequence)
+    page.locator("#b100").click()
+    values=[2+2*int(x*5) if case==1 else int(x<p) for x in sequence]
+    expected=sum(values)*(100//len(sequence))
+    mu=6 if case==1 else p
+    for sel,v,tol in [("#s-n",100,0),("#s-h",expected,0),("#s-r",expected/100,.00051),("#s-d",expected-100*mu,.051)]:
+        close(float(page.locator(sel).inner_text().replace(",","")),v,tol,sel)
+    return {"n":100,"sum":expected,"mean":expected/100,"sum_error":expected-100*mu}
+def clt_box(page,values,n):
+    page.locator("#tab-box").click()
+    page.locator("#b-five").click()
+    for i,v in enumerate(values):
+        page.locator("#bx"+str(i)).evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('change'))}",v)
+    page.locator("#n").evaluate("(e,n)=>{e.value=n;e.dispatchEvent(new Event('change'))}",n)
+    mu=statistics.mean(values)
+    se=statistics.pstdev(values)/math.sqrt(n)
+    txt=page.locator("#s-sd-t").inner_text()
+    close(float(txt.rsplit("=",1)[1].strip().replace(",","")),se,.0051,"theoretical SE")
+    page.evaluate("Math.random=()=>0.01")
+    page.locator("#b100").click()
+    close(float(page.locator("#s-mean").inner_text().replace(",","")),values[0],.0051,"sample means")
+    close(float(page.locator("#s-sd").inner_text().replace(",","")),0,.0051,"sample means SD")
+    assert page.locator("#s-cnt").inner_text()=="100"
+    return {"mu":mu,"SE":se,"sample_mean":values[0]}
+
+def ci_critical(page,n,lv,known):
+    actual=page.evaluate("([n,lv,k])=>VIEWS.box.critical(lv,n,k)",[n,lv,known])
+    ref=(stats.norm if known else stats.t(n-1)).ppf((1+lv/100)/2)
+    close(actual,ref,2e-6,"critical")
+    return {"critical":actual}
+def ci_coverage(page):
+    page.evaluate("showView('box')")
+    page.evaluate("""()=>{let i=0;Math.random=()=>[0,.999][i++%2]}""")
+    page.locator("#b-new").click()
+    page.locator("#n").evaluate("e=>{e.value=2;e.dispatchEvent(new Event('change'))}")
+    page.locator("#sgseg button").nth(0).click()
+    for _ in range(13):page.locator("#burst").click()
+    page.locator("#b-open").click()
+    assert page.locator("#s-cnt").inner_text()=="650"
+    assert page.locator("#s-hit").inner_text()=="650"
+    assert page.locator("#s-rate").inner_text()=="100.0%"
+    return {"count":650,"hits":650}
+def ht_set(page,k,v):
+    page.locator('[data-i="'+k+'"]').evaluate("(e,v)=>{if(e.type==='checkbox')e.checked=v;else e.value=v;e.dispatchEvent(new Event('change'));e.dispatchEvent(new Event('input'))}",v)
+def ht_read(page,k):
+    return page.evaluate("k=>document.getElementById('app').__sim[k]",k)
+def ht_coin(page,n,obs,two):
+    page.locator('[data-tab="t1"]').click()
+    page.locator(f'[data-seg="1n"] [data-v="{n}"]').click()
+    ht_set(page,"1obs",obs)
+    ht_set(page,"1two",two)
+    r=ht_read(page,"s1")
+    ref=stats.binom(n,.5)
+    expected=ref.sf(obs-1) if obs>=n/2 else ref.cdf(obs)
+    if two:expected=min(1,2*expected)
+    close(r["exact"],expected,1e-8,"binomial tail")
+    return r
+def ht_mean(page,known,n,direction,alpha):
+    page.locator('[data-tab="t2"]').click()
+    page.locator('[data-pre="bat"]').click()
+    ht_set(page,"2known",known)
+    ht_set(page,"2n",n)
+    page.locator(f'[data-seg="2dir"] [data-v="{direction}"]').click()
+    page.locator(f'[data-seg="2alpha"] [data-v="{alpha}"]').click()
+    x=float(page.locator('[data-i="2x"]').input_value())
+    r=ht_read(page,"s2")
+    se=30/math.sqrt(n);z=(x-75)/se
+    dist=stats.norm if known else stats.t(n-1)
+    p=dist.sf(z) if direction=="right" else dist.cdf(z) if direction=="left" else 2*dist.sf(abs(z))
+    c=dist.ppf(1-alpha/(2 if direction=="two" else 1))
+    for k,v in [("se",se),("st",z),("p",p),("crit",c),("lo",x-dist.ppf(1-alpha/2)*se),("hi",x+dist.ppf(1-alpha/2)*se)]:
+        close(r[k],v,2e-5,k)
+    assert r["rej"]==(p<=alpha)
+    return r
+def ht_two(page,s1,s2,n,n2,mode):
+    page.locator('[data-tab="t3"]').click()
+    page.locator(f'[data-seg="3var"] [data-v="{mode}"]').click()
+    ht_set(page,"3s1",s1);ht_set(page,"3s2",s2);ht_set(page,"3n",n);ht_set(page,"3n2",n2)
+    r=ht_read(page,"s3")
+    a=s1*s1/n;b=s2*s2/n2
+    sp2=((n-1)*s1*s1+(n2-1)*s2*s2)/(n+n2-2)
+    se=math.sqrt(sp2*(1/n+1/n2) if mode=="equal" else a+b)
+    df=n+n2-2 if mode=="equal" else (a+b)**2/(a*a/(n-1)+b*b/(n2-1))
+    t=10/se;c=stats.t.ppf(.975,df)
+    for k,v in [("se",se),("df",df),("t",t),("p",2*stats.t.sf(t,df)),("lo",10-c*se),("hi",10+c*se)]:close(r[k],v,2e-6,k)
+    assert r["variance"]==mode
+    return r
+def ht_power(page,n,alpha,mu):
+    page.locator('[data-tab="t4"]').click()
+    ht_set(page,"4n",n);ht_set(page,"4mu1",mu)
+    page.locator(f'[data-seg="4alpha"] [data-v="{alpha}"]').click()
+    r=ht_read(page,"s4")
+    se=30/math.sqrt(n);c=75+stats.norm.ppf(1-alpha)*se
+    for k,v in [("se",se),("crit",c),("beta",stats.norm.cdf((c-mu)/se)),("power",stats.norm.sf((c-mu)/se))]:close(r[k],v,2e-6,k)
+    return r
+
+def api(page,expr):
+    return page.evaluate("()=>{const a=document.getElementById('app').__sim;return ("+expr+")}")
+def ols_ref(X,y):
+    import numpy as np
+    X=np.asarray(X,float);y=np.asarray(y,float)
+    b=np.linalg.lstsq(X,y,rcond=None)[0];e=y-X@b
+    sse=float(e@e);cov=sse/(len(y)-X.shape[1])*np.linalg.inv(X.T@X)
+    return b,e,sse,np.sqrt(np.diag(cov))
+def reg_sample(page,n):
+    page.locator('[data-tab="t1"]').click()
+    page.locator(f'[data-seg="1n"] [data-v="{n}"]').click()
+    api(page,"a.run1(1)")
+    c=api(page,"a.S1.cur")
+    b,e,sse,se=ols_ref([[1,x] for x in c["xs"]],c["ys"])
+    t=stats.t.ppf(.975,n-2)
+    for k,v in [("a",b[0]),("b",b[1]),("se",se[1]),("t",b[1]/se[1]),("lo",b[1]-t*se[1]),("hi",b[1]+t*se[1])]:close(c[k],v,2e-6,k)
+    return {"n":n,"slope":c["b"],"se":c["se"]}
+def reg_dummy(page,key):
+    api(page,f"a.preset('{key}')")
+    d=api(page,"a.data()");r=api(page,"a.S2")
+    X=[[1,x]+([z] if key!="one" else [])+([z*x] if key=="int" else []) for x,z in zip(d["x"],d["d"])]
+    b,e,sse,se=ols_ref(X,d["y"])
+    for k,v in zip(["b0","b1","b3","b4"],b):close(r[k],v,1e-8,k)
+    close(api(page,"a.sse2()"),sse,1e-6,"SSE")
+    return {"SSE":sse}
+def residual_case(page,x,y):
+    page.locator('[data-tab="t2"]').click()
+    ht_set(page,"2x",x);ht_set(page,"2y",y)
+    d=api(page,"a.data()");xs=d["x"]+[x];ys=d["y"]+[y]
+    b,e,sse,se=ols_ref([[1,z] for z in xs],ys)
+    h=1/len(xs)+(x-statistics.mean(xs))**2/sum((z-statistics.mean(xs))**2 for z in xs)
+    r=api(page,"a.calc2()")
+    for k,v in [("a",b[0]),("b",b[1]),("se",se[1]),("h",h),("z",e[-1]/math.sqrt(sse/(len(xs)-2)*(1-h))),("r2",1-sse/sum((z-statistics.mean(ys))**2 for z in ys))]:close(r[k],v,1e-7,k)
+    return {"leverage":h,"standardized_residual":r["z"]}
+def collinear_case(page,rho):
+    api(page,f"a.setRho({rho})");api(page,"a.run3(1)")
+    c=api(page,"a.S3.cur")
+    b,e,sse,se=ols_ref([[1,x,z] for x,z in zip(c["a"],c["s"])],c["y"])
+    for k,v in [("ba",b[1]),("bs",b[2]),("sea",se[1]),("ses",se[2]),("vif",1/(1-statistics.correlation(c["a"],c["s"])**2))]:close(c[k],v,1e-6,k)
+    return {"vif":c["vif"]}
+def polynomial_case(page,d):
+    import numpy as np
+    s=api(page,"a.S1");r=s["res"][d-1]
+    X=np.vander((np.array(s["xt"])-30)/30,d+1,increasing=True)
+    V=np.vander((np.array(s["xv"])-30)/30,d+1,increasing=True)
+    b=np.linalg.lstsq(X,s["yt"],rcond=None)[0]
+    for k,v in [("tr",np.sqrt(np.mean((X@b-s["yt"])**2))),("va",np.sqrt(np.mean((V@b-s["yv"])**2)))]:close(r[k],v,1e-5,k)
+    return {"train":r["tr"],"validation":r["va"]}
+def validation_case(page,k):
+    import numpy as np
+    d=api(page,"a.data()");s=api(page,"a.S2");r=s["res"][k]
+    X=np.array([[1,x,z,w,w*x]+s["J"][i][:k] for i,(x,z,w) in enumerate(zip(d["x"],d["a"],d["d"]))]);y=np.array(d["y"])
+    tr=s["tr"];va=s["va"];b=np.linalg.lstsq(X[tr],y[tr],rcond=None)[0]
+    for key,idx in [("tr",tr),("va",va)]:close(r[key],np.sqrt(np.mean((X[idx]@b-y[idx])**2)),1e-5,key)
+    return {"train":r["tr"],"validation":r["va"]}
+def classification_case(page,t):
+    d=api(page,"a.data()");c=dict(TP=0,FP=0,FN=0,TN=0)
+    for i in d["valid"]:
+        actual=d["raw"][i]["c"];pred=d["scores"][i]>=t
+        c[("T" if actual==pred else "F")+("P" if pred else "N")]+=1
+    r=api(page,f"a.conf({t})");assert r==c,(r,c)
+    return c
+def threshold_cost(page,fp,fn):
+    api(page,"a.show('t4')");api(page,f"a.cost({fp},{fn})")
+    d=api(page,"a.data()")
+    costs=[]
+    for k in range(1,100):
+        t=k/100
+        costs.append(sum(fp if not d["raw"][i]["c"] and d["scores"][i]>=t else fn if d["raw"][i]["c"] and d["scores"][i]<t else 0 for i in d["valid"]))
+    best=[k/100 for k,v in enumerate(costs,1) if v==min(costs)]
+    shown=page.locator('[data-o="4best"]').inner_text()
+    actual=[]
+    for part in shown.split(" / "):
+        bounds=[float(x) for x in part.split(" ~ ")]
+        actual.extend(k/100 for k in range(round(bounds[0]*100),round(bounds[-1]*100)+1))
+    assert actual==best,(actual,best)
+    close(float(page.locator('[data-o="4min"]').inner_text().replace(",","")),min(costs),0,"minimum cost")
+    return {"best":best,"cost":min(costs)}
+
+try:
+    with sync_playwright() as p:
+        browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
+        file="mean-variability.html"
+        page,errors=load(browser,file,"typeof mean==='function' && !!document.querySelector('#root')")
+        for data,w in [([8,9,10,11,12],[1]*5),([2,6,10,14,18],[1,2,3,4,5]),([1,2,3,50000],[1,1,1,2]),([-5,-5,0,10],[4,2,1,1]),([7,7,7,7],[1,3,2,5])]:
+            check(file,f"descriptive {data}",lambda data=data,w=w:descriptive(page,data,w))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
+        file="probability-distributions.html"
+        page,errors=load(browser,file,"typeof DISTS!=='undefined'")
+        cases=[
+            ("normal",{"mu":10,"sigma":3},[1,7,10,13,19],stats.norm(10,3)),
+            ("t",{"df":1},[-4,-1,0,1,4],stats.t(1)),
+            ("t",{"df":5},[-4,-1,0,1,4],stats.t(5)),
+            ("chisq",{"k":1},[.01,.1,1,3,10],stats.chi2(1)),
+            ("chisq",{"k":5},[.1,1,5,10,20],stats.chi2(5)),
+            ("f",{"d1":1,"d2":1},[.0001,.01,.1,1,5],stats.f(1,1)),
+            ("f",{"d1":5,"d2":10},[.01,.1,1,3,5],stats.f(5,10)),
+            ("exponential",{"lambda":2},[0,.1,.5,1,3],stats.expon(scale=.5)),
+            ("beta",{"a":.5,"b":.5},[.0001,.01,.25,.5,.99,.9999],stats.beta(.5,.5)),
+            ("beta",{"a":2,"b":3},[.01,.25,.5,.75,.99],stats.beta(2,3)),
+            ("binomial",{"n":10,"p":.3},[0,1,3,5,10],stats.binom(10,.3)),
+            ("binomial",{"n":50,"p":.95},[0,25,45,49,50],stats.binom(50,.95)),
+            ("poisson",{"lambda":3},[0,1,3,5,15],stats.poisson(3)),
+            ("poisson",{"lambda":20},[0,10,20,30,50],stats.poisson(20))]
+        for id,params,points,ref in cases:
+            check(file,f"{id} {params}",lambda id=id,params=params,points=points,ref=ref:distribution(page,id,params,points,ref))
+        for id,p,a,b,expected in [
+            ("normal",{"mu":0,"sigma":1},-1,1,stats.norm.cdf(1)-stats.norm.cdf(-1)),
+            ("binomial",{"n":10,"p":.3},2,5,stats.binom.cdf(5,10,.3)-stats.binom.cdf(1,10,.3)),
+            ("chisq",{"k":1},.01,1,stats.chi2.cdf(1,1)-stats.chi2.cdf(.01,1)),
+            ("beta",{"a":.5,"b":.5},.1,.9,stats.beta.cdf(.9,.5,.5)-stats.beta.cdf(.1,.5,.5)),
+            ("f",{"d1":1,"d2":1},0,5,1.0)]:
+            check(file,f"{id} interval {a}..{b}",lambda id=id,p=p,a=a,b=b,expected=expected:interval_case(page,id,p,a,b,expected))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
+        file="standardization.html"
+        page,errors=load(browser,file,"typeof D==='function' && typeof st!=='undefined'")
+        for avg,n,v in [(False,25,[70,12,82,55,20,75]),(False,25,[70,5,78,55,25,88]),(True,25,[70,12,82,55,20,75]),(True,100,[70,10,68,55,20,59])]:
+            check(file,f"z score avg={avg} n={n} {v}",lambda avg=avg,n=n,v=v:standard_case(page,avg,n,v))
+        for z in [0,1,1.96,2,3,3.5]:
+            check(file,f"central area z={z}",lambda z=z:area_case(page,z))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
+        file="law-of-large-numbers.html"
+        page,errors=load(browser,file,"document.querySelectorAll('#caseseg button').length===5")
+        for case,p,seq in [(0,.5,[.1,.2,.8,.9]),(0,.1,[.01,.02,.03,.9]),(1,0,[.01,.21,.41,.61,.81]),(3,.03,[.01,.02,.5,.9])]:
+            check(file,f"deterministic draws {case}/{p}",lambda case=case,p=p,seq=seq:lln_case(page,case,p,seq))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
+        file="central-limit-theorem.html"
+        page,errors=load(browser,file,"document.querySelectorAll('#popseg button').length===9")
+        for vals,n in [([2,4,6,8,10],2),([1,3,5,7,9],5),([0,0,0,1,1],10),([7,7,7,7,7],2000)]:
+            check(file,f"box {vals} n={n}",lambda vals=vals,n=n:clt_box(page,vals,n))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
+        file="confidence-interval.html"
+        page,errors=load(browser,file,"!!window.VIEWS?.box?.critical")
+        for n,lv,known in [(2,99,False),(5,90,False),(10,95,False),(41,99,False),(100,95,False),(2000,99,False),(10,90,True),(10,95,True),(10,99,True)]:
+            check(file,f"critical n={n} lv={lv} known={known}",lambda n=n,lv=lv,known=known:ci_critical(page,n,lv,known))
+        check(file,"cumulative coverage 650",lambda:ci_coverage(page))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
+        file="hypothesis-testing.html"
+        page,errors=load(browser,file,"!!document.getElementById('app').__sim")
+        for n,o,two in [(100,60,False),(100,40,True),(20,10,True),(400,260,False)]:
+            check(file,f"coin {n}/{o}/{two}",lambda n=n,o=o,two=two:ht_coin(page,n,o,two))
+        for k,n,d,a in [(True,100,"right",.05),(True,25,"left",.01),(False,2,"two",.01),(False,10,"two",.05),(False,100,"right",.1)]:
+            check(file,f"mean {k}/{n}/{d}/{a}",lambda k=k,n=n,d=d,a=a:ht_mean(page,k,n,d,a))
+        for mode in ["equal","welch"]:
+            for s1,s2,n,n2 in [(20,20,50,50),(10,30,25,25),(5,40,10,10),(10,30,25,100),(30,10,100,25)]:
+                check(file,f"{mode} {s1}/{s2}/{n}/{n2}",lambda s1=s1,s2=s2,n=n,n2=n2,mode=mode:ht_two(page,s1,s2,n,n2,mode))
+        for n,a,m in [(100,.05,81),(100,.01,81),(400,.05,81),(400,.05,78),(25,.1,90)]:
+            check(file,f"power {n}/{a}/{m}",lambda n=n,a=a,m=m:ht_power(page,n,a,m))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
+        file="regression-coefficient.html"
+        page,errors=load(browser,file,"!!document.getElementById('app').__sim")
+        for n in [25,100,400]:check(file,f"OLS sample {n}",lambda n=n:reg_sample(page,n))
+        for k in ["one","par","int"]:check(file,f"dummy {k}",lambda k=k:reg_dummy(page,k))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
+        file="residual-diagnostics.html"
+        page,errors=load(browser,file,"!!document.getElementById('app').__sim")
+        for x,y in [(20,3200),(120,3500),(120,1700)]:check(file,f"residual {x}/{y}",lambda x=x,y=y:residual_case(page,x,y))
+        for rho in [0,.8,.95]:check(file,f"VIF {rho}",lambda rho=rho:collinear_case(page,rho))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
+        file="validation-classification.html"
+        page,errors=load(browser,file,"!!document.getElementById('app').__sim")
+        for d in [1,2,5,9]:check(file,f"polynomial {d}",lambda d=d:polynomial_case(page,d))
+        for k in [0,10,30]:check(file,f"validation {k}",lambda k=k:validation_case(page,k))
+        for t in [.01,.2,.5,.8,.99]:check(file,f"confusion {t}",lambda t=t:classification_case(page,t))
+        for fp,fn in [(3,50),(50,3),(1,1),(60,60)]:check(file,f"cost {fp}/{fn}",lambda fp=fp,fn=fn:threshold_cost(page,fp,fn))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
+        browser.close()
+finally:
+    server.shutdown()
+    (OUT/"model-report.json").write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding="utf-8")
+    print(json.dumps(results,ensure_ascii=False,indent=2))
+    failed=sum(r["status"]=="fail" for r in results)
+    print(f"MODEL QA: {len(results)} cases, {failed} failed.")
+raise SystemExit(bool(failed) or len(results)!=114)

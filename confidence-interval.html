@@ -123,7 +123,37 @@ input[type=range]{width:100%;accent-color:var(--rust);margin:0}
 </style>
 </head>
 <body>
-<div id="fit"><div id="hold"><div id="stage">
+<style id="compact-ui-css">
+#compact-toolbar{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#153b45;color:white;padding:5px 12px;font:13px system-ui,"Malgun Gothic",sans-serif;min-height:34px}
+#compact-toolbar button{background:#28515a;color:white;border:1px solid #78969d;border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer}
+#compact-toolbar button:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(min-width:901px){
+html.compact #fit{padding:6px 10px}
+html.compact #stage{gap:6px}
+html.compact #stage header{gap:10px;padding-bottom:5px}
+html.compact #stage h1{font-size:28px}
+html.compact #stage .sub{font-size:15px}
+html.compact #stage .htop,html.compact #stage .stats{gap:6px}
+html.compact #stage .stat{padding:4px 8px;min-width:140px}
+html.compact #stage .stat .v{font-size:21px}
+html.compact #stage main{gap:8px}
+html.compact #stage #side,html.compact #stage .side{gap:6px;overflow:auto;min-height:0}
+html.compact #stage #panes,html.compact #stage .panes,html.compact #stage #duo{gap:6px}
+html.compact #stage .card{padding:7px 10px;border-radius:6px}
+html.compact #stage .card h2{margin-bottom:5px}
+html.compact #stage .act{padding:5px 7px}
+html.compact #stage .seg button{padding:4px 7px}
+html.compact #stage .pane{padding:5px 8px;min-height:0;overflow:auto}
+html.compact #stage canvas{max-width:100%;height:auto;object-fit:contain}
+html.compact #stage .pane canvas{flex:1 1 auto;min-height:0;max-height:100%}
+html.compact #stage .tabs button{padding:5px 9px}
+html.compact #cred{margin-top:3px}
+}
+</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button></div><script id="compact-ui-js">
+(function(){var doc=document.documentElement,b=document.getElementById('compact-toggle');doc.classList.add('compact');
+b.addEventListener('click',function(){var on=doc.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});
+})();
+</script><div id="fit"><div id="hold"><div id="stage">
   <nav class="vtabs" role="tablist" aria-label="화면 고르기">
     <span class="lbl">신뢰구간 · 두 화면</span>
     <button role="tab" data-v="dog" aria-selected="true">산책하는 강아지 <small>도입 — 주인은 어디에 있을까</small></button>
@@ -263,7 +293,7 @@ input[type=range]{width:100%;accent-color:var(--rust);margin:0}
         <canvas id="c2" width="1180" height="156"></canvas>
       </div>
       <div class="pane" style="flex:1">
-        <div class="hd"><span class="num">③</span><span class="ttl">같은 방법으로 계속 만든 구간들</span>
+        <div class="hd"><span class="num">③</span><span class="ttl">같은 방법으로 계속 만든 구간들 (최근 40개 표시)</span>
           <span class="note" id="n3">상자가 닫혀 있는 동안에는 맞았는지 알 수 없다</span></div>
         <canvas id="c3" width="1180" height="234"></canvas>
       </div>
@@ -568,22 +598,39 @@ VIEWS.dog={paint:function(){paint();},dpr:function(d){dpr=d;},leave:function(){s
 <script>
 (function(){
 "use strict";
-var T90=[6.3138,2.92,2.3534,2.1318,2.015,1.9432,1.8946,1.8595,1.8331,1.8125,1.7959,1.7823,1.7709,1.7613,1.7531,1.7459,1.7396,1.7341,1.7291,1.7247,1.7207,1.7171,1.7139,1.7109,1.7081,1.7056,1.7033,1.7011,1.6991,1.6973,1.6955,1.6939,1.6924,1.6909,1.6896,1.6883,1.6871,1.686,1.6849,1.6839];
-var T95=[12.7062,4.3027,3.1824,2.7764,2.5706,2.4469,2.3646,2.306,2.2622,2.2281,2.201,2.1788,2.1604,2.1448,2.1314,2.1199,2.1098,2.1009,2.093,2.086,2.0796,2.0739,2.0687,2.0639,2.0595,2.0555,2.0518,2.0484,2.0452,2.0423,2.0395,2.0369,2.0345,2.0322,2.0301,2.0281,2.0262,2.0244,2.0227,2.0211];
-var T99=[63.6567,9.9248,5.8409,4.6041,4.0321,3.7074,3.4995,3.3554,3.2498,3.1693,3.1058,3.0545,3.0123,2.9768,2.9467,2.9208,2.8982,2.8784,2.8609,2.8453,2.8314,2.8188,2.8073,2.7969,2.7874,2.7787,2.7707,2.7633,2.7564,2.75,2.744,2.7385,2.7333,2.7284,2.7238,2.7195,2.7154,2.7116,2.7079,2.7045];
-var ZC={90:1.6449,95:1.96,99:2.5758}, TT={90:T90,95:T95,99:T99};
-function crit(lv,n,known){
-  if(known)return ZC[lv];
-  var df=Math.max(1,n-1), t=TT[lv];
-  return df<=40?t[df-1]:ZC[lv]+(t[39]-ZC[lv])*40/df;
-}
+  function erfc(x){var z=Math.abs(x),t=1/(1+0.5*z);
+    var r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));
+    return x>=0?r:2-r;}
+  function nCdf(z){return 0.5*erfc(-z/Math.SQRT2)}
+  function nPdf(z){return Math.exp(-0.5*z*z)/Math.sqrt(2*Math.PI)}
+  function nInv(p){var a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],
+    b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],
+    c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],
+    d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416],q,r,x;
+    if(p<0.02425){q=Math.sqrt(-2*Math.log(p));x=(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+    else if(p>1-0.02425){q=Math.sqrt(-2*Math.log(1-p));x=-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+    else{q=p-0.5;r=q*q;x=(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);}
+    var e=nCdf(x)-p,u=e*Math.sqrt(2*Math.PI)*Math.exp(x*x/2);return x-u/(1+x*u/2);}
+  function lgam(x){var c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.001208650973866179,-0.000005395239384953],y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);
+    var s=1.000000000190015;for(var j=0;j<6;j++){y+=1;s+=c[j]/y;}return -t+Math.log(2.5066282746310005*s/x);}
+  function betacf(a,b,x){var qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap,F=1e-300;if(Math.abs(d)<F)d=F;d=1/d;var h=d;
+    for(var m=1;m<=300;m++){var m2=2*m,aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;h*=d*c;
+      aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;var del=d*c;h*=del;if(Math.abs(del-1)<3e-13)break;}
+    return h;}
+  function betai(a,b,x){if(x<=0)return 0;if(x>=1)return 1;var bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));
+    return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b;}
+  function tCdf(t,df){var p=0.5*betai(df/2,0.5,df/(df+t*t));return t>0?1-p:p;}
+  function tPdf(t,df){return Math.exp(lgam((df+1)/2)-lgam(df/2)-0.5*Math.log(df*Math.PI)-(df+1)/2*Math.log(1+t*t/df));}
+  function tInv(p,df){var lo=-1,hi=1;while(tCdf(lo,df)>p)lo*=2;while(tCdf(hi,df)<p)hi*=2;for(var i=0;i<90;i++){var m=(lo+hi)/2;if(tCdf(m,df)<p)lo=m;else hi=m;}return (lo+hi)/2;}
+
+function crit(lv,n,known){var p=(1+lv/100)/2;return known?nInv(p):tInv(p,Math.max(1,n-1));}
 
 var dpr=Math.min(2,window.devicePixelRatio||1);
 function $(i){return document.getElementById(i);}
 
 /* ── 상태 ───────────────────────────────────────────── */
 var st={box:[],open:false,n:10,lv:95,known:false,
-        ivs:[],last:null,lo:null,hi:null,anim:null,phase:2,frac:1};
+        ivs:[],total:0,hit:0,last:null,lo:null,hi:null,anim:null,phase:2,frac:1};
 
 function newBox(){
   var N=12,b=[];
@@ -595,7 +642,7 @@ function newBox(){
 function mu(){var s=0;st.box.forEach(function(v){s+=v;});return s/st.box.length;}
 function sdPop(){var m=mu(),v=0;st.box.forEach(function(x){v+=(x-m)*(x-m);});return Math.sqrt(v/st.box.length);}
 function reset(){
-  st.ivs=[];st.last=null;st.lo=null;st.hi=null;st.phase=2;st.frac=1;
+  st.ivs=[];st.total=0;st.hit=0;st.last=null;st.lo=null;st.hi=null;st.phase=2;st.frac=1;
   cancelAnimationFrame(st.anim);st.anim=null;
   syncSeal(); paint();
 }
@@ -604,7 +651,7 @@ function syncSeal(){
   sealEl.textContent=st.open?'열림':'닫힘';
   sealEl.className='badge '+(st.open?'open':'shut');
   $('t-mu').textContent=st.open?mu().toFixed(2):'?';
-  $('t-sd').textContent=st.open?sdPop().toFixed(2):'?';
+  $('t-sd').textContent=(st.open||st.known)?sdPop().toFixed(2):'?';
   $('b-open').textContent=st.open?'상자 닫기':'상자 열기';
   $('boxhint').innerHTML=st.open
     ? '상자를 열었다. 이제 μ 를 알 수 있으니, 지금까지 만든 구간이 <b>맞았는지 틀렸는지</b> 하나씩 판정된다.'
@@ -643,14 +690,14 @@ var sgseg=$('sgseg');
   sgseg.appendChild(b);});
 function syncHint(){
   $('sghint').innerHTML=st.known
-    ? '상자의 σ 를 안다고 <b>가정</b>한 경우다. 현실에서는 거의 없지만, t 와 비교하기 위해 넣어 두었다.'
-    : '상자를 모르니 σ 도 모른다. 표본의 s 로 대신하고, 그만큼 꼬리가 두꺼운 t 임계값을 쓴다.';
+    ? '상자의 σ 를 안다고 <b>가정</b>한다. 정규모집단이면 z 구간의 포함률은 정확히 신뢰수준과 같지만, 이산형 상자에서는 일반적으로 근사값이다.'
+    : 'σ 대신 표본의 s와 t 임계값을 쓴다. 정규모집단에서는 정확한 t 구간이지만 이산형 상자에서는 특히 작은 n에서 실제 포함률이 목표와 다를 수 있다. s=0이면 구간 폭도 0이다.';
 }
 
 $('b-open').onclick=function(){st.open=!st.open;syncSeal();paint();};
 $('b-new').onclick=function(){newBox();};
 $('one').onclick=function(){if(!st.anim)step();};
-$('burst').onclick=function(){for(var i=0;i<50;i++)push(draw());st.last=null;paint();};
+$('burst').onclick=function(){for(var i=0;i<50;i++)push(draw());st.last=null;$('vals').textContent='50개 구간을 추가했다. 개별 표본은 카드 뽑기에서 확인할 수 있다.';paint();};
 $('reset').onclick=function(){reset();};
 
 /* ── 추출과 구간 ────────────────────────────────────── */
@@ -665,6 +712,7 @@ function draw(){
   return {v:v,m:m,s:sd,se:se,c:c,lo:m-c*se,hi:m+c*se};
 }
 function push(iv){
+  st.total++;if(iv.lo<=mu()&&mu()<=iv.hi)st.hit++;
   st.ivs.push(iv);
   if(st.ivs.length>600)st.ivs.shift();
   st.lo=st.lo===null?iv.lo:Math.min(st.lo,iv.lo);
@@ -702,9 +750,10 @@ function prep(id){
   return {g:g,w:cw,h:ch};
 }
 function range(){
-  if(st.lo===null){var m=mu();return [m-6,m+6];}
-  var pad=Math.max((st.hi-st.lo)*.06,.6);
-  var lo=st.lo-pad,hi=st.hi+pad;
+  if(st.lo===null&&!st.last)return [8,42];
+  var lo=st.lo===null?st.last.lo:st.lo,hi=st.hi===null?st.last.hi:st.hi;
+  if(st.last){lo=Math.min(lo,st.last.lo,...st.last.v);hi=Math.max(hi,st.last.hi,...st.last.v);}
+  var pad=Math.max((hi-lo)*.06,.6);lo-=pad;hi+=pad;
   if(st.open){var m2=mu(); lo=Math.min(lo,m2-pad); hi=Math.max(hi,m2+pad);}
   return [lo,hi];
 }
@@ -829,17 +878,16 @@ function pane3(){
 }
 
 function stats(){
-  $('s-cnt').textContent=st.ivs.length.toLocaleString('ko-KR');
+  $('s-cnt').textContent=st.total.toLocaleString('ko-KR');
   $('s-crit').textContent='임계값 '+crit(st.lv,st.n,st.known).toFixed(3)+(st.known?' (z)':' (t)');
   if(!st.open||!st.ivs.length){
     $('s-hit').textContent='—';$('s-rate').textContent='—';
     $('s-hit-t').textContent=st.ivs.length?'상자를 열어야 알 수 있다':'아직 구간이 없다';
   }else{
-    var m=mu(),hit=0;
-    st.ivs.forEach(function(iv){if(iv.lo<=m&&m<=iv.hi)hit++;});
+    var hit=st.hit;
     $('s-hit').textContent=hit.toLocaleString('ko-KR');
-    $('s-hit-t').textContent='놓친 구간 '+(st.ivs.length-hit)+'개';
-    $('s-rate').textContent=(hit/st.ivs.length*100).toFixed(1)+'%';
+    $('s-hit-t').textContent='놓친 구간 '+(st.total-hit)+'개';
+    $('s-rate').textContent=(hit/st.total*100).toFixed(1)+'%';
   }
   var box=$('vals');
   if(!st.last){ if(!st.ivs.length)box.textContent='[카드 뽑기] 를 누르면 뽑힌 값과 그 표본으로 만든 구간이 여기 나타난다.'; }
@@ -860,7 +908,7 @@ if(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').addEventL
 for(var i=0;i<12;i++)push(draw());
 paint();
 window.VIEWS=window.VIEWS||{};
-VIEWS.box={paint:function(){paint();},dpr:function(d){dpr=d;},leave:function(){}};
+VIEWS.box={paint:function(){paint();},dpr:function(d){dpr=d;},leave:function(){},critical:crit};
 })();
 </script>
 <script>
@@ -874,7 +922,7 @@ function fit(){
   if(window.matchMedia('(max-width:900px)').matches){S.style.transform='';H.style.height='';d=Math.min(2,window.devicePixelRatio||1);}
   else{
     var avail=H.clientWidth||FIT.clientWidth;
-    var k=Math.min(avail/1600, Math.max(380,(window.self!==window.top?1e5:window.innerHeight)-58)/900, 1.35);
+    var k=Math.min(avail/1600, Math.max(380,(window.self!==window.top?1e5:window.innerHeight)-(document.documentElement.classList.contains('compact')?78:96))/900, 1.35);
     S.style.transform='scale('+k+')'; H.style.height=(900*k)+'px';
     d=Math.min(2,(window.devicePixelRatio||1)*Math.max(1,k));
   }
@@ -945,5 +993,31 @@ html.embed body, html.embed .ht{min-height:0!important}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+<style id="compact-embed-refinement">@media(min-width:680px) and (max-width:900px){
+html.compact.embed #fit{padding:6px 8px}
+html.compact.embed #stage{gap:6px}
+html.compact.embed #stage header{gap:5px;padding-bottom:5px}
+html.compact.embed #stage h1{font-size:20px}
+html.compact.embed #stage .sub{font-size:12px}
+html.compact.embed #stage .htop{gap:5px;flex-wrap:wrap}
+html.compact.embed #stage .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:4px}
+html.compact.embed #stage .stat{min-width:0!important;padding:4px 6px}
+html.compact.embed #stage .stat .v{font-size:17px}
+html.compact.embed #stage main{flex-direction:row;gap:6px;align-items:start}
+html.compact.embed #stage #side,html.compact.embed #stage .side{width:230px;max-height:540px;overflow:auto;gap:5px}
+html.compact.embed #stage #panes,html.compact.embed #stage .panes{min-width:0;max-height:540px;overflow:auto;gap:5px}
+html.compact.embed #stage .pane{flex:none!important;padding:5px 6px}
+html.compact.embed #stage .pane canvas{width:100%;height:auto;object-fit:contain}
+html.compact.embed #stage #duo{flex-direction:row;flex:none;gap:5px}
+html.compact.embed #stage #duo>.pane{flex:1!important}
+html.compact.embed #stage .card{padding:6px 8px;flex:none}
+html.compact.embed #stage .card h2{margin-bottom:5px}
+html.compact.embed #stage .act{padding:5px;font-size:12px;min-width:55px}
+html.compact.embed #stage .seg button{padding:4px 5px}
+html.compact.embed #stage .tabs button,html.compact.embed #stage .vtabs button{padding:4px 6px;font-size:13px}
+html.compact.embed #stage .vtabs{height:auto;flex-wrap:wrap}
+html.compact.embed #stage .view{gap:5px}
+html.compact.embed #cred{margin-top:3px}
+}</style>
 </body>
 </html>

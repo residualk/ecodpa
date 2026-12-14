@@ -1,0 +1,32 @@
+<!-- 게시 전 실제 GitHub Pages URL 및 티스토리 스크립트 허용 여부 확인. 시험 브랜치의 변경은 아직 공개되지 않음. -->
+<section>
+<h2>표본평균의 표준오차: 학습 목표</h2>
+<p>표본크기가 증가하면 표본평균의 분포가 어떻게 달라지는지 확인합니다. 정규 모집단의 표준편차는 20으로 고정합니다.</p>
+<h3>조작 방법</h3>
+<p>표본크기 슬라이더 또는 숫자 입력창을 조작합니다. 주황색 모집단 분포와 청록색 표본평균 분포, 표준오차 및 95% 오차한계를 비교합니다.</p>
+<p><strong>공통 메뉴:</strong> 상세 보기 — 추가 설명과 탐구 질문; 큰 글자 — 글자 확대; 초기화 — 기본 실험 조건 복원; 전체 화면 — 브라우저가 허용하는 경우 확대.</p>
+<iframe class="econviz-frame" src="https://residualk.github.io/ecodpa/templates/ecodpa-template.html" title="표본평균의 표준오차 시뮬레이터" style="width:100%;height:850px;border:0" loading="lazy" allowfullscreen></iframe>
+<p><a href="https://residualk.github.io/ecodpa/templates/ecodpa-template.html" target="_blank" rel="noopener">시뮬레이터 새 창에서 열기</a></p>
+<h3>추천 실험</h3>
+<ol><li>표본크기를 25에서 100으로 늘리기 전에 표준오차를 예측합니다.</li><li>표본크기 1과 100에서 두 분포의 폭과 높이를 비교합니다.</li></ol>
+<h3>복습 질문</h3>
+<p>표본크기를 네 배로 늘리면 표준오차는 왜 절반이 되는가? 모집단의 분산 자체도 감소하는가?</p>
+</section>
+<script>
+(function(){
+  if(window.__econvizEmbedV1)return;
+  window.__econvizEmbedV1=true;
+  const origin='https://residualk.github.io';
+  window.addEventListener('message',function(e){
+    if(e.origin!==origin)return;
+    const d=e.data;
+    if(!d||d.type!=='econviz-height'||!Number.isFinite(d.h)||d.h<=0||d.h>30000)return;
+    document.querySelectorAll('iframe.econviz-frame').forEach(function(f){
+      if(f.contentWindow===e.source&&new URL(f.src,location.href).origin===origin)f.style.height=Math.ceil(d.h)+'px';
+    });
+  });
+  function ping(f){if(new URL(f.src,location.href).origin===origin)f.contentWindow?.postMessage({type:'econviz-ping'},origin);}
+  function init(){document.querySelectorAll('iframe.econviz-frame').forEach(function(f){f.addEventListener('load',()=>ping(f));ping(f);});}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>

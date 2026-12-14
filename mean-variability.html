@@ -6,7 +6,11 @@
   body{margin:0;}
   button:focus-visible,input:focus-visible{outline:2px solid #34d399;outline-offset:2px;}
 </style>
-<div id="root"></div>
+<style id="compact-ui-css">
+#compact-toolbar{display:flex;align-items:center;justify-content:space-between;background:#153b45;color:white;padding:5px 12px;font:13px system-ui,sans-serif;min-height:34px;box-sizing:border-box}
+#compact-toolbar button{background:#28515a;color:white;border:1px solid #78969d;border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer}
+@media(min-width:900px){html.compact #root>div{max-width:1440px!important;padding:8px 12px!important;font-family:system-ui,"Malgun Gothic",sans-serif!important}html.compact #root h1{font-size:20px!important;margin:5px 0!important}html.compact #root button{padding-block:5px!important}html.compact .mw-row{display:flex!important;flex-direction:row-reverse!important;gap:8px!important;align-items:flex-start!important}html.compact .mw-controls{width:255px!important;max-height:calc(100vh - 170px);overflow:auto!important}html.compact .mw-graph{flex:1!important;min-width:0!important}html.compact .mw-graph svg{max-height:clamp(200px,calc(100vh - 290px),460px);max-width:100%;width:100%;height:auto}html.compact.embed .mw-controls{max-height:480px}html.compact.embed .mw-graph svg{max-height:420px}}
+</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button></div><script id="compact-ui-js">(function(){var d=document.documentElement,b=document.getElementById('compact-toggle');d.classList.add('compact');b.addEventListener('click',function(){var on=d.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});})();</script><div id="root"></div>
 <script>/**
  * @license React
  * react.production.min.js
@@ -371,4 +375,31 @@ html.embed body, html.embed .ht{min-height:0!important}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+<style id="compact-qa-refinement">
+@media(min-width:900px){
+html.compact:not(.embed) #root>div{height:calc(100dvh - 40px);min-height:0!important;display:flex;flex-direction:column;overflow:auto}
+html.compact:not(.embed) #root>div>h1,html.compact:not(.embed) #root>div>p,html.compact:not(.embed) #root>div>div:not(.mw-row){flex:none;margin-block:3px!important}
+html.compact:not(.embed) .mw-row{flex:1 0 0;min-height:250px;align-items:stretch!important}
+html.compact:not(.embed) .mw-graph,html.compact:not(.embed) .mw-controls{min-height:0;overflow:auto!important;max-height:none!important}
+html.compact:not(.embed) .mw-graph svg{max-height:clamp(180px,calc(100dvh - 410px),380px)}
+}
+@media(min-width:680px) and (max-width:899px){
+html.compact.embed .mw-row{display:flex!important;flex-direction:row-reverse!important;gap:8px!important;align-items:flex-start!important}
+html.compact.embed .mw-controls{width:225px!important;max-height:490px;overflow:auto}
+html.compact.embed .mw-graph{min-width:0;flex:1;max-height:490px;overflow:auto}
+html.compact.embed .mw-graph svg{max-width:100%;max-height:330px;height:auto}
+}</style>
+
+<style id="compact-iframe-final">
+@media(min-width:680px) and (max-width:899px){
+html.compact.embed #root>div{padding:8px 10px 12px!important}
+html.compact.embed #root>div>h1{font-size:19px!important;margin:3px 0!important}
+html.compact.embed #root>div>p{margin:4px 0 8px!important}
+html.compact.embed #root>div>div:not(.mw-row){margin-block:5px!important}
+html.compact.embed #root>div>div:has(>button){gap:4px!important}
+html.compact.embed #root>div>div:has(>button)>button{padding:5px 7px!important}
+html.compact.embed .mw-controls,html.compact.embed .mw-graph{max-height:490px;overflow:auto}
+html.compact.embed .mw-graph svg{max-height:330px}
+}
+</style>
 </body></html>

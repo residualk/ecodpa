@@ -93,11 +93,41 @@ input[type=range]{width:100%;accent-color:var(--rust);margin:0}
 @media (max-width:900px){#cred{text-align:left;margin-top:14px}}
 </style>
 
-<div id="fit"><div id="hold"><div id="stage">
+<style id="compact-ui-css">
+#compact-toolbar{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#153b45;color:white;padding:5px 12px;font:13px system-ui,"Malgun Gothic",sans-serif;min-height:34px}
+#compact-toolbar button{background:#28515a;color:white;border:1px solid #78969d;border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer}
+#compact-toolbar button:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(min-width:901px){
+html.compact #fit{padding:6px 10px}
+html.compact #stage{gap:6px}
+html.compact #stage header{gap:10px;padding-bottom:5px}
+html.compact #stage h1{font-size:28px}
+html.compact #stage .sub{font-size:15px}
+html.compact #stage .htop,html.compact #stage .stats{gap:6px}
+html.compact #stage .stat{padding:4px 8px;min-width:140px}
+html.compact #stage .stat .v{font-size:21px}
+html.compact #stage main{gap:8px}
+html.compact #stage #side,html.compact #stage .side{gap:6px;overflow:auto;min-height:0}
+html.compact #stage #panes,html.compact #stage .panes,html.compact #stage #duo{gap:6px}
+html.compact #stage .card{padding:7px 10px;border-radius:6px}
+html.compact #stage .card h2{margin-bottom:5px}
+html.compact #stage .act{padding:5px 7px}
+html.compact #stage .seg button{padding:4px 7px}
+html.compact #stage .pane{padding:5px 8px;min-height:0;overflow:auto}
+html.compact #stage canvas{max-width:100%;height:auto;object-fit:contain}
+html.compact #stage .pane canvas{flex:1 1 auto;min-height:0;max-height:100%}
+html.compact #stage .tabs button{padding:5px 9px}
+html.compact #cred{margin-top:3px}
+}
+</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button></div><script id="compact-ui-js">
+(function(){var doc=document.documentElement,b=document.getElementById('compact-toggle');doc.classList.add('compact');
+b.addEventListener('click',function(){var on=doc.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});
+})();
+</script><div id="fit"><div id="hold"><div id="stage">
   <header>
     <div>
       <h1 id="h1">동전을 계속 던지면</h1>
-      <div class="sub" id="sub">비율은 확률로 다가가지만, 횟수의 차이는 메워지지 않는다</div>
+      <div class="sub" id="sub">비율은 확률로 다가가지만, 횟수의 차이는 0으로 수렴할 필요가 없다</div>
     </div>
     <div class="stats">
       <div class="stat"><div class="k" id="s-nk">던진 횟수</div><div class="v" id="s-n">0</div><div class="t" id="s-nt">회</div></div>
@@ -160,7 +190,7 @@ input[type=range]{width:100%;accent-color:var(--rust);margin:0}
         </div>
         <div class="pane">
           <div class="hd"><span class="num">④</span><span class="ttl" id="t4">횟수의 오차</span>
-            <span class="note">0 으로 가지 않는다</span></div>
+            <span class="note">0으로 수렴할 필요가 없다</span></div>
           <canvas id="c4" width="580" height="196"></canvas>
         </div>
       </div>
@@ -179,7 +209,7 @@ var dpr=Math.min(2,window.devicePixelRatio||1);
 function fit(){
   if(window.matchMedia('(max-width:900px)').matches){S.style.transform='';H.style.height='';paint();return;}
   var avail=H.clientWidth||FIT.clientWidth;
-  var k=Math.min(avail/1600, Math.max(380,(window.self!==window.top?1e5:window.innerHeight)-58)/900, 1.35);
+  var k=Math.min(avail/1600, Math.max(380,(window.self!==window.top?1e5:window.innerHeight)-(document.documentElement.classList.contains('compact')?78:96))/900, 1.35);
   S.style.transform='scale('+k+')'; H.style.height=(900*k)+'px';
   dpr=Math.min(2,(window.devicePixelRatio||1)*Math.max(1,k)); paint();
 }
@@ -244,7 +274,7 @@ function syncCase(){
   $('prow').style.display=bx?'none':''; $('p').style.display=bx?'none':'';
   if(!bx){$('plab').textContent=c.plab;$('pv').textContent=st.p.toFixed(2);}
   $('h1').textContent=bx?'생활비 상자에서 계속 뽑으면':'동전을 계속 던지면';
-  $('sub').textContent=bx?'평균은 모평균으로 다가가지만, 합계의 차이는 메워지지 않는다':'비율은 확률로 다가가지만, 횟수의 차이는 메워지지 않는다';
+  $('sub').textContent=bx?'평균은 모평균으로 다가가지만, 합계의 차이는 0으로 수렴할 필요가 없다':'비율은 확률로 다가가지만, 횟수의 차이는 0으로 수렴할 필요가 없다';
   $('caseh').textContent=bx?'무엇을 던지나 · 무엇을 뽑나':'무엇을 던지나';
   $('acth').textContent=bx?'뽑기 (복원추출)':'던지기';
   $('t1').textContent=bx?'한 명씩 뽑은 결과':'한 번씩 던진 결과';
@@ -420,12 +450,12 @@ function pane34(){
   /* ③ 비율의 오차 */
   var o=prep('c3'),g=o.g,w=o.w,h=o.h;
   var a=logAxis(g,w,h,st.n),L=a.L,R=a.R,B=a.B,T=a.T;
-  var bx=isBox(),mu=MU(),vr=VAR(),lim=bx?Math.max(mu-LO(),HI()-mu):.5;
+  var bx=isBox(),mu=MU(),vr=VAR(),lim=Math.max(mu-LO(),HI()-mu,1e-9);
   function y3(d){return (B+T)/2-(d/lim)*((B-T)/2);}
   g.strokeStyle=cs('--line');g.globalAlpha=.6;g.lineWidth=1;
   g.beginPath();g.moveTo(L,y3(0));g.lineTo(R,y3(0));g.stroke();g.globalAlpha=1;
   g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='right';
-  g.fillText('+'+(bx?lim:'0.5'),L-7,y3(lim)+10);g.fillText('0',L-7,y3(0)+4);g.fillText('−'+(bx?lim:'0.5'),L-7,y3(-lim)-2);
+  g.fillText('+'+lim.toFixed(bx?1:2),L-7,y3(lim)+10);g.fillText('0',L-7,y3(0)+4);g.fillText('−'+lim.toFixed(bx?1:2),L-7,y3(-lim)-2);
   g.strokeStyle=cs('--dot');g.lineWidth=1.3;g.setLineDash([4,4]);
   [1,-1].forEach(function(sg){
     g.beginPath();
@@ -445,6 +475,7 @@ function pane34(){
   }
   g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='left';
   g.fillText(bx?'누적평균 − μ':'누적비율 − p',L,T-1);
+  g.textAlign='right';g.fillStyle=cs('--dot');g.fillText('점선 = ±1.96 SE (정규근사)',R,T-1);
 
   /* ④ 횟수의 오차 */
   o=prep('c4');g=o.g;w=o.w;h=o.h;
@@ -503,7 +534,7 @@ function stats(){
     '<span class="big">'+(d>=0?'+'+d.toFixed(0)+' 많다':Math.abs(d).toFixed(0)+' 적다')+'</span>'+
     '(생활비로 '+won(Math.abs(d))+'). 이 차이가 앞으로 <b>메워질까?</b> 아니다. 다음에 뽑힐 학생의 기댓값은 여전히 <b>'+mu+'</b> 이다.<br><br>'+
     '평균이 '+mu+' 로 가는 것은 차이가 메워져서가 아니라, 뒤에 뽑는 학생이 많아져 '+
-    '<b>앞의 차이가 희석</b>되기 때문이다. ④번에서 선이 0 으로 돌아가지 않는 것이 그 증거다.';
+    '<b>앞의 차이가 희석</b>되기 때문이다. ④번의 차이는 우연히 0으로 돌아올 수도 있지만, 앞으로의 추출이 이전 차이를 상쇄하도록 작동하는 것은 아니다.';
     return;
   }
   var need=-d;
@@ -512,7 +543,7 @@ function stats(){
     '<span class="big">'+(d>=0?'+'+d.toFixed(1)+'회 많다':Math.abs(d).toFixed(1)+'회 적다')+'</span>'+
     '이 차이가 앞으로 <b>메워질까?</b> 아니다. 다음 던지기의 확률은 여전히 <b>'+st.p.toFixed(2)+'</b> 이다.<br><br>'+
     '비율이 '+st.p.toFixed(2)+' 로 가는 것은 차이가 메워져서가 아니라, 뒤에 던지는 횟수가 많아져 '+
-    '<b>앞의 차이가 희석</b>되기 때문이다. ④번에서 선이 0 으로 돌아가지 않는 것이 그 증거다.';
+    '<b>앞의 차이가 희석</b>되기 때문이다. ④번의 차이는 우연히 0으로 돌아올 수도 있지만, 앞으로의 추출이 이전 차이를 상쇄하도록 작동하는 것은 아니다.';
 }
 
 /* ── 시작 ───────────────────────────────────────────── */
@@ -524,6 +555,32 @@ fit(); flip(60);
 })();
 </script>
 
+<style id="compact-embed-refinement">@media(min-width:680px) and (max-width:900px){
+html.compact.embed #fit{padding:6px 8px}
+html.compact.embed #stage{gap:6px}
+html.compact.embed #stage header{gap:5px;padding-bottom:5px}
+html.compact.embed #stage h1{font-size:20px}
+html.compact.embed #stage .sub{font-size:12px}
+html.compact.embed #stage .htop{gap:5px;flex-wrap:wrap}
+html.compact.embed #stage .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:4px}
+html.compact.embed #stage .stat{min-width:0!important;padding:4px 6px}
+html.compact.embed #stage .stat .v{font-size:17px}
+html.compact.embed #stage main{flex-direction:row;gap:6px;align-items:start}
+html.compact.embed #stage #side,html.compact.embed #stage .side{width:230px;max-height:540px;overflow:auto;gap:5px}
+html.compact.embed #stage #panes,html.compact.embed #stage .panes{min-width:0;max-height:540px;overflow:auto;gap:5px}
+html.compact.embed #stage .pane{flex:none!important;padding:5px 6px}
+html.compact.embed #stage .pane canvas{width:100%;height:auto;object-fit:contain}
+html.compact.embed #stage #duo{flex-direction:row;flex:none;gap:5px}
+html.compact.embed #stage #duo>.pane{flex:1!important}
+html.compact.embed #stage .card{padding:6px 8px;flex:none}
+html.compact.embed #stage .card h2{margin-bottom:5px}
+html.compact.embed #stage .act{padding:5px;font-size:12px;min-width:55px}
+html.compact.embed #stage .seg button{padding:4px 5px}
+html.compact.embed #stage .tabs button,html.compact.embed #stage .vtabs button{padding:4px 6px;font-size:13px}
+html.compact.embed #stage .vtabs{height:auto;flex-wrap:wrap}
+html.compact.embed #stage .view{gap:5px}
+html.compact.embed #cred{margin-top:3px}
+}</style>
 </body></html>
 
 <!-- econviz shell (GitHub/블로그용) -->

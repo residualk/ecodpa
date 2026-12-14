@@ -65,7 +65,29 @@ body{margin:0}
 </head>
 <body>
 <!-- EcoDPA T11 · 09-ResidualDiagnostics · v1.0 · 탭: ① 잔차의 패턴 ② 한 매장의 영향 ③ 다중공선성 ④ 추정 방법 비교 -->
-<div class="ht" id="app">
+<style id="compact-ui-css">
+#compact-toolbar{display:flex;align-items:center;justify-content:space-between;background:#153b45;color:white;padding:5px 12px;font:13px system-ui,sans-serif;min-height:34px;box-sizing:border-box}
+#compact-toolbar button{background:#28515a;color:white;border:1px solid #78969d;border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer}
+@media(min-width:901px){
+html.compact .ht .stage{padding:12px;gap:8px}
+html.compact .ht .top{height:58px;gap:12px;padding-bottom:6px}
+html.compact .ht h1{font-size:25px}
+html.compact .ht button{font-size:15px;padding:5px 9px}
+html.compact .ht .pane:not([hidden]){flex:1;min-height:0;height:auto;gap:10px;flex-direction:row-reverse}
+html.compact .ht .main{width:1064px;min-height:0;padding:8px;gap:6px}
+html.compact .ht canvas{width:100%;height:auto;min-height:0;flex:1 1 auto;object-fit:contain}
+html.compact .ht .cap{height:auto;max-height:100px;overflow:auto;font-size:15px;padding:5px 9px;flex:none}
+html.compact .ht .side{gap:7px;overflow:auto;min-height:0}
+html.compact .ht .card{padding:8px 12px}
+html.compact .ht .card h2{font-size:18px;margin-bottom:5px}
+html.compact .ht .row{min-height:31px;font-size:15px}
+html.compact .ht .row b{font-size:18px}
+html.compact .ht .row.big b{font-size:24px}
+html.compact .ht .verdict{font-size:18px;padding:6px}
+html.compact .ht input[type=number]{font-size:16px;padding:4px 6px}
+html.compact .ht .seg button{font-size:14px;padding:4px 8px}
+}
+</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button></div><script id="compact-ui-js">(function(){var d=document.documentElement,b=document.getElementById('compact-toggle');d.classList.add('compact');b.addEventListener('click',function(){var on=d.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});})();</script><div class="ht" id="app">
 <div class="hold"><div class="stage">
 <header class="top">
   <div><div class="eyebrow">경제자료 처리 및 분석 · 회귀분석</div><h1>좋은 모형인가 — 잔차 진단 시뮬레이터</h1></div>
@@ -235,7 +257,7 @@ function initSimulator(root){
   function ols1(xs,ys){var n=xs.length,sx=0,sy=0,i;for(i=0;i<n;i++){sx+=xs[i];sy+=ys[i];}var mx=sx/n,my=sy/n,sxx=0,sxy=0,syy=0;
     for(i=0;i<n;i++){sxx+=(xs[i]-mx)*(xs[i]-mx);sxy+=(xs[i]-mx)*(ys[i]-my);syy+=(ys[i]-my)*(ys[i]-my);}
     var b=sxy/sxx,a=my-b*mx,sse=0,res=new Array(n);for(i=0;i<n;i++){res[i]=ys[i]-a-b*xs[i];sse+=res[i]*res[i];}
-    var se=Math.sqrt(sse/(n-2)/sxx),t=b/se;return {a:a,b:b,se:se,t:t,p:2*(1-tCdf(Math.abs(t),n-2)),r2:1-sse/syy,sse:sse,res:res,mx:mx,sxx:sxx,n:n};}
+    var se=Math.sqrt(sse/(n-2)/sxx),t=b/se;return {a:a,b:b,se:se,t:t,p:2*tCdf(-Math.abs(t),n-2),r2:1-sse/syy,sse:sse,res:res,mx:mx,sxx:sxx,n:n};}
   function mean(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return s/a.length;}
   function sdev(a){if(a.length<2)return NaN;var m=mean(a),v=0;for(var i=0;i<a.length;i++)v+=(a[i]-m)*(a[i]-m);return Math.sqrt(v/(a.length-1));}
   function sgn(v,d){return (v>0?'+':'')+fmt(v,d);}
@@ -245,6 +267,7 @@ function initSimulator(root){
   function hist(g,vals,L,R,T,B,lo,hi,nb,c,o){o=o||{};var bw=(hi-lo)/nb,cnt=new Array(nb),k,out=0;for(k=0;k<nb;k++)cnt[k]=0;
     vals.forEach(function(v){var q=Math.floor((v-lo)/bw);if(q>=0&&q<nb)cnt[q]++;else out++;});
     var top=Math.max(4,Math.max.apply(null,cnt)),ymax=5;for(k=0;k<STEPY.length;k++){ymax=STEPY[k];if(STEPY[k]>=top*1.08)break;}
+    if(ymax<top*1.08)ymax=Math.ceil(top*1.08/1000)*1000;
     var X=function(v){return L+(v-lo)/(hi-lo)*(R-L)},Y=function(v){return B-v/ymax*(B-T)};
     for(k=0;k<nb;k++){if(!cnt[k])continue;g.globalAlpha=0.85;g.fillStyle=c;g.fillRect(X(lo+k*bw)+1,Y(cnt[k]),(R-L)/nb-2,B-Y(cnt[k]));g.globalAlpha=1;}
     seg2(g,L,B,R,B,col('ink'),1.5);(o.ticks||[]).forEach(function(v){seg2(g,X(v),B,X(v),B+6,col('ink'),1.5);txt(g,fmt(v,0),X(v),B+23,{s:14,c:col('ink-2')});});
@@ -291,21 +314,21 @@ function initSimulator(root){
       seg2(g,RX(b.lo)-3,RY(b.m),RX(b.hi)+3,RY(b.m),col('rust'),3.5);});
     g.restore();
     if(S1.bins)txt(g,'굵은 선: 구간의 잔차 평균 · 띠: 평균 ± 표준편차',RR,T+16,{s:14,a:'right',c:col('rust')});
-    var su=Math.sqrt(f.sse/(n-1)),mxz=0,sc=0;for(i=0;i<n;i++){mxz=Math.max(mxz,Math.abs(f.res[i]/su));if(i&&((f.res[i]>0)!=(f.res[i-1]>0)))sc++;}
+    var su=Math.sqrt(f.sse/(n-2)),mxz=0,sc=0;for(i=0;i<n;i++){mxz=Math.max(mxz,Math.abs(f.res[i]/(su*Math.sqrt(1-1/n-(CX[i]-f.mx)**2/f.sxx))));if(i&&((f.res[i]>0)!=(f.res[i-1]>0)))sc++;}
     set('1b',fmt(f.b,2));set('1se',fmt(f.se,2)+' · '+pfmt(f.p));set('1r2',fmt(f.r2,3));
     set('1m',bn.map(function(b){return sgn(b.m,0);}).join(' · '));set('1s',bn.map(function(b){return fmt(b.s,0);}).join(' · '));
     set('1sc',tm?sc+'번 (99번 중)':'해당 없음');set('1mx',fmt(mxz,2));
     var cap={none:'잔차가 0을 중심으로 고르게 퍼져 있다. 세 구간의 평균은 0 근처이고 표준편차도 비슷하다. 「새 표본」을 여러 번 눌러, 패턴이 없는 자료에서도 구간의 값이 어느 정도 달라지는지 본다.',
       curve:'잔차의 평균이 구간마다 다르다(음 → 양 → 음). 직선이 아닌 관계에 직선을 맞췄다. 출력표의 기울기와 P-값은 그럴듯하지만 그 기울기는 어느 구간에도 맞지 않는다.',
-      funnel:'잔차의 평균은 세 구간 모두 0 근처이지만 표준편차가 오른쪽으로 갈수록 커진다. 오차의 분산이 일정하지 않다고 본다(이분산). 계수에는 편의가 없지만 출력표의 표준오차를 믿을 수 없다.',
+      funnel:'잔차의 평균은 세 구간 모두 0 근처이지만 표준편차가 오른쪽으로 갈수록 커진다. 오차의 분산이 일정하지 않다고 본다(이분산). 조건부 평균이 올바르게 설정되고 외생성이 성립하면 OLS 계수는 불편이지만, 통상적인 등분산 표준오차는 신뢰하기 어렵다.',
       time:'양(+)의 잔차 뒤에 양(+)의 잔차가 이어진다. 패턴이 없다면 부호가 99번 중 약 50번 바뀐다. 한 시점의 오차가 다음 시점의 오차와 관련되어 있다고 본다(자기상관).',
-      out:'광고비 72만 원인 매장 한 곳의 잔차가 혼자 크게 떨어져 있다. 가장 큰 표준 잔차가 3을 넘는다. 탭 ②에서 이런 매장 한 곳이 직선을 얼마나 바꾸는지 본다.'};
+      out:'광고비 72만 원인 매장 한 곳의 잔차가 혼자 크게 떨어져 있다. 표준화 잔차의 크기를 확인한다. 탭 ②에서 이런 매장 한 곳이 직선을 얼마나 바꾸는지 본다.'};
     set('1cap',cap[S1.pat]);}
 
   /* ================= ② 한 매장의 영향 ================= */
   var S2={x:120,y:1700},F0=ols1(CX,CY),PRE2={out:[20,3200],lev:[120,3500],inf:[120,1700]};
   function calc2(){var xs=CX.concat([S2.x]),ys=CY.concat([S2.y]),f=ols1(xs,ys),n=101,e=f.res[100];
-    f.z=e/Math.sqrt(f.sse/(n-1));f.h=1/n+(S2.x-f.mx)*(S2.x-f.mx)/f.sxx;f.hr=f.h/(2/n);return f;}
+    f.h=1/n+(S2.x-f.mx)*(S2.x-f.mx)/f.sxx;f.z=e/Math.sqrt(f.sse/(n-2)*(1-f.h));f.hr=f.h/(2/n);return f;}
   function sync2(){$('[data-i="2x"]').value=S2.x;$('[data-i="2y"]').value=S2.y;draw2();}
   function draw2(){var g=prep('c2'),f=calc2(),L=92,R=1000,T=50,B=566,X=function(v){return L+v/125*(R-L)},Y=function(v){return B-(v-800)/(3900-800)*(B-T)},i;
     axes(g,L,R,T,B,[0,20,40,60,80,100,120],[1000,1500,2000,2500,3000,3500],X,Y,'광고비 (만 원)','월 매출 (만 원)');
@@ -319,10 +342,10 @@ function initSimulator(root){
     txt(g,'점선: 100곳의 회귀직선 (기울기 15)',L+14,T+24,{s:16,a:'left',c:col('ink-2')});
     txt(g,'실선: 추가한 매장을 포함한 101곳의 회귀직선 (기울기 '+fmt(f.b,1)+')',L+14,T+48,{s:16,w:700,a:'left',c:col('rust')});
     set('2x',S2.x+'만 원');set('2y',comma(S2.y)+'만 원');set('2b',fmt(f.b,2));set('2se',fmt(f.se,2));set('2r2',fmt(f.r2,3));set('2z',fmt(f.z,2));set('2h',fmt(f.hr,1)+'배');
-    var db=Math.abs(f.b-15),big=Math.abs(f.z)>2,lev=f.hr>3,v,cap;
-    if(db>=1.5){v='영향점: 직선을 바꾼다';cap='추가한 매장은 광고비가 평균(20만 원)에서 멀고 직선에서도 멀다. 매장 한 곳이 기울기를 15에서 '+fmt(f.b,1)+'로 바꿨다. 입력 오류인지 확인하고, 포함한 결과와 제외한 결과를 함께 보고한다.';}
-    else if(big){v='이상치: Y가 직선에서 멀다';cap='추가한 매장은 잔차가 크다(표준 잔차 '+fmt(f.z,2)+'). 그러나 광고비가 평균 근처여서 기울기는 거의 그대로이다. 결정계수가 낮아지고 표준오차가 커진다.';}
-    else if(lev){v='높은 레버리지: X가 평균에서 멀다';cap='추가한 매장은 광고비가 평균에서 멀지만 직선 가까이에 있다. 기울기는 거의 그대로이고 표준오차는 오히려 작아진다. 매출 막대를 움직여 직선에서 멀어지게 하면 기울기가 크게 달라진다.';}
+    var db=Math.abs(f.b-F0.b),big=Math.abs(f.z)>2,lev=f.hr>3,v,cap;
+    if(db>=1.5){v='영향점: 직선을 바꾼다';cap='추가한 매장은 이 예시의 기울기 변화 기준(1.5 이상)을 충족한다. 매장 한 곳이 기울기를 15에서 '+fmt(f.b,1)+'로 바꿨다. 입력 오류인지 확인하고, 포함한 결과와 제외한 결과를 함께 보고한다.';}
+    else if(big){v='이상치: Y가 직선에서 멀다';cap='추가한 매장은 잔차가 크다(표준 잔차 '+fmt(f.z,2)+'). 그러나 광고비가 평균 근처여서 기울기는 거의 그대로이다. 결정계수와 표준오차가 어떻게 달라지는지 비교한다.';}
+    else if(lev){v='높은 레버리지: X가 평균에서 멀다';cap='추가한 매장은 광고비가 평균에서 멀지만 직선 가까이에 있다. 기울기는 거의 그대로이다. 표준오차가 어떻게 달라지는지 확인한다. 매출 막대를 움직여 직선에서 멀어지게 하면 기울기가 크게 달라진다.';}
     else{v='평범한 매장이다';cap='추가한 매장은 다른 매장들 사이에 있다. 직선이 거의 달라지지 않는다. 광고비를 평균에서 멀리, 매출을 직선에서 멀리 옮겨 본다.';}
     var e=$('[data-o="2v"]');e.textContent=v;e.className='verdict '+(db>=1.5?'rej':'keep');set('2cap',cap);}
 
@@ -336,7 +359,7 @@ function initSimulator(root){
     for(i=0;i<n;i++){var da=a[i]-ma,ds=s[i]-ms,dy=y[i]-my;Saa+=da*da;Sss+=ds*ds;Sas+=da*ds;Say+=da*dy;Ssy+=ds*dy;Syy+=dy*dy;}
     var D=Saa*Sss-Sas*Sas,ba=(Say*Sss-Ssy*Sas)/D,bs=(Ssy*Saa-Say*Sas)/D,sse=Syy-ba*Say-bs*Ssy,s2=sse/(n-3),sea=Math.sqrt(s2*Sss/D),ses=Math.sqrt(s2*Saa/D),r2=Sas*Sas/(Saa*Sss);
     S3.reps++;S3.ba.push(ba);S3.bs.push(bs);if(ba<0)S3.neg++;if(Math.abs(ba/sea)>TC3)S3.sig++;
-    if(keep)S3.cur={a:a,s:s,ba:ba,bs:bs,sea:sea,ses:ses,vif:1/(1-r2),r:Sas/Math.sqrt(Saa*Sss)};}
+    if(keep)S3.cur={a:a,s:s,y:y,ba:ba,bs:bs,sea:sea,ses:ses,vif:1/(1-r2),r:Sas/Math.sqrt(Saa*Sss)};}
   function run3(k){for(var i=0;i<k;i++)sample3(i==k-1);draw3();}
   function draw3(){var g=prep('c3'),ink=col('ink'),ink2=col('ink-2'),i,L=78,R=470,T=58,B=560;
     var X=function(v){return L+(v-20)/80*(R-L)},Y=function(v){return B-(v-5)/50*(B-T)};
@@ -422,11 +445,11 @@ function initSimulator(root){
   $('[data-act="reset4"]').addEventListener('click',function(){reset4();draw4();});
   $('[data-act="theme"]').addEventListener('click',function(){var dark=root.getAttribute('data-theme')?root.getAttribute('data-theme')=='dark':window.matchMedia('(prefers-color-scheme:dark)').matches;root.setAttribute('data-theme',dark?'light':'dark');DRAW[cur]();});
   var hold=$('.hold'),stage=$('.stage');
-  function fit(){var w=hold.clientWidth;if(window.innerWidth<=900){stage.style.transform='';hold.style.height='';return;}var k=w/1600;stage.style.transform='scale('+k+')';hold.style.height=(900*k)+'px';}
+  function fit(){var w=hold.clientWidth;if(window.innerWidth<=900){stage.style.transform='';hold.style.height='';return;}var k=document.documentElement.classList.contains('compact')&&window.self===window.top?Math.min(w/1600,Math.max(300,window.innerHeight-40)/900):w/1600;stage.style.transform='scale('+k+')';hold.style.height=(900*k)+'px';}
   window.addEventListener('resize',fit);fit();
   gen1();sync2();show('t1');
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){DRAW[cur]();});
-  root.__sim=API;API.show=show;API.pat=pat;API.pt=pt;API.run3=run3;API.run4=run4;API.S1=S1;API.S2=S2;API.S3=S3;API.S4=S4;API.calc2=calc2;API.F0=F0;API.sdev=sdev;API.mean=mean;
+  root.__sim=API;API.show=show;API.pat=pat;API.pt=pt;API.run3=run3;API.run4=run4;API.S1=S1;API.S2=S2;API.S3=S3;API.S4=S4;API.calc2=calc2;API.F0=F0;API.data=()=>({x:CX.slice(),y:CY.slice()});API.ols=ols1;API.sdev=sdev;API.mean=mean;
   API.setRho=function(v){S3.rho=v;seg('3rho',v);reset3();draw3();};API.setAlt=function(v){S4.alt=v;seg('4alt',v);draw4();};API.bins=function(v){S1.bins=v;$('[data-i="1bin"]').checked=v;draw1();};
   return function(){window.removeEventListener('resize',fit);};
 }
@@ -483,5 +506,27 @@ html.embed body, html.embed .ht{min-height:0!important}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+<style id="compact-qa-refinement">
+@media(min-width:901px){
+html.compact:not(.embed) .ht{min-height:0!important}
+}
+@media(min-width:680px) and (max-width:900px){
+html.compact.embed .ht .stage{padding:8px;gap:6px}
+html.compact.embed .ht .top{gap:5px;padding-bottom:5px}
+html.compact.embed .ht h1{font-size:19px}
+html.compact.embed .ht .tabs{gap:4px}
+html.compact.embed .ht button{font-size:12px;padding:5px 7px}
+html.compact.embed .ht .pane:not([hidden]){flex-direction:row-reverse;gap:6px;align-items:flex-start}
+html.compact.embed .ht .main{width:0;flex:1;min-width:0;padding:6px}
+html.compact.embed .ht .side{flex:0 0 240px;max-height:530px;overflow:auto;gap:6px}
+html.compact.embed .ht .card{padding:7px 8px}
+html.compact.embed .ht .row{font-size:12px;min-height:30px;gap:4px}
+html.compact.embed .ht .row b{font-size:14px}
+html.compact.embed .ht .row.big b{font-size:19px}
+html.compact.embed .ht .card h2{font-size:15px;margin-bottom:5px}
+html.compact.embed .ht .cap{font-size:12px;padding:6px;max-height:150px;overflow:auto}
+html.compact.embed .ht input[type=number]{font-size:13px;width:72px;padding:4px}
+html.compact.embed .ht .grid2{grid-template-columns:1fr}
+}</style>
 </body>
 </html>

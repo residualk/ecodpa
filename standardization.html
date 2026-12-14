@@ -112,7 +112,37 @@ input[type=number]{font-family:var(--body);font-size:16px;font-weight:600;width:
   opacity:.72;text-align:right;letter-spacing:.01em}
 @media (max-width:900px){#cred{text-align:left;margin-top:14px}}
 </style>
-<div id="fit"><div id="hold"><div id="stage">
+<style id="compact-ui-css">
+#compact-toolbar{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#153b45;color:white;padding:5px 12px;font:13px system-ui,"Malgun Gothic",sans-serif;min-height:34px}
+#compact-toolbar button{background:#28515a;color:white;border:1px solid #78969d;border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer}
+#compact-toolbar button:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(min-width:901px){
+html.compact #fit{padding:6px 10px}
+html.compact #stage{gap:6px}
+html.compact #stage header{gap:10px;padding-bottom:5px}
+html.compact #stage h1{font-size:28px}
+html.compact #stage .sub{font-size:15px}
+html.compact #stage .htop,html.compact #stage .stats{gap:6px}
+html.compact #stage .stat{padding:4px 8px;min-width:140px}
+html.compact #stage .stat .v{font-size:21px}
+html.compact #stage main{gap:8px}
+html.compact #stage #side,html.compact #stage .side{gap:6px;overflow:auto;min-height:0}
+html.compact #stage #panes,html.compact #stage .panes,html.compact #stage #duo{gap:6px}
+html.compact #stage .card{padding:7px 10px;border-radius:6px}
+html.compact #stage .card h2{margin-bottom:5px}
+html.compact #stage .act{padding:5px 7px}
+html.compact #stage .seg button{padding:4px 7px}
+html.compact #stage .pane{padding:5px 8px;min-height:0;overflow:auto}
+html.compact #stage canvas{max-width:100%;height:auto;object-fit:contain}
+html.compact #stage .pane canvas{flex:1 1 auto;min-height:0;max-height:100%}
+html.compact #stage .tabs button{padding:5px 9px}
+html.compact #cred{margin-top:3px}
+}
+</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button></div><script id="compact-ui-js">
+(function(){var doc=document.documentElement,b=document.getElementById('compact-toggle');doc.classList.add('compact');
+b.addEventListener('click',function(){var on=doc.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});
+})();
+</script><div id="fit"><div id="hold"><div id="stage">
 
   <header>
     <div class="htop">
@@ -319,28 +349,31 @@ function D(){
           zA:(xA-muA)/seA, zB:(xB-muB)/seB, k:k};
 }
 
+function axisTicks(lo,hi){var raw=(hi-lo)/8,mag=Math.pow(10,Math.floor(Math.log10(raw))),step=[1,2,5,10].map(v=>v*mag).find(v=>v>=raw),out=[];for(var t=Math.ceil(lo/step)*step;t<=hi+1e-9;t+=step)out.push(t);return out;}
 function drawCmp(){
   var d=D(),blue=cs('--blue'),grn=cs('--green'),rust=cs('--rust'),ink=cs('--ink'),mut=cs('--ink-2');
 
   /* ① 원점수 */
   var p=prep('c1'),g=p.g,L=56,R=p.w-20,B=p.h-30,T=14;
-  var lo=0,hi=140,peak=B-T-4;
+  var lo=Math.floor(Math.min(0,d.xA,d.xB,d.muA-4*d.seA,d.muB-4*d.seB)/20)*20,hi=Math.ceil(Math.max(140,d.xA,d.xB,d.muA+4*d.seA,d.muB+4*d.seB)/20)*20,peak=B-T-4;
+  var minSE=Math.min(d.seA,d.seB), rawTicks=axisTicks(lo,hi);
   [[d.muA,d.seA,blue,d.xA,'A'],[d.muB,d.seB,grn,d.xB,'B']].forEach(function(q,i){
-    fillBand(g,q[0],q[1],lo,hi,lo,hi,L,R,B,peak,q[2]+'22');
-    curve(g,q[0],q[1],lo,hi,L,R,T,B,peak);g.strokeStyle=q[2];g.lineWidth=2;g.stroke();
+    var localPeak=peak*minSE/q[1];
+    fillBand(g,q[0],q[1],lo,hi,lo,hi,L,R,B,localPeak,q[2]+'22');
+    curve(g,q[0],q[1],lo,hi,L,R,T,B,localPeak);g.strokeStyle=q[2];g.lineWidth=2;g.stroke();
     var Xm=xmap(q[0],lo,hi,L,R);
     g.strokeStyle=q[2];g.lineWidth=1;g.setLineDash([2,3]);
-    g.beginPath();g.moveTo(Xm,B);g.lineTo(Xm,B-peak*0.99);g.stroke();g.setLineDash([]);
+    g.beginPath();g.moveTo(Xm,B);g.lineTo(Xm,B-localPeak*0.99);g.stroke();g.setLineDash([]);
     g.fillStyle=q[2];g.font='13px '+cs('--body');g.textAlign='center';g.textBaseline='bottom';
-    g.fillText('μ '+q[0],Xm,B-peak*0.99-3);
+    g.fillText('μ '+q[0],Xm,B-localPeak*0.99-3);
     var X=xmap(q[3],lo,hi,L,R),yl=T+6+i*23;
     g.setLineDash([4,3]);g.strokeStyle=q[2];g.lineWidth=2;
     g.beginPath();g.moveTo(X,B);g.lineTo(X,yl+4);g.stroke();g.setLineDash([]);
-    g.beginPath();g.arc(X,B-phi((q[3]-q[0])/q[1])/0.39894*peak,4.5,0,6.284);g.fillStyle=q[2];g.fill();
+    g.beginPath();g.arc(X,B-phi((q[3]-q[0])/q[1])/0.39894*localPeak,4.5,0,6.284);g.fillStyle=q[2];g.fill();
     g.font='700 16px '+cs('--body');g.textAlign=(X>p.w-150?'right':'left');g.textBaseline='top';
     g.fillText('  과목 '+q[4]+'  '+q[3]+'점  ',X,yl);
   });
-  axis(g,L,R,B,lo,hi,[0,20,40,60,80,100,120,140],function(t){return t;},13);
+  axis(g,L,R,B,lo,hi,rawTicks,function(t){return t;},13);
   g.fillStyle=mut;g.font='13px '+cs('--body');g.textAlign='left';g.textBaseline='top';
   g.fillText('점',8,B-6);
 
@@ -389,7 +422,7 @@ function drawCmp(){
     g.textAlign = (X+hw>p.w-8)?'right':((X-hw<L)?'left':'center');
     g.fillText(lb,X,B-phi(zz)/0.39894*peak-7-i*23);
   });
-  var tk=[];for(var t=Math.ceil(lo);t<=Math.floor(hi);t++)tk.push(t);
+  var tk=axisTicks(lo,hi);
   axis(g,L,R,B,lo,hi,tk,function(v){return v;},13.5);
   g.fillStyle=mut;g.font='13px '+cs('--body');g.textAlign='left';g.textBaseline='top';
   g.fillText('z',8,B-6);
@@ -553,7 +586,7 @@ $('Z3').onclick=function(){setZ(3);};
 function fit(){
   if(window.matchMedia('(max-width:900px)').matches){S.style.transform='';H.style.height='';paint();return;}
   var avail=H.clientWidth||FIT.clientWidth;
-  var k=Math.min(avail/1600, Math.max(380,(window.self!==window.top?1e5:window.innerHeight)-58)/900, 1.35);
+  var k=Math.min(avail/1600, Math.max(380,(window.self!==window.top?1e5:window.innerHeight)-(document.documentElement.classList.contains('compact')?78:96))/900, 1.35);
   S.style.transform='scale('+k+')'; H.style.height=(900*k)+'px';
   dpr=Math.min(2,(window.devicePixelRatio||1)*Math.max(1,k)); paint();
 }
@@ -613,4 +646,30 @@ html.embed body, html.embed .ht{min-height:0!important}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+<style id="compact-embed-refinement">@media(min-width:680px) and (max-width:900px){
+html.compact.embed #fit{padding:6px 8px}
+html.compact.embed #stage{gap:6px}
+html.compact.embed #stage header{gap:5px;padding-bottom:5px}
+html.compact.embed #stage h1{font-size:20px}
+html.compact.embed #stage .sub{font-size:12px}
+html.compact.embed #stage .htop{gap:5px;flex-wrap:wrap}
+html.compact.embed #stage .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:4px}
+html.compact.embed #stage .stat{min-width:0!important;padding:4px 6px}
+html.compact.embed #stage .stat .v{font-size:17px}
+html.compact.embed #stage main{flex-direction:row;gap:6px;align-items:start}
+html.compact.embed #stage #side,html.compact.embed #stage .side{width:230px;max-height:540px;overflow:auto;gap:5px}
+html.compact.embed #stage #panes,html.compact.embed #stage .panes{min-width:0;max-height:540px;overflow:auto;gap:5px}
+html.compact.embed #stage .pane{flex:none!important;padding:5px 6px}
+html.compact.embed #stage .pane canvas{width:100%;height:auto;object-fit:contain}
+html.compact.embed #stage #duo{flex-direction:row;flex:none;gap:5px}
+html.compact.embed #stage #duo>.pane{flex:1!important}
+html.compact.embed #stage .card{padding:6px 8px;flex:none}
+html.compact.embed #stage .card h2{margin-bottom:5px}
+html.compact.embed #stage .act{padding:5px;font-size:12px;min-width:55px}
+html.compact.embed #stage .seg button{padding:4px 5px}
+html.compact.embed #stage .tabs button,html.compact.embed #stage .vtabs button{padding:4px 6px;font-size:13px}
+html.compact.embed #stage .vtabs{height:auto;flex-wrap:wrap}
+html.compact.embed #stage .view{gap:5px}
+html.compact.embed #cred{margin-top:3px}
+}</style>
 </body></html>

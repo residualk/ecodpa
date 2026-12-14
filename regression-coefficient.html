@@ -65,7 +65,29 @@ body{margin:0}
 </head>
 <body>
 <!-- EcoDPA T10 · 08-Regression · v1.0 · 탭: ① 기울기의 표집변동 ② 더미변수와 교차항 -->
-<div class="ht" id="app">
+<style id="compact-ui-css">
+#compact-toolbar{display:flex;align-items:center;justify-content:space-between;background:#153b45;color:white;padding:5px 12px;font:13px system-ui,sans-serif;min-height:34px;box-sizing:border-box}
+#compact-toolbar button{background:#28515a;color:white;border:1px solid #78969d;border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer}
+@media(min-width:901px){
+html.compact .ht .stage{padding:12px;gap:8px}
+html.compact .ht .top{height:58px;gap:12px;padding-bottom:6px}
+html.compact .ht h1{font-size:25px}
+html.compact .ht button{font-size:15px;padding:5px 9px}
+html.compact .ht .pane:not([hidden]){flex:1;min-height:0;height:auto;gap:10px;flex-direction:row-reverse}
+html.compact .ht .main{width:1064px;min-height:0;padding:8px;gap:6px}
+html.compact .ht canvas{width:100%;height:auto;min-height:0;flex:1 1 auto;object-fit:contain}
+html.compact .ht .cap{height:auto;max-height:100px;overflow:auto;font-size:15px;padding:5px 9px;flex:none}
+html.compact .ht .side{gap:7px;overflow:auto;min-height:0}
+html.compact .ht .card{padding:8px 12px}
+html.compact .ht .card h2{font-size:18px;margin-bottom:5px}
+html.compact .ht .row{min-height:31px;font-size:15px}
+html.compact .ht .row b{font-size:18px}
+html.compact .ht .row.big b{font-size:24px}
+html.compact .ht .verdict{font-size:18px;padding:6px}
+html.compact .ht input[type=number]{font-size:16px;padding:4px 6px}
+html.compact .ht .seg button{font-size:14px;padding:4px 8px}
+}
+</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button></div><script id="compact-ui-js">(function(){var d=document.documentElement,b=document.getElementById('compact-toggle');d.classList.add('compact');b.addEventListener('click',function(){var on=d.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});})();</script><div class="ht" id="app">
 <div class="hold"><div class="stage">
 <header class="top">
   <div><div class="eyebrow">경제자료 처리 및 분석 · 회귀분석</div><h1>기울기는 우연일까 — 회귀계수 시뮬레이터</h1></div>
@@ -93,7 +115,7 @@ body{margin:0}
     <div class="card"><h2>지금까지 뽑은 표본 전체</h2>
       <div class="row"><span>뽑은 횟수</span><b data-o="1reps">0번</b></div>
       <div class="row"><span>기울기들의 표준편차</span><b data-o="1sd">–</b></div>
-      <div class="row"><span>공식으로 계산한 표준오차</span><b data-o="1seT">–</b></div>
+      <div class="row"><span>표준오차 근사 (모집단 X 분산)</span><b data-o="1seT">–</b></div>
       <div class="row"><span>신뢰구간이 모집단의 기울기를 포함</span><b data-o="1cov">–</b></div>
     </div>
   </aside>
@@ -200,16 +222,17 @@ function initSimulator(root){
   var S1={n:100,sd:316,wide:true,beta:14,showPop:false,reps:0,slopes:[],lines:[],cur:null,cover:0,seSum:0};
   function xr1(){return S1.wide?[0,55]:[20,35];}
   function seTheory(){var r=xr1(),sx=(r[1]-r[0])/Math.sqrt(12);return S1.sd/(Math.sqrt(S1.n)*sx);}
-  function reset1(){S1.reps=0;S1.slopes=[];S1.lines=[];S1.cur=null;S1.cover=0;S1.seSum=0;}
+  function reset1(){S1.reps=0;S1.slopes=[];S1.lines=[];S1.cur=null;S1.last=null;S1.cover=0;S1.seSum=0;}
   function sample1(keep){var n=S1.n,r=xr1(),xs=new Array(n),ys=new Array(n),sx=0,sy=0,i;
     for(i=0;i<n;i++){xs[i]=r[0]+Math.random()*(r[1]-r[0]);ys[i]=A0+S1.beta*xs[i]+S1.sd*gauss();sx+=xs[i];sy+=ys[i];}
     var mx=sx/n,my=sy/n,sxx=0,sxy=0;for(i=0;i<n;i++){sxx+=(xs[i]-mx)*(xs[i]-mx);sxy+=(xs[i]-mx)*(ys[i]-my);}
+    if(sxx<=0)throw Error('X variation is required');
     var b=sxy/sxx,a=my-b*mx,sse=0;for(i=0;i<n;i++){var e=ys[i]-a-b*xs[i];sse+=e*e;}
     var se=Math.sqrt(sse/(n-2)/sxx),tc=tInv(0.975,n-2),lo=b-tc*se,hi=b+tc*se;
     S1.reps++;S1.slopes.push(b);S1.seSum+=se;if(lo<=S1.beta&&S1.beta<=hi)S1.cover++;
     if(keep){S1.lines.push([a,b]);if(S1.lines.length>30)S1.lines.shift();S1.cur={xs:xs,ys:ys,a:a,b:b,se:se,t:b/se,lo:lo,hi:hi};}
     else S1.last={a:a,b:b,se:se,t:b/se,lo:lo,hi:hi,xs:xs,ys:ys};}
-  function run1(k){for(var i=0;i<k;i++)sample1(i>=k-30||k<=30);if(k>30){S1.cur=S1.cur;}
+  function run1(k){for(var i=0;i<k;i++)sample1(i>=k-30||k<=30);
     draw1();}
   function draw1(){var g=prep('c1'),W=1040,H=640,ink=col('ink'),ink2=col('ink-2');
     /* 왼쪽: 산점도 */
@@ -232,12 +255,13 @@ function initSimulator(root){
     S1.slopes.forEach(function(b){var k=Math.floor((b-lo)/bw);if(k>=0&&k<nb)cnt[k]++;else out++;});
     var mx=Math.max.apply(null,cnt),expMax=S1.reps*bw/(se*Math.sqrt(2*Math.PI)),top=Math.max(mx,expMax,4),stepY=[5,10,20,50,100,200,500,1000,2000,5000],ymax=5;
     for(var q=0;q<stepY.length;q++){if(stepY[q]>=top*1.08){ymax=stepY[q];break;}ymax=stepY[q];}
+    if(ymax<top*1.08)ymax=Math.ceil(top*1.08/1000)*1000;
     var HX=function(v){return HL+(v-lo)/(hi-lo)*(HR-HL)},HY=function(v){return HB-v/ymax*(HB-HT)};
     txt(g,'지금까지 뽑은 표본들의 기울기 (횟수)',HL,34,{s:18,w:700,a:'left'});
     g.beginPath();g.moveTo(HL,HB);g.lineTo(HR,HB);g.lineWidth=1.5;g.strokeStyle=ink;g.stroke();
     for(var k=0;k<nb;k++){if(!cnt[k])continue;g.fillStyle=col('blue');g.globalAlpha=0.85;g.fillRect(HX(lo+k*bw)+1,HY(cnt[k]),(HR-HL)/nb-2,HB-HY(cnt[k]));g.globalAlpha=1;}
     if(S1.reps>=30){g.beginPath();for(var j=0;j<=200;j++){var v=lo+(hi-lo)*j/200,e=S1.reps*bw*Math.exp(-0.5*Math.pow((v-S1.beta)/se,2))/(se*Math.sqrt(2*Math.PI));if(j)g.lineTo(HX(v),HY(e));else g.moveTo(HX(v),HY(e));}g.lineWidth=2;g.strokeStyle=ink;g.stroke();
-      txt(g,'곡선: 정규분포로 계산한 기대 횟수',HR,HT+2,{s:14,a:'right',c:ink2});}
+      txt(g,'곡선: 정규근사 기대 횟수',HR,HT+2,{s:14,a:'right',c:ink2});}
     var dec=se<1?1:(se<4?0:0),tk=[];for(var m=-4;m<=4;m+=2)tk.push(S1.beta+m*se);
     tk.forEach(function(v){g.beginPath();g.moveTo(HX(v),HB);g.lineTo(HX(v),HB+6);g.strokeStyle=ink;g.stroke();txt(g,fmt(v,se<2.5?1:0),HX(v),HB+24,{s:14,c:ink2});});
     txt(g,'표본에서 구한 기울기',(HL+HR)/2,HB+48,{s:15,c:ink2});
@@ -256,7 +280,7 @@ function initSimulator(root){
     if(!S1.reps)cap='같은 모집단에서 가맹점 '+S1.n+'곳을 뽑아 회귀직선을 구한다. 「1번 뽑기」를 여러 번 눌러 기울기가 매번 달라지는 것을 본다.';
     else if(S1.beta===0)cap='모집단의 기울기를 0으로 두었다. 표본 기울기는 0을 중심으로 '+fmt(se,1)+' 안팎으로 달라진다. '+comma(S1.reps)+'번 중 기울기가 15 이상이거나 −15 이하인 표본은 '+ext+'번이다. 실제 자료의 기울기 15는 이 세계에서는 나오기 어려운 값이다.';
     else if(S1.reps<30)cap='표본을 뽑을 때마다 직선이 달라진다. 지금까지 '+S1.reps+'번 뽑았다. 「+100번」을 눌러 기울기들이 어떤 모양으로 쌓이는지 본다.';
-    else cap='기울기들은 종 모양으로 쌓인다. 실험에서 얻은 기울기들의 표준편차는 '+fmt(sd,2)+'이고, 방금 뽑은 표본 하나로 계산한 표준오차는 '+(c2?fmt(c2.se,2):'–')+'이다. 표본 하나만으로도 기울기가 달라지는 정도를 알 수 있다.';
+    else cap='이 모형에서는 기울기들의 표집분포가 대체로 종 모양으로 나타난다. 실험에서 얻은 기울기들의 표준편차는 '+fmt(sd,2)+'이고, 방금 뽑은 표본 하나로 계산한 표준오차는 '+(c2?fmt(c2.se,2):'–')+'이다. 표본 하나로 계산한 표준오차는 기울기의 표집변동을 추정한 값이다.';
     set('1cap',cap);}
 
   /* ================= ② 더미변수와 교차항 ================= */
@@ -284,7 +308,7 @@ function initSimulator(root){
     set('2b0',comma(S2.b0));set('2b1',fmt(S2.b1,0));set('2b3',fmt(S2.b3,0));set('2b4',fmt(S2.b4,0));set('2x',S2.x+'만 원');
     set('2diff',fmt(S2.b3+S2.b4*S2.x,0)+'만 원');set('2sse',comma(Math.round(s)));
     var shape=same?'두 집단이 한 직선을 따른다':(S2.b4===0?'평행한 두 직선이다. 간격은 어디서나 '+fmt(S2.b3,0)+'이다':'기울기가 다른 두 직선이다. 간격은 '+fmt(S2.b3,0)+' + '+fmt(S2.b4,0)+' × 광고비로 달라진다');
-    var best=(s<=min*1.0005)?' 이 유형의 식 가운데 잔차제곱합이 가장 작다(엑셀이 찾은 값).':' 잔차제곱합이 가장 작은 값('+comma(min)+')보다 크다.';
+    var best=Math.abs(s-min)<1e-6?' 이 유형의 식 가운데 잔차제곱합이 가장 작다(엑셀이 찾은 값).':' 잔차제곱합이 가장 작은 값('+comma(min)+')보다 크다.';
     set('2cap','β₃(더미변수의 계수)는 역세권 직선의 절편을, β₄(교차항의 계수)는 역세권 직선의 기울기를 바꾼다. 지금은 '+shape+'.'+best);}
 
   /* ================= 연결 ================= */
@@ -300,11 +324,11 @@ function initSimulator(root){
   $$('[data-pre]').forEach(function(b){b.addEventListener('click',function(){var p=PRE2[b.getAttribute('data-pre')];S2.b0=p.b0;S2.b1=p.b1;S2.b3=p.b3;S2.b4=p.b4;sync2();});});
   $('[data-act="theme"]').addEventListener('click',function(){var dark=root.getAttribute('data-theme')?root.getAttribute('data-theme')=='dark':window.matchMedia('(prefers-color-scheme:dark)').matches;root.setAttribute('data-theme',dark?'light':'dark');DRAW[cur]();});
   var hold=$('.hold'),stage=$('.stage');
-  function fit(){var w=hold.clientWidth;if(window.innerWidth<=900){stage.style.transform='';hold.style.height='';return;}var k=w/1600;stage.style.transform='scale('+k+')';hold.style.height=(900*k)+'px';}
+  function fit(){var w=hold.clientWidth;if(window.innerWidth<=900){stage.style.transform='';hold.style.height='';return;}var k=document.documentElement.classList.contains('compact')&&window.self===window.top?Math.min(w/1600,Math.max(300,window.innerHeight-40)/900):w/1600;stage.style.transform='scale('+k+')';hold.style.height=(900*k)+'px';}
   window.addEventListener('resize',fit);fit();
   reset1();sync2();show('t1');
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){DRAW[cur]();});
-  root.__sim=API;API.show=show;API.run1=run1;API.S1=S1;API.S2=S2;API.sse2=sse2;API.seTheory=seTheory;API.preset=function(k){var p=PRE2[k];S2.b0=p.b0;S2.b1=p.b1;S2.b3=p.b3;S2.b4=p.b4;sync2();};
+  root.__sim=API;API.show=show;API.run1=run1;API.S1=S1;API.S2=S2;API.sse2=sse2;API.seTheory=seTheory;API.data=()=>({x:DATA.x.slice(),d:DATA.d.slice(),y:DATA.y.slice()});API.preset=function(k){var p=PRE2[k];S2.b0=p.b0;S2.b1=p.b1;S2.b3=p.b3;S2.b4=p.b4;sync2();};
   return function(){window.removeEventListener('resize',fit);};
 }
 
@@ -360,5 +384,27 @@ html.embed body, html.embed .ht{min-height:0!important}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+<style id="compact-qa-refinement">
+@media(min-width:901px){
+html.compact:not(.embed) .ht{min-height:0!important}
+}
+@media(min-width:680px) and (max-width:900px){
+html.compact.embed .ht .stage{padding:8px;gap:6px}
+html.compact.embed .ht .top{gap:5px;padding-bottom:5px}
+html.compact.embed .ht h1{font-size:19px}
+html.compact.embed .ht .tabs{gap:4px}
+html.compact.embed .ht button{font-size:12px;padding:5px 7px}
+html.compact.embed .ht .pane:not([hidden]){flex-direction:row-reverse;gap:6px;align-items:flex-start}
+html.compact.embed .ht .main{width:0;flex:1;min-width:0;padding:6px}
+html.compact.embed .ht .side{flex:0 0 240px;max-height:530px;overflow:auto;gap:6px}
+html.compact.embed .ht .card{padding:7px 8px}
+html.compact.embed .ht .row{font-size:12px;min-height:30px;gap:4px}
+html.compact.embed .ht .row b{font-size:14px}
+html.compact.embed .ht .row.big b{font-size:19px}
+html.compact.embed .ht .card h2{font-size:15px;margin-bottom:5px}
+html.compact.embed .ht .cap{font-size:12px;padding:6px;max-height:150px;overflow:auto}
+html.compact.embed .ht input[type=number]{font-size:13px;width:72px;padding:4px}
+html.compact.embed .ht .grid2{grid-template-columns:1fr}
+}</style>
 </body>
 </html>

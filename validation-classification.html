@@ -69,7 +69,29 @@ body{margin:0}
 </head>
 <body>
 <!-- EcoDPA T12 · 10-ValidationClassification · v1.6 · 탭: ① 식의 복잡도 ② 난수 변수 ③ 나무의 깊이 ④ 임계값과 오류비용 -->
-<div class="ht" id="app">
+<style id="compact-ui-css">
+#compact-toolbar{display:flex;align-items:center;justify-content:space-between;background:#153b45;color:white;padding:5px 12px;font:13px system-ui,sans-serif;min-height:34px;box-sizing:border-box}
+#compact-toolbar button{background:#28515a;color:white;border:1px solid #78969d;border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer}
+@media(min-width:901px){
+html.compact .ht .stage{padding:12px;gap:8px}
+html.compact .ht .top{height:58px;gap:12px;padding-bottom:6px}
+html.compact .ht h1{font-size:25px}
+html.compact .ht button{font-size:15px;padding:5px 9px}
+html.compact .ht .pane:not([hidden]){flex:1;min-height:0;height:auto;gap:10px;flex-direction:row-reverse}
+html.compact .ht .main{width:1064px;min-height:0;padding:8px;gap:6px}
+html.compact .ht canvas{width:100%;height:auto;min-height:0;flex:1 1 auto;object-fit:contain}
+html.compact .ht .cap{height:auto;max-height:100px;overflow:auto;font-size:15px;padding:5px 9px;flex:none}
+html.compact .ht .side{gap:7px;overflow:auto;min-height:0}
+html.compact .ht .card{padding:8px 12px}
+html.compact .ht .card h2{font-size:18px;margin-bottom:5px}
+html.compact .ht .row{min-height:31px;font-size:15px}
+html.compact .ht .row b{font-size:18px}
+html.compact .ht .row.big b{font-size:24px}
+html.compact .ht .verdict{font-size:18px;padding:6px}
+html.compact .ht input[type=number]{font-size:16px;padding:4px 6px}
+html.compact .ht .seg button{font-size:14px;padding:4px 8px}
+}
+</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button></div><script id="compact-ui-js">(function(){var d=document.documentElement,b=document.getElementById('compact-toggle');d.classList.add('compact');b.addEventListener('click',function(){var on=d.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});})();</script><div class="ht" id="app">
 <div class="hold"><div class="stage">
 <header class="top">
   <div><div class="eyebrow">경제자료 처리 및 분석 · 검증과 분류</div><h1>새 자료에서도 맞는가 — 검증과 분류 시뮬레이터</h1></div>
@@ -241,9 +263,18 @@ function initSimulator(root){
   function solve(A,b){var n=b.length,i,j,k;for(i=0;i<n;i++){var p=i;for(k=i+1;k<n;k++)if(Math.abs(A[k][i])>Math.abs(A[p][i]))p=k;var t=A[i];A[i]=A[p];A[p]=t;t=b[i];b[i]=b[p];b[p]=t;
       var d=A[i][i]||1e-12;for(k=i+1;k<n;k++){var f=A[k][i]/d;if(!f)continue;for(j=i;j<n;j++)A[k][j]-=f*A[i][j];b[k]-=f*b[i];}}
     var x=new Array(n);for(i=n-1;i>=0;i--){var s=b[i];for(j=i+1;j<n;j++)s-=A[i][j]*x[j];x[i]=s/(A[i][i]||1e-12);}return x;}
-  function lsq(X,y){var p=X[0].length,A=[],b=[],i,j,k;for(i=0;i<p;i++){A.push(new Array(p).fill(0));b.push(0);}
-    for(k=0;k<X.length;k++){var r=X[k];for(i=0;i<p;i++){b[i]+=r[i]*y[k];for(j=i;j<p;j++)A[i][j]+=r[i]*r[j];}}
-    for(i=0;i<p;i++)for(j=0;j<i;j++)A[i][j]=A[j][i];return solve(A,b);}
+  // Householder QR with column scaling; avoid squaring the condition number.
+  function lsq(X,y){
+    var n=X.length,p=X[0].length,A=X.map(r=>r.slice()),b=y.slice(),scale=[];
+    for(let j=0;j<p;j++){scale[j]=Math.hypot(...A.map(r=>r[j]));if(!scale[j])throw Error('Rank deficient design');for(let i=0;i<n;i++)A[i][j]/=scale[j];}
+    for(let k=0;k<p;k++){
+      let norm=Math.hypot(...A.slice(k).map(r=>r[k]));if(norm<1e-12)throw Error('Rank deficient design');
+      let v=A.slice(k).map(r=>r[k]);v[0]+=(v[0]>=0?1:-1)*norm;let vn=Math.hypot(...v);v=v.map(x=>x/vn);
+      for(let j=k;j<p;j++){let d=0;for(let i=k;i<n;i++)d+=v[i-k]*A[i][j];for(let i=k;i<n;i++)A[i][j]-=2*v[i-k]*d;}
+      let d=0;for(let i=k;i<n;i++)d+=v[i-k]*b[i];for(let i=k;i<n;i++)b[i]-=2*v[i-k]*d;
+    }
+    let z=new Array(p);for(let i=p-1;i>=0;i--){let t=b[i];for(let j=i+1;j<p;j++)t-=A[i][j]*z[j];z[i]=t/A[i][i];}return z.map((v,j)=>v/scale[j]);
+  }
   function rmse(X,y,b){var s=0;for(var k=0;k<X.length;k++){var f=0;for(var i=0;i<b.length;i++)f+=X[k][i]*b[i];s+=(y[k]-f)*(y[k]-f);}return Math.sqrt(s/X.length);}
   function lines(g,X,Y,xs,ys,c,sym){g.beginPath();for(var i=0;i<xs.length;i++){if(i)g.lineTo(X(xs[i]),Y(ys[i]));else g.moveTo(X(xs[i]),Y(ys[i]));}g.lineWidth=2.6;g.strokeStyle=c;g.stroke();
     for(i=0;i<xs.length;i++){if(sym=='sq'){g.fillStyle=c;g.fillRect(X(xs[i])-5,Y(ys[i])-5,10,10);}else dot(g,X(xs[i]),Y(ys[i]),5,c);}}
@@ -356,7 +387,7 @@ function initSimulator(root){
     node.left=build(Lx,depth+1,maxD,minLeaf,bL);node.right=build(Rx,depth+1,maxD,minLeaf,bR);return node;}
   function prob(root,i){var nd=root;while(!nd.leaf)nd=val(i,nd.f)<=nd.thr?nd.left:nd.right;return nd.p;}
   function leaves(root){var out=[];(function w(nd){if(nd.leaf)out.push(nd);else{w(nd.left);w(nd.right);}})(root);return out;}
-  function conf(idxs,pr,t){var c={TP:0,FP:0,FN:0,TN:0};idxs.forEach(function(i){var p=pr[i]>=t-1e-9,a=RAW[i].c;if(a&&p)c.TP++;else if(!a&&p)c.FP++;else if(a&&!p)c.FN++;else c.TN++;});return c;}
+  function conf(idxs,pr,t){var c={TP:0,FP:0,FN:0,TN:0};idxs.forEach(function(i){var p=pr[i]>=t,a=RAW[i].c;if(a&&p)c.TP++;else if(!a&&p)c.FP++;else if(a&&!p)c.FN++;else c.TN++;});return c;}
   /* ================= ③ 나무의 깊이: 훈련자료로 키우고 검증자료에 적용 ================= */
   var S3={dep:1,res:null},T3=null,PR3=null;
   function grow(d,ml){var t=build(TRN,0,d,ml,{x0:0,x1:50,y0:-0.5,y1:12.5});return {tree:t,pr:RAW.map(function(_,i){return prob(t,i);})};}
@@ -412,8 +443,8 @@ function initSimulator(root){
     var X=function(v){return L+v*(R-L)},Y=function(v){return B-v/ym*(B-T)},yt=[];for(i=0;i<=4;i++)yt.push(ym*i/4);
     txt(g,'임계값에 따른 총비용 (검증자료 66명, 깊이 3인 나무)',L,34,{s:18,w:700,a:'left'});
     axes(g,L,R,T,B,[0,0.2,0.4,0.6,0.8,1],yt,X,Y,'판정 임계값','총비용 (천 원)');
-    var lo=null,hi=null;for(i=0;i<99;i++)if(cs[i]==mn){if(lo==null)lo=(i+1)/100;hi=(i+1)/100;}
-    g.globalAlpha=0.15;g.fillStyle=col('green');g.fillRect(X(lo-0.005),T,X(hi+0.005)-X(lo-0.005),B-T);g.globalAlpha=1;
+    var ranges=[];for(i=0;i<99;i++)if(cs[i]==mn){let t=(i+1)/100,last=ranges[ranges.length-1];if(last&&Math.abs(t-last[1]-.01)<1e-8)last[1]=t;else ranges.push([t,t]);}
+    g.globalAlpha=0.15;g.fillStyle=col('green');ranges.forEach(([lo,hi])=>g.fillRect(X(lo-.005),T,X(hi+.005)-X(lo-.005),B-T));g.globalAlpha=1;
     leaves(T3).forEach(function(q){if(q.p>0.005&&q.p<0.995)seg2(g,X(q.p),T,X(q.p),B,ink2,1.2,[3,4]);});
     g.beginPath();for(i=0;i<99;i++){var px=X((i+1)/100),py=Y(cs[i]);if(i){g.lineTo(px,Y(cs[i-1]));g.lineTo(px,py);}else g.moveTo(px,py);}g.lineWidth=3;g.strokeStyle=col('rust');g.stroke();
     [0.2,0.5,0.8,0.95].forEach(function(t){var v=cs[Math.round(t*100)-1];dot(g,X(t),Y(v),6,col('rust'));txt(g,comma(v),X(t),Y(v)-12,{s:15,w:700,c:col('rust')});});
@@ -432,8 +463,8 @@ function initSimulator(root){
     txt(g,'총비용 '+comma(v0)+'천 원',ML+CW,MT+2*CH+104,{s:21,w:700});
     txt(g,'실제 이탈 '+(c0.TP+c0.FN)+'명 · 실제 유지 '+(c0.FP+c0.TN)+'명 · 이탈 판정 '+(c0.TP+c0.FP)+'명',ML+CW,MT+2*CH+136,{s:14,c:ink2});
     set('4acc',pct(c0.TP+c0.TN,TST.length));set('4pr',(c0.TP+c0.FP?pct(c0.TP,c0.TP+c0.FP):'해당 없음')+' · '+pct(c0.TP,c0.TP+c0.FN));
-    set('4fp',S4.fp);set('4fn',S4.fn);set('4t',fmt(S4.thr,2));set('4cnt',c0.FP+'명 · '+c0.FN+'명');set('4cost',comma(v0));set('4best',lo==hi?fmt(lo,2):fmt(lo,2)+' ~ '+fmt(hi,2));set('4min',comma(mn));
-    set('4cap','총비용 = 헛경보 '+c0.FP+'명 × '+S4.fp+' + 놓침 '+c0.FN+'명 × '+S4.fn+' = '+comma(v0)+'천 원. '+(S4.fn>S4.fp*1.5?'놓침이 비싸므로 임계값을 낮춰 놓침을 줄이는 쪽이 유리하다.':(S4.fp>S4.fn*1.5?'헛경보가 비싸므로 임계값을 높여 헛경보를 줄이는 쪽이 유리하다.':'두 비용이 비슷하면 오류의 수가 가장 적은 임계값이 유리하다.'))+' 가장 좋은 임계값은 모형이 아니라 비용의 구조가 정한다.');}
+    set('4fp',S4.fp);set('4fn',S4.fn);set('4t',fmt(S4.thr,2));set('4cnt',c0.FP+'명 · '+c0.FN+'명');set('4cost',comma(v0));set('4best',ranges.map(([lo,hi])=>lo===hi?fmt(lo,2):fmt(lo,2)+' ~ '+fmt(hi,2)).join(' / '));set('4min',comma(mn));
+    set('4cap','총비용 = 헛경보 '+c0.FP+'명 × '+S4.fp+' + 놓침 '+c0.FN+'명 × '+S4.fn+' = '+comma(v0)+'천 원. '+(S4.fn>S4.fp*1.5?'놓침이 비싸므로 임계값을 낮춰 놓침을 줄이는 쪽이 유리하다.':(S4.fp>S4.fn*1.5?'헛경보가 비싸므로 임계값을 높여 헛경보를 줄이는 쪽이 유리하다.':'두 비용이 비슷하면 오류의 수가 가장 적은 임계값이 유리하다.'))+' 이 검증자료에서 비용이 가장 작은 임계값이다. 실제 적용 성능은 별도의 평가자료에서 확인해야 하며, 최적 임계값은 모형의 점수 분포와 비용 구조에 함께 의존한다.');}
 
   /* ================= 연결 ================= */
   var DRAW={t1:draw1,t2:draw2,t3:draw3,t4:draw4},cur='t1';
@@ -472,12 +503,12 @@ function initSimulator(root){
     if(out)out.hidden=true;NUM[k]={el:num,show:show};}
   stepper('1d','차');stepper('2k','개');stepper('3d');stepper('4fp');stepper('4fn');stepper('4t');
   var hold=$('.hold'),stage=$('.stage');
-  function fit(){var w=hold.clientWidth;if(window.innerWidth<=900){stage.style.transform='';hold.style.height='';return;}var k=w/1600;stage.style.transform='scale('+k+')';hold.style.height=(900*k)+'px';}
+  function fit(){var w=hold.clientWidth;if(window.innerWidth<=900){stage.style.transform='';hold.style.height='';return;}var k=document.documentElement.classList.contains('compact')&&window.self===window.top?Math.min(w/1600,Math.max(300,window.innerHeight-40)/900):w/1600;stage.style.transform='scale('+k+')';hold.style.height=(900*k)+'px';}
   window.addEventListener('resize',fit);fit();
   calc1();calc2();calc3();show('t1');
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){DRAW[cur]();});
   root.__sim=API;API.show=show;API.S1=S1;API.S2=S2;API.S3=S3;API.S4=S4;API.setD=function(d){S1.d=d;$('[data-i="1d"]').value=d;draw1();};API.setK=function(k){S2.k=k;$('[data-i="2k"]').value=k;draw2();};
-  API.setThr=function(v){setThr(v);DRAW[cur]();};API.setDep=function(d){S3.dep=d;$('[data-i="3d"]').value=d;draw3();};API.cost=cost;API.conf=function(t){return conf(TST,PR3,t);};API.accs=function(d){var q=grow(d,2),a=conf(TRN,q.pr,0.5),b=conf(TST,q.pr,0.5);return [(a.TP+a.TN)/TRN.length,(b.TP+b.TN)/TST.length];};
+  API.setThr=function(v){setThr(v);DRAW[cur]();};API.setDep=function(d){S3.dep=d;$('[data-i="3d"]').value=d;draw3();};API.cost=cost;API.data=()=>({x:CX.slice(),a:CA.slice(),d:CD.slice(),y:CY.slice(),raw:RAW.map(r=>({...r})),train:TRN.slice(),valid:TST.slice(),scores:PR3.slice()});API.conf=function(t){return conf(TST,PR3,t);};API.accs=function(d){var q=grow(d,2),a=conf(TRN,q.pr,0.5),b=conf(TST,q.pr,0.5);return [(a.TP+a.TN)/TRN.length,(b.TP+b.TN)/TST.length];};
   return function(){window.removeEventListener('resize',fit);};
 }
 
@@ -533,5 +564,27 @@ html.embed body, html.embed .ht{min-height:0!important}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+<style id="compact-qa-refinement">
+@media(min-width:901px){
+html.compact:not(.embed) .ht{min-height:0!important}
+}
+@media(min-width:680px) and (max-width:900px){
+html.compact.embed .ht .stage{padding:8px;gap:6px}
+html.compact.embed .ht .top{gap:5px;padding-bottom:5px}
+html.compact.embed .ht h1{font-size:19px}
+html.compact.embed .ht .tabs{gap:4px}
+html.compact.embed .ht button{font-size:12px;padding:5px 7px}
+html.compact.embed .ht .pane:not([hidden]){flex-direction:row-reverse;gap:6px;align-items:flex-start}
+html.compact.embed .ht .main{width:0;flex:1;min-width:0;padding:6px}
+html.compact.embed .ht .side{flex:0 0 240px;max-height:530px;overflow:auto;gap:6px}
+html.compact.embed .ht .card{padding:7px 8px}
+html.compact.embed .ht .row{font-size:12px;min-height:30px;gap:4px}
+html.compact.embed .ht .row b{font-size:14px}
+html.compact.embed .ht .row.big b{font-size:19px}
+html.compact.embed .ht .card h2{font-size:15px;margin-bottom:5px}
+html.compact.embed .ht .cap{font-size:12px;padding:6px;max-height:150px;overflow:auto}
+html.compact.embed .ht input[type=number]{font-size:13px;width:72px;padding:4px}
+html.compact.embed .ht .grid2{grid-template-columns:1fr}
+}</style>
 </body>
 </html>
