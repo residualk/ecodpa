@@ -164,6 +164,85 @@ def ht_power(page,n,alpha,mu):
     for k,v in [("se",se),("crit",c),("beta",stats.norm.cdf((c-mu)/se)),("power",stats.norm.sf((c-mu)/se))]:close(r[k],v,2e-6,k)
     return r
 
+def api(page,expr):
+    return page.evaluate("()=>{const a=document.getElementById('app').__sim;return ("+expr+")}")
+def ols_ref(X,y):
+    import numpy as np
+    X=np.asarray(X,float);y=np.asarray(y,float)
+    b=np.linalg.lstsq(X,y,rcond=None)[0];e=y-X@b
+    sse=float(e@e);cov=sse/(len(y)-X.shape[1])*np.linalg.inv(X.T@X)
+    return b,e,sse,np.sqrt(np.diag(cov))
+def reg_sample(page,n):
+    page.locator('[data-tab="t1"]').click()
+    page.locator(f'[data-seg="1n"] [data-v="{n}"]').click()
+    api(page,"a.run1(1)")
+    c=api(page,"a.S1.cur")
+    b,e,sse,se=ols_ref([[1,x] for x in c["xs"]],c["ys"])
+    t=stats.t.ppf(.975,n-2)
+    for k,v in [("a",b[0]),("b",b[1]),("se",se[1]),("t",b[1]/se[1]),("lo",b[1]-t*se[1]),("hi",b[1]+t*se[1])]:close(c[k],v,2e-6,k)
+    return {"n":n,"slope":c["b"],"se":c["se"]}
+def reg_dummy(page,key):
+    api(page,f"a.preset('{key}')")
+    d=api(page,"a.data()");r=api(page,"a.S2")
+    X=[[1,x]+([z] if key!="one" else [])+([z*x] if key=="int" else []) for x,z in zip(d["x"],d["d"])]
+    b,e,sse,se=ols_ref(X,d["y"])
+    for k,v in zip(["b0","b1","b3","b4"],b):close(r[k],v,1e-8,k)
+    close(api(page,"a.sse2()"),sse,1e-6,"SSE")
+    return {"SSE":sse}
+def residual_case(page,x,y):
+    page.locator('[data-tab="t2"]').click()
+    ht_set(page,"2x",x);ht_set(page,"2y",y)
+    d=api(page,"a.data()");xs=d["x"]+[x];ys=d["y"]+[y]
+    b,e,sse,se=ols_ref([[1,z] for z in xs],ys)
+    h=1/len(xs)+(x-statistics.mean(xs))**2/sum((z-statistics.mean(xs))**2 for z in xs)
+    r=api(page,"a.calc2()")
+    for k,v in [("a",b[0]),("b",b[1]),("se",se[1]),("h",h),("z",e[-1]/math.sqrt(sse/(len(xs)-2)*(1-h))),("r2",1-sse/sum((z-statistics.mean(ys))**2 for z in ys))]:close(r[k],v,1e-7,k)
+    return {"leverage":h,"standardized_residual":r["z"]}
+def collinear_case(page,rho):
+    api(page,f"a.setRho({rho})");api(page,"a.run3(1)")
+    c=api(page,"a.S3.cur")
+    b,e,sse,se=ols_ref([[1,x,z] for x,z in zip(c["a"],c["s"])],c["y"])
+    for k,v in [("ba",b[1]),("bs",b[2]),("sea",se[1]),("ses",se[2]),("vif",1/(1-statistics.correlation(c["a"],c["s"])**2))]:close(c[k],v,1e-6,k)
+    return {"vif":c["vif"]}
+def polynomial_case(page,d):
+    import numpy as np
+    s=api(page,"a.S1");r=s["res"][d-1]
+    X=np.vander((np.array(s["xt"])-30)/30,d+1,increasing=True)
+    V=np.vander((np.array(s["xv"])-30)/30,d+1,increasing=True)
+    b=np.linalg.lstsq(X,s["yt"],rcond=None)[0]
+    for k,v in [("tr",np.sqrt(np.mean((X@b-s["yt"])**2))),("va",np.sqrt(np.mean((V@b-s["yv"])**2)))]:close(r[k],v,1e-5,k)
+    return {"train":r["tr"],"validation":r["va"]}
+def validation_case(page,k):
+    import numpy as np
+    d=api(page,"a.data()");s=api(page,"a.S2");r=s["res"][k]
+    X=np.array([[1,x,z,w,w*x]+s["J"][i][:k] for i,(x,z,w) in enumerate(zip(d["x"],d["a"],d["d"]))]);y=np.array(d["y"])
+    tr=s["tr"];va=s["va"];b=np.linalg.lstsq(X[tr],y[tr],rcond=None)[0]
+    for key,idx in [("tr",tr),("va",va)]:close(r[key],np.sqrt(np.mean((X[idx]@b-y[idx])**2)),1e-5,key)
+    return {"train":r["tr"],"validation":r["va"]}
+def classification_case(page,t):
+    d=api(page,"a.data()");c=dict(TP=0,FP=0,FN=0,TN=0)
+    for i in d["valid"]:
+        actual=d["raw"][i]["c"];pred=d["scores"][i]>=t
+        c[("T" if actual==pred else "F")+("P" if pred else "N")]+=1
+    r=api(page,f"a.conf({t})");assert r==c,(r,c)
+    return c
+def threshold_cost(page,fp,fn):
+    api(page,"a.show('t4')");api(page,f"a.cost({fp},{fn})")
+    d=api(page,"a.data()")
+    costs=[]
+    for k in range(1,100):
+        t=k/100
+        costs.append(sum(fp if not d["raw"][i]["c"] and d["scores"][i]>=t else fn if d["raw"][i]["c"] and d["scores"][i]<t else 0 for i in d["valid"]))
+    best=[k/100 for k,v in enumerate(costs,1) if v==min(costs)]
+    shown=page.locator('[data-o="4best"]').inner_text()
+    actual=[]
+    for part in shown.split(" / "):
+        bounds=[float(x) for x in part.split(" ~ ")]
+        actual.extend(k/100 for k in range(round(bounds[0]*100),round(bounds[-1]*100)+1))
+    assert actual==best,(actual,best)
+    close(float(page.locator('[data-o="4min"]').inner_text().replace(",","")),min(costs),0,"minimum cost")
+    return {"best":best,"cost":min(costs)}
+
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
@@ -240,6 +319,26 @@ try:
             check(file,f"power {n}/{a}/{m}",lambda n=n,a=a,m=m:ht_power(page,n,a,m))
         check(file,"browser errors",lambda:no_errors(errors))
         page.close()
+        file="regression-coefficient.html"
+        page,errors=load(browser,file,"!!document.getElementById('app').__sim")
+        for n in [25,100,400]:check(file,f"OLS sample {n}",lambda n=n:reg_sample(page,n))
+        for k in ["one","par","int"]:check(file,f"dummy {k}",lambda k=k:reg_dummy(page,k))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
+        file="residual-diagnostics.html"
+        page,errors=load(browser,file,"!!document.getElementById('app').__sim")
+        for x,y in [(20,3200),(120,3500),(120,1700)]:check(file,f"residual {x}/{y}",lambda x=x,y=y:residual_case(page,x,y))
+        for rho in [0,.8,.95]:check(file,f"VIF {rho}",lambda rho=rho:collinear_case(page,rho))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
+        file="validation-classification.html"
+        page,errors=load(browser,file,"!!document.getElementById('app').__sim")
+        for d in [1,2,5,9]:check(file,f"polynomial {d}",lambda d=d:polynomial_case(page,d))
+        for k in [0,10,30]:check(file,f"validation {k}",lambda k=k:validation_case(page,k))
+        for t in [.01,.2,.5,.8,.99]:check(file,f"confusion {t}",lambda t=t:classification_case(page,t))
+        for fp,fn in [(3,50),(50,3),(1,1),(60,60)]:check(file,f"cost {fp}/{fn}",lambda fp=fp,fn=fn:threshold_cost(page,fp,fn))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
         browser.close()
 finally:
     server.shutdown()
@@ -247,4 +346,4 @@ finally:
     print(json.dumps(results,ensure_ascii=False,indent=2))
     failed=sum(r["status"]=="fail" for r in results)
     print(f"MODEL QA: {len(results)} cases, {failed} failed.")
-raise SystemExit(bool(failed) or len(results)!=76)
+raise SystemExit(bool(failed) or len(results)!=107)
