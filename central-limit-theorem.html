@@ -100,7 +100,35 @@ input[type=number]{font-family:var(--body);font-size:16px;font-weight:600;width:
 @media (max-width:900px){#cred{text-align:left;margin-top:14px}}
 </style>
 
-<div id="fit"><div id="hold"><div id="stage">
+<style id="compact-pilot-css">
+#compact-toolbar{display:flex;justify-content:space-between;align-items:center;background:#153b45;color:white;padding:6px 12px;font:13px system-ui,sans-serif;gap:8px}
+#compact-toolbar button{background:#28515a;color:#fff;border:1px solid #78969d;border-radius:4px;padding:5px 10px;font:inherit;cursor:pointer}
+html.compact #stage{--display:var(--body)}
+@media(min-width:901px){
+html.compact #fit{padding:6px 10px}
+html.compact #stage{gap:6px}
+html.compact header{gap:10px;padding-bottom:5px}
+html.compact h1{font-size:25px}
+html.compact .sub{font-size:13px}
+html.compact .htop{gap:8px}
+html.compact .tabs button{font-size:14px;padding:5px 8px}
+html.compact .stats{gap:5px}
+html.compact .stat{padding:4px 8px;min-width:140px}
+html.compact .stat .v{font-size:20px}
+html.compact main{gap:8px}
+html.compact #side{width:330px;gap:6px;overflow:auto}
+html.compact #side-dist,html.compact #side-box{gap:6px!important}
+html.compact .card{padding:7px 9px;border-radius:6px}
+html.compact .card h2{margin-bottom:5px}
+html.compact .act{padding:5px;font-size:13px}
+html.compact .seg button{padding:4px 6px}
+html.compact #panes{gap:6px}
+html.compact .pane{padding:5px 8px 3px;flex:1!important;min-height:0;overflow:hidden}
+html.compact .pane:nth-child(2){flex:.72!important}
+html.compact .pane canvas{flex:1;min-height:0;object-fit:contain;height:0;width:100%}
+html.compact #cred{margin-top:3px}
+}
+</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab · 시범 개편</span><button type="button" id="compact-toggle">상세 보기</button></div><div id="fit"><div id="hold"><div id="stage">
   <header>
     <div class="htop">
       <div>
@@ -215,6 +243,11 @@ input[type=number]{font-family:var(--body);font-size:16px;font-weight:600;width:
 </div>
 
 <script>
+(function(){var doc=document.documentElement,b=document.getElementById('compact-toggle');doc.classList.add('compact');
+b.addEventListener('click',function(){var on=doc.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';window.dispatchEvent(new Event('resize'));});
+})();
+</script>
+<script>
 (function(){
 "use strict";
 var S=document.getElementById('stage'),H=document.getElementById('hold'),FIT=document.getElementById('fit');
@@ -222,7 +255,7 @@ var dpr=Math.min(2,window.devicePixelRatio||1);
 function fit(){
   if(window.matchMedia('(max-width:900px)').matches){S.style.transform='';H.style.height='';paint();return;}
   var avail=H.clientWidth||FIT.clientWidth;
-  var k=Math.min(avail/1600, Math.max(380,(window.self!==window.top?1e5:window.innerHeight)-58)/900, 1.35);
+  var k=Math.min(avail/1600, Math.max(380,(window.self!==window.top?1e5:window.innerHeight)-(document.documentElement.classList.contains('compact')?80:92))/900, 1.35);
   S.style.transform='scale('+k+')'; H.style.height=(900*k)+'px';
   dpr=Math.min(2,(window.devicePixelRatio||1)*Math.max(1,k)); paint();
 }
