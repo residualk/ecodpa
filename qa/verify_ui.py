@@ -61,6 +61,12 @@ def snapshot(context):
 
 def probe_modes(context, page, row, stem, suffix, embedded=False):
     button=context.locator('#compact-toggle,button[data-ui=detail]').first
+    # CLT intentionally animates one initial draw on load. Compare stable states,
+    # not the count before and after that scheduled draw completes.
+    if embedded and stem=="central-limit-theorem":
+        context.locator("#s-cnt").wait_for(state="visible")
+        context.wait_for_function("document.getElementById('s-cnt').textContent.trim() !== '0'",timeout=5000)
+        page.wait_for_timeout(500)
     before=snapshot(context)
     row["compact"]=before
     if embedded:
