@@ -5,15 +5,17 @@
 ## 현재 상태
 - 저장소: residualk/ecodpa; 작업 브랜치: `ui-compact-pilot`.
 - 게시용 main은 사용자 승인 전 병합하지 않는다. 기존 게시 기준 SHA: 43c85c1115c0e63cbd8ec7f72c456c0acf4d1c0a.
-- 10개 시뮬레이터, 브라우저 44건, 독립 수치 114건 통과. [확인된 실행](https://github.com/residualk/ecodpa/actions/runs/49248826252).
-- 중심극한정리 iframe 텍스트 경고는 초기 자동 표본 추출이 검사 중 완료된 것(횟수 0→1, 평균 —→3,441). 검사 안정화 커밋 8de04141250307b0d7a29fc4a27cbbfd1e29ad11의 재실행 결과 확인 필요.
-- 공통 [제작·검수 표준 v1.0](templates/DESIGN-GUIDE.md) 등록. CSS/JS와 과목별 HTML은 신규 제작용; 기존 HTML은 독립 실행 구조 유지.
-- 두 과목 누적 확인: 23개 시뮬레이터, 2개 템플릿, 브라우저 100건, 독립 수치 192건. 검사 범위 내 통과이며 모든 입력·기능을 보증하지 않는다.
+- 최신 상세 로그 확인: [Actions 49255066623](https://github.com/residualk/ecodpa/actions/runs/49255066623), 검사 대상 SHA `324ba5feb4f13d60b8b0b5b820760cc91ff123dd`. 브라우저 44건, 독립 수치 114건, 티스토리 제작기 15건, 실패 0. PC 높이 초과 0.
+- 양 저장소 합계 326건(브라우저 100, 수치 192, 게시물 제작기 34). 검사 범위에 한정하며 전체 기능 보증 아님.
+- REVIEW_FLAGS 없음. 중심극한정리 기존 텍스트 경고는 최신 실행에서 재현되지 않음.
+- 공통 [제작·검수 표준 v1.1](templates/DESIGN-GUIDE.md), [게시물 제작기](templates/tistory-posts.html), verify_tistory.py 및 CI 연동 완료. README 링크 반영.
+- 유지관리 경고: Actions Node.js 20 사용 중단 관련 경고, verify_ui.py의 Python invalid escape sequence 경고.
+- 문서 갱신 이전 코드의 검수 결과이며 갱신 후 HEAD의 Actions는 다시 대조한다.
 
 ## 다음 작업
-1. 최신 Actions HEAD와 결과 대조. 템플릿 상세 보기·큰 글자·직접 입력·초기화 검사 보강.
-2. 양 저장소 최종 통합 검사 및 시각 검토. 경고·허용 예외 기록.
-3. README에 사용법과 검수 링크, 안전한 iframe 예시 추가.
+1. 보험시장 통합 시뮬레이터 8개 모듈·49개 사례의 목록 및 실제 구현 확인, 독립 수치·조작 검수 추가(미시경제학).
+2. 템플릿 상세 보기·큰 글자·직접 입력·초기화 검수 범위 확인. 화면 경고 6개 및 PC·모바일·iframe 스크린샷 시각 검토.
+3. 최신 HEAD 통합 검수, 모형 검수 기록 최신화, 허용 예외 및 미해결 사항 명시.
 4. GitHub Pages 배포 설정 및 실제 티스토리 연동 확인. 사용자 승인 전 main 병합 금지.
 5. 승인 후 게시, 실제 URL 검증, 문제 발생 시 이전 게시 커밋으로 복구.
 
