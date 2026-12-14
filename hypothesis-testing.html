@@ -149,16 +149,16 @@ html.compact .ht .seg button{font-size:14px;padding:4px 8px}
   <aside class="side">
     <div class="card"><h2>설정</h2>
       <div class="grid2">
-        <div class="row"><label for="i3m1">집단 1 평균</label><input id="i3m1" type="number" data-i="3m1" value="70" step="any"></div>
-        <div class="row"><label for="i3s1">표준편차</label><input id="i3s1" type="number" data-i="3s1" value="20" min="0" step="any"></div>
-        <div class="row"><label for="i3m2">집단 2 평균</label><input id="i3m2" type="number" data-i="3m2" value="60" step="any"></div>
-        <div class="row"><label for="i3s2">표준편차</label><input id="i3s2" type="number" data-i="3s2" value="20" min="0" step="any"></div>
+        <div class="row"><label for="i3m1">집단 1 표본평균</label><input id="i3m1" type="number" data-i="3m1" value="70" step="any"></div>
+        <div class="row"><label for="i3s1">표본표준편차</label><input id="i3s1" type="number" data-i="3s1" value="20" min="0" step="any"></div>
+        <div class="row"><label for="i3m2">집단 2 표본평균</label><input id="i3m2" type="number" data-i="3m2" value="60" step="any"></div>
+        <div class="row"><label for="i3s2">표본표준편차</label><input id="i3s2" type="number" data-i="3s2" value="20" min="0" step="any"></div>
       </div>
       <div class="row"><label for="i3n">표본크기</label><input id="i3n" type="range" data-i="3n" min="10" max="200" step="5" value="50"><b data-o="3n"></b></div>
       <div class="row"><span>유의수준 α</span><div class="seg" data-seg="3alpha"><button data-v="0.1">10%</button><button data-v="0.05" class="on">5%</button><button data-v="0.01">1%</button></div></div>
       <div class="btns" style="margin-top:8px"><button data-act="reset3">아르바이트 사례로 되돌리기</button></div>
     </div>
-    <div class="card"><h2>결과 (양측검정)</h2>
+    <div class="card"><h2>결과 (Welch 이분산 양측검정)</h2>
       <div class="row"><span>집단 1 · 2 평균의 표준오차</span><b><span data-o="3se1"></span> · <span data-o="3se2"></span></b></div>
       <div class="row"><span>차이의 표준오차</span><b data-o="3se"></b></div>
       <div class="row"><span>검정통계량 t (자유도 <span data-o="3df"></span>)</span><b data-o="3t"></b></div>
@@ -220,7 +220,7 @@ function initSimulator(root){
     return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b;}
   function tCdf(t,df){var p=0.5*betai(df/2,0.5,df/(df+t*t));return t>0?1-p:p;}
   function tPdf(t,df){return Math.exp(lgam((df+1)/2)-lgam(df/2)-0.5*Math.log(df*Math.PI)-(df+1)/2*Math.log(1+t*t/df));}
-  function tInv(p,df){var lo=-60,hi=60;for(var i=0;i<90;i++){var m=(lo+hi)/2;if(tCdf(m,df)<p)lo=m;else hi=m;}return (lo+hi)/2;}
+  function tInv(p,df){var lo=-1,hi=1;while(tCdf(lo,df)>p)lo*=2;while(tCdf(hi,df)<p)hi*=2;for(var i=0;i<90;i++){var m=(lo+hi)/2;if(tCdf(m,df)<p)lo=m;else hi=m;}return (lo+hi)/2;}
   function binomPmf(k,n,p){if(k<0||k>n)return 0;return Math.exp(lgam(n+1)-lgam(k+1)-lgam(n-k+1)+k*Math.log(p)+(n-k)*Math.log(1-p));}
   var API={nCdf:nCdf,nInv:nInv,tCdf:tCdf,tInv:tInv,binomPmf:binomPmf};
 
@@ -233,7 +233,7 @@ function initSimulator(root){
   var FONT='"IBM Plex Sans KR",-apple-system,"Malgun Gothic",sans-serif';
   function txt(g,s,x,y,o){o=o||{};g.font=(o.w||500)+' '+(o.s||17)+'px '+FONT;g.fillStyle=o.c||col('ink');g.textAlign=o.a||'center';g.textBaseline=o.b||'alphabetic';g.fillText(s,x,y);}
   function fmt(v,d){if(!isFinite(v))return '–';var s=v.toFixed(d==null?2:d);return s.replace('-','−');}
-  function pfmt(p){return p<0.0001?'0.0001 미만':p.toFixed(4);}
+  function pfmt(p){return p<0.0001?'0.0001 미만':Math.min(1,Math.max(0,p)).toFixed(4);}
   function comma(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
   /* 밀도곡선 그리기: o={x0,x1,pdf,fills:[{a,b,c,al}],top,bot,left,right,ymax} */
   function density(g,o){var L=o.left,R=o.right,T=o.top,B=o.bot,X=function(v){return L+(v-o.x0)/(o.x1-o.x0)*(R-L)},Y=function(v){return B-v/o.ymax*(B-T)};
@@ -284,12 +284,12 @@ function initSimulator(root){
   var PRE={bat:{mu0:75,sd:30,n:100,xbar:80,alpha:0.05,dir:'right',known:true,unit:'시간'},life:{mu0:60,sd:15,n:25,xbar:69,alpha:0.05,dir:'two',known:false,unit:'만 원'}};
   var S2=JSON.parse(JSON.stringify(PRE.bat));
   function calc2(){var s=S2,se=s.sd/Math.sqrt(s.n),df=s.n-1,st=(s.xbar-s.mu0)/se,cdf=s.known?nCdf:function(v){return tCdf(v,df)},inv=s.known?nInv:function(p){return tInv(p,df)};
-    var p=s.dir=='right'?1-cdf(st):s.dir=='left'?cdf(st):2*(1-cdf(Math.abs(st)));
+    var p=s.dir=='right'?cdf(-st):s.dir=='left'?cdf(st):2*cdf(-Math.abs(st));
     var c1=s.dir=='two'?inv(1-s.alpha/2):inv(1-s.alpha),c2=inv(1-s.alpha/2);
-    var rej=s.dir=='right'?st>c1:s.dir=='left'?st<-c1:Math.abs(st)>c1;
+    var rej=p<=s.alpha;
     return {se:se,df:df,st:st,p:p,crit:c1,c2:c2,rej:rej,lo:s.xbar-c2*se,hi:s.xbar+c2*se,pdf:s.known?nPdf:function(v){return tPdf(v,df)}};}
   function draw2(){var s=S2,r=calc2(),g=prep('c2'),W=SZ.c2[0],H=SZ.c2[1],L=40,R=W-40,T=70,B=H-190,nm=s.known?'z':'t';
-    var x0=s.mu0-4.6*r.se,x1=s.mu0+4.6*r.se,pdf=function(x){return r.pdf((x-s.mu0)/r.se)/r.se},fills=[],rc=col('rust'),gc=col('green');
+    var half=Math.max(4.6*r.se,r.crit*r.se*1.15,Math.abs(s.xbar-s.mu0)+r.c2*r.se)*1.05,x0=s.mu0-half,x1=s.mu0+half,pdf=function(x){return r.pdf((x-s.mu0)/r.se)/r.se},fills=[],rc=col('rust'),gc=col('green');
     var cr=s.mu0+r.crit*r.se,cl=s.mu0-r.crit*r.se;
     if(s.dir!='left')fills.push({a:s.dir=='two'?cr:cr,b:x1,c:rc,al:0.3});if(s.dir!='right')fills.push({a:x0,b:cl,c:rc,al:0.3});
     var d=Math.abs(s.xbar-s.mu0);
@@ -302,7 +302,7 @@ function initSimulator(root){
     if(s.dir!='right'){vline(g,M.X(cl),T+40,B,rc,[7,5]);txt(g,'임계값 '+fmt(cl),M.X(cl)+8,T+62,{c:rc,a:'left',w:700,s:16});}
     var ox=Math.max(L,Math.min(R,M.X(s.xbar)));vline(g,ox,T-6,B,col('ink'),null,3);
     var right=ox<(L+R)/2+200;txt(g,'표본평균 '+fmt(s.xbar)+'   '+nm+' = '+fmt(r.st),ox+(right?8:-8),T+12,{a:right?'left':'right',w:700,s:18});
-    txt(g,'귀무가설이 참일 때 표본평균의 분포  ('+(s.known?'정규분포':'t 분포, 자유도 '+r.df)+')',L,34,{a:'left',s:17,w:600});
+    txt(g,'귀무가설하 검정통계량의 분포 (표본평균 눈금으로 환산: '+(s.known?'정규분포':'t 분포, 자유도 '+r.df)+')',L,34,{a:'left',s:17,w:600});
     g.fillStyle=rc;g.globalAlpha=0.3;g.fillRect(R-360,20,18,18);g.globalAlpha=1;txt(g,'기각역',R-336,35,{a:'left',s:15});
     g.fillStyle=gc;g.globalAlpha=0.5;g.fillRect(R-250,20,18,18);g.globalAlpha=1;txt(g,'p값 (꼬리 넓이 '+pfmt(r.p)+')',R-226,35,{a:'left',s:15});
     /* 신뢰구간 띠 */
@@ -316,31 +316,31 @@ function initSimulator(root){
     set('2se',fmt(r.se,r.se<1?4:2));set('2nm',s.known?'검정통계량 z':'검정통계량 t (자유도 '+r.df+')');set('2st',fmt(r.st));
     set('2crit',(s.dir=='two'?'±':s.dir=='left'?'−':'')+fmt(r.crit,3));set('2p',pfmt(r.p));verdict('2v',r.rej);set('2ci','['+fmt(r.lo)+', '+fmt(r.hi)+']');
     set('2x',fmt(s.xbar)+' '+s.unit);
-    set('2cap','표본평균 '+fmt(s.xbar)+'은 귀무가설의 값 '+s.mu0+'에서 표준오차('+fmt(r.se)+')의 '+fmt(Math.abs(r.st))+'배 떨어져 있다. 귀무가설이 참일 때 이만큼 극단적인 결과가 나올 확률(p값)은 '+pfmt(r.p)+'이고, 유의수준 '+(s.alpha*100)+'%'+(r.p<s.alpha?'보다 작으므로 기각한다.':'보다 작지 않으므로 기각하지 못한다.'));
+    set('2cap','표본평균 '+fmt(s.xbar)+'은 귀무가설의 값 '+s.mu0+'에서 표준오차('+fmt(r.se)+')의 '+fmt(Math.abs(r.st))+'배 떨어져 있다. 귀무가설이 참일 때 이만큼 극단적인 결과가 나올 확률(p값)은 '+pfmt(r.p)+'이고, 유의수준 '+(s.alpha*100)+'%'+(r.rej?' 이하이므로 기각한다.':'보다 크므로 기각하지 못한다.'));
     API.s2=r;}
-  function sync2(){var s=S2,se=s.sd/Math.sqrt(s.n),sl=$('[data-i="2x"]');sl.min=s.mu0-4.5*se;sl.max=s.mu0+4.5*se;sl.step=se/50;sl.value=s.xbar;
+  function sync2(){var s=S2,se=s.sd/Math.sqrt(s.n),sl=$('[data-i="2x"]');sl.min=s.mu0-4.5*se;sl.max=s.mu0+4.5*se;sl.step=se/50;sl.value=s.xbar;s.xbar=+sl.value;
     $('[data-i="2mu0"]').value=s.mu0;$('[data-i="2sd"]').value=s.sd;$('[data-i="2n"]').value=s.n;$('[data-i="2known"]').checked=s.known;
     set('2sdlab',s.known?'모표준편차 σ':'표본표준편차 s');seg('2alpha',String(s.alpha));seg('2dir',s.dir);draw2();}
 
   /* ================= ③ 두 집단 비교 ================= */
   var S3={m1:70,m2:60,s1:20,s2:20,n:50,alpha:0.05};
   function calc3(){var s=S3,v1=s.s1*s.s1/s.n,v2=s.s2*s.s2/s.n,se=Math.sqrt(v1+v2),df=(v1+v2)*(v1+v2)/(v1*v1/(s.n-1)+v2*v2/(s.n-1)),d=s.m1-s.m2,t=d/se;
-    var p=2*(1-tCdf(Math.abs(t),df)),c=tInv(1-s.alpha/2,df);return {se1:Math.sqrt(v1),se2:Math.sqrt(v2),se:se,df:df,d:d,t:t,p:p,crit:c,rej:Math.abs(t)>c,lo:d-c*se,hi:d+c*se};}
+    var p=2*tCdf(-Math.abs(t),df),c=tInv(1-s.alpha/2,df);return {se1:Math.sqrt(v1),se2:Math.sqrt(v2),se:se,df:df,d:d,t:t,p:p,crit:c,rej:p<=s.alpha,lo:d-c*se,hi:d+c*se};}
   function draw3(){var s=S3,r=calc3(),g=prep('c3'),W=SZ.c3[0],H=SZ.c3[1],L=40,R=W-40,bc=col('blue'),gc=col('green'),rc=col('rust');
     /* 위: 각 표본평균의 분포 */
     var T1=62,B1=215,lo=Math.min(s.m1-4*r.se1,s.m2-4*r.se2),hi=Math.max(s.m1+4*r.se1,s.m2+4*r.se2);
     var p1=function(x){return nPdf((x-s.m1)/r.se1)/r.se1},p2=function(x){return nPdf((x-s.m2)/r.se2)/r.se2};
     var M1=density(g,{x0:lo,x1:hi,left:L,right:R,top:T1,bot:B1,ymax:Math.max(p1(s.m1),p2(s.m2))*1.1,curves:[{pdf:p1,c:bc},{pdf:p2,c:gc}],
       fills:[{a:lo,b:hi,c:bc,al:0.12,pdf:p1},{a:lo,b:hi,c:gc,al:0.12,pdf:p2}]});
-    txt(g,'표본을 다시 뽑을 때 각 집단의 표본평균이 놓이는 범위',L,34,{a:'left',s:17,w:600});
+    txt(g,'각 집단의 관측 평균과 추정 표준오차 (정규근사)',L,34,{a:'left',s:17,w:600});
     txt(g,'집단 1 평균 '+fmt(s.m1,1)+' (표준오차 '+fmt(r.se1)+')',M1.X(s.m1),T1-8,{c:bc,w:700,s:15,a:s.m1>=s.m2?'left':'right'});
     txt(g,'집단 2 평균 '+fmt(s.m2,1)+' (표준오차 '+fmt(r.se2)+')',M1.X(s.m2),T1-8,{c:gc,w:700,s:15,a:s.m1>=s.m2?'right':'left'});
     var cand=[0.5,1,2,5,10,20,50,100,200,500],st=cand[cand.length-1],tv=[],tl=[];for(var q=0;q<cand.length;q++)if((hi-lo)/cand[q]<=10){st=cand[q];break;}for(var i=Math.ceil(lo/st)*st;i<=hi;i+=st){tv.push(i);tl.push(fmt(i,st<1?1:0));}ticks(g,M1,tv,tl,B1);
     /* 아래: 차이의 분포 */
-    var T2=318,B2=H-170,x1=Math.max(4.6*r.se,Math.abs(r.d)*1.15),pdf=function(x){return tPdf(x/r.se,r.df)/r.se},c=r.crit*r.se,ad=Math.abs(r.d);
+    var T2=318,B2=H-170,x1=Math.max(4.6*r.se,Math.abs(r.d)+r.crit*r.se)*1.05,pdf=function(x){return tPdf(x/r.se,r.df)/r.se},c=r.crit*r.se,ad=Math.abs(r.d);
     var M=density(g,{x0:-x1,x1:x1,pdf:pdf,left:L,right:R,top:T2,bot:B2,ymax:pdf(0)*1.12,fills:[{a:c,b:x1,c:rc,al:0.3},{a:-x1,b:-c,c:rc,al:0.3},{a:ad,b:x1,c:gc,al:0.5},{a:-x1,b:-ad,c:gc,al:0.5}]});
     g.fillStyle=rc;g.fillRect(M.X(c),B2-4,R-M.X(c),8);g.fillRect(L,B2-4,M.X(-c)-L,8);
-    txt(g,'귀무가설(모평균의 차이 = 0)이 참일 때 표본평균 차이의 분포',L,T2-28,{a:'left',s:17,w:600});
+    txt(g,'귀무가설하 Welch t 통계량의 근사분포 (평균 차이 눈금)',L,T2-28,{a:'left',s:17,w:600});
     tv=[];tl=[];var ts=[];for(var k=-4;k<=4;k++){if(Math.abs(k*r.se)>x1)continue;tv.push(k*r.se);tl.push(fmt(k*r.se,1));ts.push('('+(k>0?'+':'')+String(k).replace('-','−')+')');}ticks(g,M,tv,tl,B2,ts);
     vline(g,M.X(c),T2+30,B2,rc,[7,5]);vline(g,M.X(-c),T2+30,B2,rc,[7,5]);txt(g,'임계값 ±'+fmt(c),M.X(-c)-6,T2+44,{c:rc,a:'right',w:700,s:16});
     var ox=M.X(r.d);vline(g,ox,T2-4,B2,col('ink'),null,3);txt(g,'관찰된 차이 '+fmt(r.d)+'   t = '+fmt(r.t),ox+(r.d>0?-8:8),T2+14,{a:r.d>0?'right':'left',w:700,s:18});
@@ -349,17 +349,17 @@ function initSimulator(root){
     var pc=Math.round((1-s.alpha)*100),inn=r.lo<=0&&r.hi>=0;txt(g,'차이의 '+pc+'% 신뢰구간  ['+fmt(r.lo)+', '+fmt(r.hi)+']',L,cy-20,{a:'left',s:16,c:bc,w:700});
     txt(g,inn?'0이 구간 안에 있다':'0이 구간 밖에 있다',R,cy-20,{a:'right',s:16,c:rc,w:600});
     set('3se1',fmt(r.se1));set('3se2',fmt(r.se2));set('3se',fmt(r.se));set('3t',fmt(r.t));set('3df',fmt(r.df,1));set('3p',pfmt(r.p));verdict('3v',r.rej);set('3ci','['+fmt(r.lo)+', '+fmt(r.hi)+']');set('3n',s.n+'명씩');
-    set('3cap','두 표본평균의 차이 '+fmt(r.d)+'은 차이의 표준오차('+fmt(r.se)+')의 '+fmt(Math.abs(r.t))+'배이다. 차이의 표준오차는 두 표준오차의 제곱을 더해 구한다: √('+fmt(r.se1)+'² + '+fmt(r.se2)+'²). 표본크기를 줄이면 같은 차이도 유의하지 않게 된다.');
+    set('3cap','두 표본평균의 차이 '+fmt(r.d)+'은 차이의 표준오차('+fmt(r.se)+')의 '+fmt(Math.abs(r.t))+'배이다. 차이의 표준오차는 두 표준오차의 제곱을 더해 구한다: √('+fmt(r.se1)+'² + '+fmt(r.se2)+'²). 독립표본의 Welch 검정이며, 표본크기를 줄이면 같은 차이도 유의하지 않을 수 있다.');
     API.s3=r;}
 
   /* ================= ④ 오류와 검정력 ================= */
   var S4={mu0:75,sd:30,n:100,alpha:0.05,mu1:81};
-  function calc4(){var s=S4,se=s.sd/Math.sqrt(s.n),crit=s.mu0+nInv(1-s.alpha)*se,beta=nCdf((crit-s.mu1)/se);return {se:se,crit:crit,beta:beta,power:1-beta};}
+  function calc4(){var s=S4,se=s.sd/Math.sqrt(s.n),crit=s.mu0+nInv(1-s.alpha)*se,beta=nCdf((crit-s.mu1)/se);return {se:se,crit:crit,beta:beta,power:nCdf((s.mu1-crit)/se)};}
   function draw4(){var s=S4,r=calc4(),g=prep('c4'),W=SZ.c4[0],H=SZ.c4[1],L=40,R=W-40,T=160,B=H-90,bc=col('blue'),gc=col('green'),rc=col('rust');
-    var x0=60,x1=96,p0=function(x){return nPdf((x-s.mu0)/r.se)/r.se},p1=function(x){return nPdf((x-s.mu1)/r.se)/r.se};
+    var x0=Math.min(60,s.mu0-4*r.se),x1=Math.max(96,s.mu1+4*r.se),p0=function(x){return nPdf((x-s.mu0)/r.se)/r.se},p1=function(x){return nPdf((x-s.mu1)/r.se)/r.se};
     var M=density(g,{x0:x0,x1:x1,left:L,right:R,top:T,bot:B,ymax:p0(s.mu0)*1.1,curves:[{pdf:p0,c:bc},{pdf:p1,c:gc}],
       fills:[{a:r.crit,b:x1,c:gc,al:0.2,pdf:p1},{a:x0,b:r.crit,c:col('ink-2'),al:0.38,pdf:p1},{a:r.crit,b:x1,c:rc,al:0.62,pdf:p0}]});
-    var tv=[],tl=[];for(var v=60;v<=96;v+=3){tv.push(v);tl.push(String(v));}ticks(g,M,tv,tl,B);txt(g,'표본평균 (시간)',(L+R)/2,B+56,{s:15,c:col('ink-2')});
+    var tv=[],tl=[];for(var v=Math.ceil(x0/3)*3;v<=x1;v+=3){tv.push(v);tl.push(String(v));}ticks(g,M,tv,tl,B);txt(g,'표본평균 (시간)',(L+R)/2,B+56,{s:15,c:col('ink-2')});
     vline(g,M.X(r.crit),T-34,B,col('ink'),[7,5],2.5);txt(g,'임계값 '+fmt(r.crit),M.X(r.crit),T-44,{w:700,s:17});
     txt(g,'귀무가설이 참일 때 (평균 '+s.mu0+')',M.X(s.mu0)-10,T-78,{c:bc,w:700,s:16,a:'right'});txt(g,'실제 평균이 '+fmt(s.mu1,1)+'일 때',M.X(s.mu1)+10,T-78,{c:gc,w:700,s:16,a:'left'});
     var ly=34,lx=L;[['제1종 오류 α',rc,0.62],['제2종 오류 β',col('ink-2'),0.38],['검정력 1 − β',gc,0.2]].forEach(function(a){g.globalAlpha=a[2];g.fillStyle=a[1];g.fillRect(lx,ly-15,18,18);g.globalAlpha=1;txt(g,a[0],lx+24,ly,{a:'left',s:15});lx+=160;});
