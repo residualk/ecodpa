@@ -1020,5 +1020,31 @@ html.embed body, html.embed .ht{min-height:0!important}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+
+<style id="compact-iframe-final">
+@media(min-width:680px) and (max-width:899px){
+html.compact.embed #hdr{padding:6px 10px 0}
+html.compact.embed #hdr h1{font-size:19px}
+html.compact.embed #hdr p{margin-bottom:5px}
+html.compact.embed .tb{padding:5px 9px}
+html.compact.embed #body{flex-direction:row-reverse;gap:8px;padding:8px 10px;align-items:flex-start}
+html.compact.embed #ctrl{width:225px;gap:6px;max-height:630px;overflow:auto}
+html.compact.embed #gbox{padding:8px}
+html.compact.embed .card,html.compact.embed .fcrd{padding:8px}
+html.compact.embed .clbl{margin-bottom:5px}
+html.compact.embed .prow{margin-bottom:7px}
+html.compact.embed .phdr{margin-bottom:3px}
+html.compact.embed .sc{padding:5px 7px}
+html.compact.embed .tbn{padding:5px}
+html.compact.embed #example-box{margin-top:8px;padding:8px 10px}
+html.compact.embed .ex-hdr{margin-bottom:5px}
+html.compact.embed .ex-cases{gap:4px;margin-bottom:0}
+html.compact.embed .ex-chip{padding:3px 8px}
+html.compact.embed .ex-bd{display:none}
+html.compact.embed #story-box{margin-top:8px}
+html.compact.embed .story-open-btn{padding:8px 10px}
+}
+/* Preserve the full example narrative when detail view is selected. */
+</style>
 </body>
 </html>
