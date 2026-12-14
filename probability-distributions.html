@@ -263,19 +263,44 @@ function gammaLn(z){
   return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x);
 }
 function erf(x){var s=x<0?-1:1;x=Math.abs(x);var t=1/(1+0.3275911*x);return s*(1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x));}
+// Regularized incomplete beta and gamma: convergent series / continued fractions.
+function betaCF(a,b,x){
+  const tiny=1e-300,eps=3e-14;let c=1,d=1-(a+b)*x/(a+1);
+  if(Math.abs(d)<tiny)d=tiny;d=1/d;let h=d;
+  for(let m=1;m<=10000;m++){
+    let m2=2*m,aa=m*(b-m)*x/((a+m2-1)*(a+m2));
+    d=1+aa*d;if(Math.abs(d)<tiny)d=tiny;c=1+aa/c;if(Math.abs(c)<tiny)c=tiny;d=1/d;h*=d*c;
+    aa=-(a+m)*(a+b+m)*x/((a+m2)*(a+m2+1));
+    d=1+aa*d;if(Math.abs(d)<tiny)d=tiny;c=1+aa/c;if(Math.abs(c)<tiny)c=tiny;d=1/d;let delta=d*c;h*=delta;
+    if(Math.abs(delta-1)<eps)return h;
+  }throw Error("Incomplete beta did not converge");
+}
+function regBeta(x,a,b){
+  if(x<=0)return 0;if(x>=1)return 1;
+  const bt=Math.exp(gammaLn(a+b)-gammaLn(a)-gammaLn(b)+a*Math.log(x)+b*Math.log1p(-x));
+  const v=x<(a+1)/(a+b+2)?bt*betaCF(a,b,x)/a:1-bt*betaCF(b,a,1-x)/b;
+  return Math.max(0,Math.min(1,v));
+}
+function regGamma(a,x){
+  if(x<=0)return 0;
+  const scale=Math.exp(a*Math.log(x)-x-gammaLn(a)),eps=3e-14,tiny=1e-300;
+  if(x<a+1){let term=1/a,sum=term;for(let n=1;n<=10000;n++){term*=x/(a+n);sum+=term;if(Math.abs(term)<Math.abs(sum)*eps)return Math.max(0,Math.min(1,sum*scale));}}
+  else{let b=x+1-a,c=1/tiny,d=1/b,h=d;for(let n=1;n<=10000;n++){let an=-n*(n-a);b+=2;d=an*d+b;if(Math.abs(d)<tiny)d=tiny;c=b+an/c;if(Math.abs(c)<tiny)c=tiny;d=1/d;let delta=d*c;h*=delta;if(Math.abs(delta-1)<eps)return Math.max(0,Math.min(1,1-scale*h));}}
+  throw Error("Incomplete gamma did not converge");
+}
 function simps(f,a,b){var n=200;if(!isFinite(a)||!isFinite(b)||a>=b)return 0;var h=(b-a)/n,s=f(a)+f(b);for(var i=1;i<n;i++){var v=f(a+i*h);s+=(i%2===0?2:4)*(isFinite(v)&&v>=0?v:0);}return s*h/3;}
 function nPDF(x,mu,sig){return Math.exp(-0.5*((x-mu)/sig)*((x-mu)/sig))/(sig*Math.sqrt(2*Math.PI));}
 function nCDF(x,mu,sig){return 0.5*(1+erf((x-mu)/(sig*Math.SQRT2)));}
 function tPDF(x,df){if(df<=0)return 0;return Math.exp(gammaLn((df+1)/2)-gammaLn(df/2)-0.5*Math.log(df*Math.PI)-((df+1)/2)*Math.log(1+x*x/df));}
-function tCDF(x,df){if(x===0)return 0.5;var h=simps(function(t){return tPDF(t,df);},0,Math.abs(x));return x>0?0.5+h:0.5-h;}
+function tCDF(x,df){if(x===0)return .5;var tail=.5*regBeta(df/(df+x*x),df/2,.5);return x>0?1-tail:tail;}
 function chiPDF(x,k){if(x<=0||k<=0)return 0;return Math.exp((k/2-1)*Math.log(x)-x/2-(k/2)*Math.log(2)-gammaLn(k/2));}
-function chiCDF(x,k){if(x<=0)return 0;return Math.min(1,simps(function(t){return chiPDF(t,k);},0,x));}
+function chiCDF(x,k){return regGamma(k/2,x/2);}
 function fPDF(x,d1,d2){if(x<=0)return 0;var a=d1/2,b=d2/2,lB=gammaLn(a)+gammaLn(b)-gammaLn(a+b);return Math.exp(a*Math.log(d1/d2)+(a-1)*Math.log(x)-lB-(a+b)*Math.log(1+d1*x/d2));}
-function fCDF(x,d1,d2){if(x<=0)return 0;return Math.min(1,simps(function(t){return fPDF(t,d1,d2);},0.001,x));}
+function fCDF(x,d1,d2){if(x<=0)return 0;return regBeta(1/(1+d2/(d1*x)),d1/2,d2/2);}
 function ePDF(x,la){return x>=0?la*Math.exp(-la*x):0;}
 function eCDF(x,la){return x>=0?1-Math.exp(-la*x):0;}
 function bePDF(x,a,b){if(x<=0||x>=1)return 0;return Math.exp((a-1)*Math.log(x)+(b-1)*Math.log(1-x)-gammaLn(a)-gammaLn(b)+gammaLn(a+b));}
-function beCDF(x,a,b){if(x<=0)return 0;if(x>=1)return 1;return Math.min(1,simps(function(t){return bePDF(t,a,b);},0.001,Math.min(x,0.999)));}
+function beCDF(x,a,b){return regBeta(x,a,b);}
 function binPMF(k,n,p){if(k<0||k>n||Math.floor(k)!==k)return 0;if(p===0)return k===0?1:0;if(p===1)return k===n?1:0;var lC=0;for(var i=0;i<k;i++)lC+=Math.log(n-i)-Math.log(i+1);return Math.exp(lC+k*Math.log(p)+(n-k)*Math.log(1-p));}
 function binCDF(k,n,p){var s=0;for(var i=0;i<=Math.floor(k);i++)s+=binPMF(i,n,p);return s;}
 function poPMF(k,la){if(k<0||Math.floor(k)!==k||la<=0)return 0;var lF=0;for(var i=2;i<=k;i++)lF+=Math.log(i);return Math.exp(k*Math.log(la)-la-lF);}
@@ -326,7 +351,7 @@ var DISTS={
     stats:function(p){return[["평균 E[X]",p.d2>2?(p.d2/(p.d2-2)).toFixed(3):"미정"],["최빈값",p.d1>2?((p.d1-2)/p.d1*(p.d2/(p.d2+2))).toFixed(3):"0"],["자유도 d₁",String(p.d1)],["자유도 d₂",String(p.d2)]];},
     latex:"f(x)\\propto x^{d_1/2-1}\\!\\left(1+\\dfrac{d_1 x}{d_2}\\right)^{\\!-(d_1+d_2)/2},\\quad x>0",
     sup:"x\\in(0,+\\infty)",pA:0,pB:3,
-    note:"두 독립 카이제곱 분포의 비율. ANOVA F-검정, 분산 동질성 검정의 귀무 분포."
+    note:"각각의 자유도로 나눈 두 독립 카이제곱 확률변수의 비율. ANOVA F-검정, 분산 동질성 검정의 귀무 분포."
   },
   exponential:{id:"exponential",label:"지수분포",en:"Exponential",col:"#34d399",type:"c",
     params:{lambda:{lbl:"발생률 λ",min:0.2,max:5,step:0.1,def:1}},
