@@ -554,6 +554,32 @@ fit(); flip(60);
 })();
 </script>
 
+<style id="compact-embed-refinement">@media(min-width:680px) and (max-width:900px){
+html.compact.embed #fit{padding:6px 8px}
+html.compact.embed #stage{gap:6px}
+html.compact.embed #stage header{gap:5px;padding-bottom:5px}
+html.compact.embed #stage h1{font-size:20px}
+html.compact.embed #stage .sub{font-size:12px}
+html.compact.embed #stage .htop{gap:5px;flex-wrap:wrap}
+html.compact.embed #stage .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:4px}
+html.compact.embed #stage .stat{min-width:0!important;padding:4px 6px}
+html.compact.embed #stage .stat .v{font-size:17px}
+html.compact.embed #stage main{flex-direction:row;gap:6px;align-items:start}
+html.compact.embed #stage #side,html.compact.embed #stage .side{width:230px;max-height:540px;overflow:auto;gap:5px}
+html.compact.embed #stage #panes,html.compact.embed #stage .panes{min-width:0;max-height:540px;overflow:auto;gap:5px}
+html.compact.embed #stage .pane{flex:none!important;padding:5px 6px}
+html.compact.embed #stage .pane canvas{width:100%;height:auto;object-fit:contain}
+html.compact.embed #stage #duo{flex-direction:row;flex:none;gap:5px}
+html.compact.embed #stage #duo>.pane{flex:1!important}
+html.compact.embed #stage .card{padding:6px 8px;flex:none}
+html.compact.embed #stage .card h2{margin-bottom:5px}
+html.compact.embed #stage .act{padding:5px;font-size:12px;min-width:55px}
+html.compact.embed #stage .seg button{padding:4px 5px}
+html.compact.embed #stage .tabs button,html.compact.embed #stage .vtabs button{padding:4px 6px;font-size:13px}
+html.compact.embed #stage .vtabs{height:auto;flex-wrap:wrap}
+html.compact.embed #stage .view{gap:5px}
+html.compact.embed #cred{margin-top:3px}
+}</style>
 </body></html>
 
 <!-- econviz shell (GitHub/블로그용) -->
