@@ -293,7 +293,7 @@ var P={
  bimodal:{label:'쌍봉분포',kind:'c',build:function(){
    var m1=2600,s1=700,m2=7600,s2=900,mu=(m1+m2)/2;
    var e2=.5*(s1*s1+m1*m1)+.5*(s2*s2+m2*m2);
-   return{mu:mu,sd:Math.sqrt(e2-mu*mu),skew:0,lo:0,hi:11000,fmt:0,
+   return{mu:mu,sd:Math.sqrt(e2-mu*mu),skew:(.5*(Math.pow(m1-mu,3)+3*(m1-mu)*s1*s1)+.5*(Math.pow(m2-mu,3)+3*(m2-mu)*s2*s2))/Math.pow(e2-mu*mu,1.5),lo:0,hi:11000,fmt:0,
      pdf:function(x){return Math.exp(-Math.pow((x-m1)/s1,2)/2)/s1+Math.exp(-Math.pow((x-m2)/s2,2)/2)/s2;},
      draw:function(){return Math.random()<.5?m1+s1*gauss():m2+s2*gauss();}};}},
  betaU:{label:'U자형(베타)',kind:'c',build:function(){var a=.5,b=.5,M=10000;
@@ -354,9 +354,9 @@ function latticeStep(){
   if(st.mode==='box')vals=st.box;
   else if(P[st.pop].kind==='d')vals=D.pts;
   else return 0;
-  var g=0;
+  var g=0,origin=vals[0];
   for(var i=0;i<vals.length;i++){
-    var v=vals[i];
+    var v=vals[i]-origin;
     if(Math.abs(v-Math.round(v))>1e-9)return 0;
     g=gcd(g,Math.abs(Math.round(v)));
   }
@@ -380,7 +380,8 @@ function alignedBins(){
   if(stp>0){
     var k=Math.max(1,Math.round(wd/stp)); if(k%2===0)k++;
     wd=k*stp;
-    var base=Math.round(D.mu/stp)*stp,left=base-wd/2;
+    var origin=st.mode==='box'?st.box[0]:D.pts[0];
+    var base=origin+Math.round((D.mu-origin)/stp)*stp,left=base-wd/2;
     while(left>st.blo)left-=wd;
     while(left+wd<=st.blo)left+=wd;
     start=left;
@@ -396,8 +397,10 @@ function alignedBins(){
 }
 /* 표본평균이 가질 수 있는 값마다 확률을 구해 둔다 (셀) */
 function buildCells(se){
+  if(se===0){st.cells=[{v:D.mu,p:1,c:0}];st.m3='lattice';st.cases=0;return;}
   var ex=enumerate();
   if(ex){
+    st.blo=Math.min(st.blo,ex[0].v);st.bhi=Math.max(st.bhi,ex[ex.length-1].v+1e-9);
     /* 정확한 확률을 '값의 위치'로 칸에 담는다 — 상자 숫자가 불규칙해도 칸은 고르게,
        μ 가 가운데 칸의 한가운데 오도록 */
     var bins=alignedBins(),cc0=[];
@@ -437,7 +440,7 @@ function enumerate(){
   if(st.mode!=='box')return null;
   var vals=st.box.slice(),N=vals.length,n=st.repl==='with'?st.n:Math.min(st.n,N); /* 복원추출이면 n 장을 그대로 */
   var total=st.repl==='with'?choose(N+n-1,n):choose(N,n);
-  if(!isFinite(total)||total>60000)return null;
+  if(!isFinite(total)||total>60000||n>170)return null;
   var out=[],fac=[1];for(var i=1;i<=n;i++)fac[i]=fac[i-1]*i;
   if(st.repl==='with'){
     var denom=Math.pow(N,n);
@@ -570,10 +573,10 @@ function rebuild(keepParm){
     var gsk=D.skew;
     $('t-sk').textContent=isNaN(gsk)?'무한대':gsk.toFixed(2);
     if(isNaN(gsk)){
-      $('t-need').innerHTML='이 모집단은 꼬리가 너무 두꺼워 왜도가 무한대다. '+
+      $('t-need').innerHTML='이 모집단은 3차 적률이 발산하여 유한한 왜도가 정의되지 않는다. '+
         '중심극한정리는 성립하지만 <b>n 이 아주 커야</b> 정규분포에 가까워진다.';
     }else if(Math.abs(gsk)<.05){
-      $('t-need').innerHTML='왜도가 거의 0 이라 <b>n 이 작아도</b> 금방 종 모양이 된다.';
+      $('t-need').innerHTML='왜도가 거의 0 이지만 대칭성만으로 정규근사의 정확성이 보장되지는 않는다. 분포 모양과 표본크기를 함께 살펴보자.';
     }else{
       var need=Math.ceil(25*gsk*gsk);
       $('t-need').innerHTML='표본평균의 왜도 γ/√n = <b>'+(gsk/Math.sqrt(st.n)).toFixed(2)+
@@ -583,11 +586,12 @@ function rebuild(keepParm){
   syncN(); clear();
 }
 function clear(){
+  st.playing=false;$('play').textContent='▶ 반복 추출';
   cancelAnimationFrame(st.anim);st.anim=null;
   st.means=[];st.last=null;st.phase=3;st.frac=1;st.ymax=0;
   var se=SE(),half=Math.max(se*4,(D.hi-D.lo)*0.02);
   if(st.mode==='box'){half=Math.max(se*4,(D.vmax-D.vmin)*.08);
-    half=Math.min(half,Math.max(D.mu-D.vmin,D.vmax-D.mu)+(D.vmax-D.vmin)*.06);}
+    if(D.vmax>D.vmin)half=Math.min(half,Math.max(D.mu-D.vmin,D.vmax-D.mu)+(D.vmax-D.vmin)*.06);}
   else if(D.lo>=0&&D.mu-half<0)half=D.mu;
   /* ③ 은 ② 를 μ 를 중심으로 확대한 그림 — μ 의 가로 위치를 ①·②·③ 에서 같게 둔다 */
   var f=(D.mu-D.lo)/(D.hi-D.lo),W3=Math.max(half/f,half/(1-f));
@@ -623,9 +627,9 @@ function sample(){
   return {v:v,m:s/v.length};
 }
 function push(m){
-  if(st.means.length>20000)return;
+  if(st.means.length>=20000)return;
   st.means.push(m);
-  var dd=Math.abs(m-D.mu),se1=st.seC||1;
+  var dd=Math.abs(m-D.mu),se1=st.seC;
   if(dd<=se1)st.inSE[0]++;
   if(dd<=2*se1)st.inSE[1]++;
   if(dd<=3*se1)st.inSE[2]++;
@@ -838,7 +842,7 @@ function pane3(){
   g.fillText(st.note3||'',R,T-6);
   g.textAlign='left';g.font='15px '+cs('--body');
   /* ±1 SE 괄호 — 이 분포의 '표준편차'가 곧 표준오차임을 눈으로 */
-  var se3=st.seC||SE(),XA=xmap(D.mu-se3,lo,hi,L,R),XB2=xmap(D.mu+se3,lo,hi,L,R),YB=T+13;
+  var se3=st.seC,XA=xmap(D.mu-se3,lo,hi,L,R),XB2=xmap(D.mu+se3,lo,hi,L,R),YB=T+13;
   g.strokeStyle=cs('--rust');g.lineWidth=2;
   g.beginPath();g.moveTo(XA,YB);g.lineTo(XB2,YB);
   g.moveTo(XA,YB);g.lineTo(XA,YB+9);g.moveTo(XB2,YB);g.lineTo(XB2,YB+9);g.stroke();
