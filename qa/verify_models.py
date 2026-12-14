@@ -148,12 +148,18 @@ def ht_mean(page,known,n,direction,alpha):
         close(r[k],v,2e-5,k)
     assert r["rej"]==(p<=alpha)
     return r
-def ht_welch(page,s1,s2,n):
+def ht_two(page,s1,s2,n,n2,mode):
     page.locator('[data-tab="t3"]').click()
-    ht_set(page,"3s1",s1);ht_set(page,"3s2",s2);ht_set(page,"3n",n)
+    page.locator(f'[data-seg="3var"] [data-v="{mode}"]').click()
+    ht_set(page,"3s1",s1);ht_set(page,"3s2",s2);ht_set(page,"3n",n);ht_set(page,"3n2",n2)
     r=ht_read(page,"s3")
-    a=s1*s1/n;b=s2*s2/n;se=math.sqrt(a+b);df=(a+b)**2/(a*a/(n-1)+b*b/(n-1))
-    for k,v in [("se",se),("df",df),("t",10/se),("p",2*stats.t.sf(10/se,df))]:close(r[k],v,2e-6,k)
+    a=s1*s1/n;b=s2*s2/n2
+    sp2=((n-1)*s1*s1+(n2-1)*s2*s2)/(n+n2-2)
+    se=math.sqrt(sp2*(1/n+1/n2) if mode=="equal" else a+b)
+    df=n+n2-2 if mode=="equal" else (a+b)**2/(a*a/(n-1)+b*b/(n2-1))
+    t=10/se;c=stats.t.ppf(.975,df)
+    for k,v in [("se",se),("df",df),("t",t),("p",2*stats.t.sf(t,df)),("lo",10-c*se),("hi",10+c*se)]:close(r[k],v,2e-6,k)
+    assert r["variance"]==mode
     return r
 def ht_power(page,n,alpha,mu):
     page.locator('[data-tab="t4"]').click()
@@ -313,8 +319,9 @@ try:
             check(file,f"coin {n}/{o}/{two}",lambda n=n,o=o,two=two:ht_coin(page,n,o,two))
         for k,n,d,a in [(True,100,"right",.05),(True,25,"left",.01),(False,2,"two",.01),(False,10,"two",.05),(False,100,"right",.1)]:
             check(file,f"mean {k}/{n}/{d}/{a}",lambda k=k,n=n,d=d,a=a:ht_mean(page,k,n,d,a))
-        for s1,s2,n in [(20,20,50),(10,30,25),(5,40,10)]:
-            check(file,f"Welch {s1}/{s2}/{n}",lambda s1=s1,s2=s2,n=n:ht_welch(page,s1,s2,n))
+        for mode in ["equal","welch"]:
+            for s1,s2,n,n2 in [(20,20,50,50),(10,30,25,25),(5,40,10,10),(10,30,25,100),(30,10,100,25)]:
+                check(file,f"{mode} {s1}/{s2}/{n}/{n2}",lambda s1=s1,s2=s2,n=n,n2=n2,mode=mode:ht_two(page,s1,s2,n,n2,mode))
         for n,a,m in [(100,.05,81),(100,.01,81),(400,.05,81),(400,.05,78),(25,.1,90)]:
             check(file,f"power {n}/{a}/{m}",lambda n=n,a=a,m=m:ht_power(page,n,a,m))
         check(file,"browser errors",lambda:no_errors(errors))
@@ -346,4 +353,4 @@ finally:
     print(json.dumps(results,ensure_ascii=False,indent=2))
     failed=sum(r["status"]=="fail" for r in results)
     print(f"MODEL QA: {len(results)} cases, {failed} failed.")
-raise SystemExit(bool(failed) or len(results)!=107)
+raise SystemExit(bool(failed) or len(results)!=114)
