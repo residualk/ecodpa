@@ -375,4 +375,18 @@ html.embed body, html.embed .ht{min-height:0!important}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+<style id="compact-qa-refinement">
+@media(min-width:900px){
+html.compact:not(.embed) #root>div{height:calc(100dvh - 40px);min-height:0!important;display:flex;flex-direction:column;overflow:auto}
+html.compact:not(.embed) #root>div>h1,html.compact:not(.embed) #root>div>p,html.compact:not(.embed) #root>div>div:not(.mw-row){flex:none;margin-block:3px!important}
+html.compact:not(.embed) .mw-row{flex:1 0 0;min-height:250px;align-items:stretch!important}
+html.compact:not(.embed) .mw-graph,html.compact:not(.embed) .mw-controls{min-height:0;overflow:auto!important;max-height:none!important}
+html.compact:not(.embed) .mw-graph svg{max-height:clamp(180px,calc(100dvh - 410px),380px)}
+}
+@media(min-width:680px) and (max-width:899px){
+html.compact.embed .mw-row{display:flex!important;flex-direction:row-reverse!important;gap:8px!important;align-items:flex-start!important}
+html.compact.embed .mw-controls{width:225px!important;max-height:490px;overflow:auto}
+html.compact.embed .mw-graph{min-width:0;flex:1;max-height:490px;overflow:auto}
+html.compact.embed .mw-graph svg{max-width:100%;max-height:330px;height:auto}
+}</style>
 </body></html>

@@ -505,5 +505,27 @@ html.embed body, html.embed .ht{min-height:0!important}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+<style id="compact-qa-refinement">
+@media(min-width:901px){
+html.compact:not(.embed) .ht{min-height:0!important}
+}
+@media(min-width:680px) and (max-width:900px){
+html.compact.embed .ht .stage{padding:8px;gap:6px}
+html.compact.embed .ht .top{gap:5px;padding-bottom:5px}
+html.compact.embed .ht h1{font-size:19px}
+html.compact.embed .ht .tabs{gap:4px}
+html.compact.embed .ht button{font-size:12px;padding:5px 7px}
+html.compact.embed .ht .pane:not([hidden]){flex-direction:row-reverse;gap:6px;align-items:flex-start}
+html.compact.embed .ht .main{width:0;flex:1;min-width:0;padding:6px}
+html.compact.embed .ht .side{flex:0 0 240px;max-height:530px;overflow:auto;gap:6px}
+html.compact.embed .ht .card{padding:7px 8px}
+html.compact.embed .ht .row{font-size:12px;min-height:30px;gap:4px}
+html.compact.embed .ht .row b{font-size:14px}
+html.compact.embed .ht .row.big b{font-size:19px}
+html.compact.embed .ht .card h2{font-size:15px;margin-bottom:5px}
+html.compact.embed .ht .cap{font-size:12px;padding:6px;max-height:150px;overflow:auto}
+html.compact.embed .ht input[type=number]{font-size:13px;width:72px;padding:4px}
+html.compact.embed .ht .grid2{grid-template-columns:1fr}
+}</style>
 </body>
 </html>
