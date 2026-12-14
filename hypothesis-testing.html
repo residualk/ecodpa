@@ -154,11 +154,13 @@ html.compact .ht .seg button{font-size:14px;padding:4px 8px}
         <div class="row"><label for="i3m2">집단 2 표본평균</label><input id="i3m2" type="number" data-i="3m2" value="60" step="any"></div>
         <div class="row"><label for="i3s2">표본표준편차</label><input id="i3s2" type="number" data-i="3s2" value="20" min="0" step="any"></div>
       </div>
-      <div class="row"><label for="i3n">표본크기</label><input id="i3n" type="range" data-i="3n" min="10" max="200" step="5" value="50"><b data-o="3n"></b></div>
+      <div class="row"><span>분산 가정</span><div class="seg" data-seg="3var"><button data-v="equal" class="on">등분산</button><button data-v="welch">이분산</button></div></div>
+      <div class="row"><label for="i3n">집단 1 표본크기</label><input id="i3n" type="range" data-i="3n" min="10" max="200" step="5" value="50"><b data-o="3n"></b></div>
+      <div class="row"><label for="i3n2">집단 2 표본크기</label><input id="i3n2" type="range" data-i="3n2" min="10" max="200" step="5" value="50"><b data-o="3n2"></b></div>
       <div class="row"><span>유의수준 α</span><div class="seg" data-seg="3alpha"><button data-v="0.1">10%</button><button data-v="0.05" class="on">5%</button><button data-v="0.01">1%</button></div></div>
       <div class="btns" style="margin-top:8px"><button data-act="reset3">아르바이트 사례로 되돌리기</button></div>
     </div>
-    <div class="card"><h2>결과 (Welch 이분산 양측검정)</h2>
+    <div class="card"><h2 data-o="3title">결과 (등분산 양측검정)</h2>
       <div class="row"><span>집단 1 · 2 평균의 표준오차</span><b><span data-o="3se1"></span> · <span data-o="3se2"></span></b></div>
       <div class="row"><span>차이의 표준오차</span><b data-o="3se"></b></div>
       <div class="row"><span>검정통계량 t (자유도 <span data-o="3df"></span>)</span><b data-o="3t"></b></div>
@@ -323,9 +325,9 @@ function initSimulator(root){
     set('2sdlab',s.known?'모표준편차 σ':'표본표준편차 s');seg('2alpha',String(s.alpha));seg('2dir',s.dir);draw2();}
 
   /* ================= ③ 두 집단 비교 ================= */
-  var S3={m1:70,m2:60,s1:20,s2:20,n:50,alpha:0.05};
-  function calc3(){var s=S3,v1=s.s1*s.s1/s.n,v2=s.s2*s.s2/s.n,se=Math.sqrt(v1+v2),df=(v1+v2)*(v1+v2)/(v1*v1/(s.n-1)+v2*v2/(s.n-1)),d=s.m1-s.m2,t=d/se;
-    var p=2*tCdf(-Math.abs(t),df),c=tInv(1-s.alpha/2,df);return {se1:Math.sqrt(v1),se2:Math.sqrt(v2),se:se,df:df,d:d,t:t,p:p,crit:c,rej:p<=s.alpha,lo:d-c*se,hi:d+c*se};}
+  var S3={m1:70,m2:60,s1:20,s2:20,n:50,n2:50,variance:'equal',alpha:0.05};
+  function calc3(){var s=S3,v1=s.s1*s.s1/s.n,v2=s.s2*s.s2/s.n2,sp2=((s.n-1)*s.s1*s.s1+(s.n2-1)*s.s2*s.s2)/(s.n+s.n2-2),eq=s.variance==='equal',se=Math.sqrt(eq?sp2*(1/s.n+1/s.n2):v1+v2),df=eq?s.n+s.n2-2:(v1+v2)*(v1+v2)/(v1*v1/(s.n-1)+v2*v2/(s.n2-1)),d=s.m1-s.m2,t=d/se;
+    var p=2*tCdf(-Math.abs(t),df),c=tInv(1-s.alpha/2,df);return {se1:Math.sqrt(eq?sp2/s.n:v1),se2:Math.sqrt(eq?sp2/s.n2:v2),sp2:sp2,variance:s.variance,se:se,df:df,d:d,t:t,p:p,crit:c,rej:p<=s.alpha,lo:d-c*se,hi:d+c*se};}
   function draw3(){var s=S3,r=calc3(),g=prep('c3'),W=SZ.c3[0],H=SZ.c3[1],L=40,R=W-40,bc=col('blue'),gc=col('green'),rc=col('rust');
     /* 위: 각 표본평균의 분포 */
     var T1=62,B1=215,lo=Math.min(s.m1-4*r.se1,s.m2-4*r.se2),hi=Math.max(s.m1+4*r.se1,s.m2+4*r.se2);
@@ -340,7 +342,7 @@ function initSimulator(root){
     var T2=318,B2=H-170,x1=Math.max(4.6*r.se,Math.abs(r.d)+r.crit*r.se)*1.05,pdf=function(x){return tPdf(x/r.se,r.df)/r.se},c=r.crit*r.se,ad=Math.abs(r.d);
     var M=density(g,{x0:-x1,x1:x1,pdf:pdf,left:L,right:R,top:T2,bot:B2,ymax:pdf(0)*1.12,fills:[{a:c,b:x1,c:rc,al:0.3},{a:-x1,b:-c,c:rc,al:0.3},{a:ad,b:x1,c:gc,al:0.5},{a:-x1,b:-ad,c:gc,al:0.5}]});
     g.fillStyle=rc;g.fillRect(M.X(c),B2-4,R-M.X(c),8);g.fillRect(L,B2-4,M.X(-c)-L,8);
-    txt(g,'귀무가설하 Welch t 통계량의 근사분포 (평균 차이 눈금)',L,T2-28,{a:'left',s:17,w:600});
+    txt(g,'귀무가설하 '+(s.variance==='equal'?'등분산 t 분포':'Welch t 근사분포')+' (평균 차이 눈금)',L,T2-28,{a:'left',s:17,w:600});
     tv=[];tl=[];var ts=[];for(var k=-4;k<=4;k++){if(Math.abs(k*r.se)>x1)continue;tv.push(k*r.se);tl.push(fmt(k*r.se,1));ts.push('('+(k>0?'+':'')+String(k).replace('-','−')+')');}ticks(g,M,tv,tl,B2,ts);
     vline(g,M.X(c),T2+30,B2,rc,[7,5]);vline(g,M.X(-c),T2+30,B2,rc,[7,5]);txt(g,'임계값 ±'+fmt(c),M.X(-c)-6,T2+44,{c:rc,a:'right',w:700,s:16});
     var ox=M.X(r.d);vline(g,ox,T2-4,B2,col('ink'),null,3);txt(g,'관찰된 차이 '+fmt(r.d)+'   t = '+fmt(r.t),ox+(r.d>0?-8:8),T2+14,{a:r.d>0?'right':'left',w:700,s:18});
@@ -348,8 +350,8 @@ function initSimulator(root){
     g.lineWidth=7;g.strokeStyle=bc;g.beginPath();g.moveTo(Math.max(L,M.X(r.lo)),cy);g.lineTo(Math.min(R,M.X(r.hi)),cy);g.stroke();g.beginPath();g.arc(ox,cy,8,0,7);g.fillStyle=bc;g.fill();vline(g,M.X(0),cy-28,cy+24,rc,[6,4],2.5);
     var pc=Math.round((1-s.alpha)*100),inn=r.lo<=0&&r.hi>=0;txt(g,'차이의 '+pc+'% 신뢰구간  ['+fmt(r.lo)+', '+fmt(r.hi)+']',L,cy-20,{a:'left',s:16,c:bc,w:700});
     txt(g,inn?'0이 구간 안에 있다':'0이 구간 밖에 있다',R,cy-20,{a:'right',s:16,c:rc,w:600});
-    set('3se1',fmt(r.se1));set('3se2',fmt(r.se2));set('3se',fmt(r.se));set('3t',fmt(r.t));set('3df',fmt(r.df,1));set('3p',pfmt(r.p));verdict('3v',r.rej);set('3ci','['+fmt(r.lo)+', '+fmt(r.hi)+']');set('3n',s.n+'명씩');
-    set('3cap','두 표본평균의 차이 '+fmt(r.d)+'은 차이의 표준오차('+fmt(r.se)+')의 '+fmt(Math.abs(r.t))+'배이다. 차이의 표준오차는 두 표준오차의 제곱을 더해 구한다: √('+fmt(r.se1)+'² + '+fmt(r.se2)+'²). 독립표본의 Welch 검정이며, 표본크기를 줄이면 같은 차이도 유의하지 않을 수 있다.');
+    set('3se1',fmt(r.se1));set('3se2',fmt(r.se2));set('3se',fmt(r.se));set('3t',fmt(r.t));set('3df',fmt(r.df,s.variance==='equal'?0:1));set('3p',pfmt(r.p));verdict('3v',r.rej);set('3ci','['+fmt(r.lo)+', '+fmt(r.hi)+']');set('3n',s.n+'명');set('3n2',s.n2+'명');set('3title','결과 ('+(s.variance==='equal'?'등분산':'Welch 이분산')+' 양측검정)');
+    set('3cap','두 표본평균의 차이 '+fmt(r.d)+'은 차이의 표준오차('+fmt(r.se)+')의 '+fmt(Math.abs(r.t))+'배이다. '+(s.variance==='equal'?'등분산을 가정하여 합동 표본분산 '+fmt(r.sp2)+'으로 두 평균의 표준오차를 계산한다. 자유도는 n₁+n₂−2이다.':'이분산을 허용하여 각 표본분산을 이용하고 Welch–Satterthwaite 근사 자유도를 적용한다.')+' 차이의 표준오차 = √('+fmt(r.se1)+'² + '+fmt(r.se2)+'²). 표본크기를 줄이면 같은 차이도 유의하지 않을 수 있다.');
     API.s3=r;}
 
   /* ================= ④ 오류와 검정력 ================= */
@@ -388,8 +390,8 @@ function initSimulator(root){
   onSeg('2alpha',function(v){S2.alpha=parseFloat(v);draw2();});onSeg('2dir',function(v){S2.dir=v;draw2();});
   /* ③ */
   ['m1','m2','s1','s2'].forEach(function(k){onIn('3'+k,function(v){if(isFinite(v)&&(k[0]=='m'||v>0)){S3[k]=v;draw3();}},'change');});
-  onIn('3n',function(v){S3.n=v;draw3();});onSeg('3alpha',function(v){S3.alpha=parseFloat(v);draw3();});
-  $('[data-act="reset3"]').addEventListener('click',function(){S3={m1:70,m2:60,s1:20,s2:20,n:50,alpha:0.05};['m1','m2','s1','s2','n'].forEach(function(k){$('[data-i="3'+k+'"]').value=S3[k];});seg('3alpha','0.05');draw3();});
+  onIn('3n',function(v){S3.n=v;draw3();});onIn('3n2',function(v){S3.n2=v;draw3();});onSeg('3var',function(v){S3.variance=v;draw3();});onSeg('3alpha',function(v){S3.alpha=parseFloat(v);draw3();});
+  $('[data-act="reset3"]').addEventListener('click',function(){S3={m1:70,m2:60,s1:20,s2:20,n:50,n2:50,variance:'equal',alpha:0.05};['m1','m2','s1','s2','n','n2'].forEach(function(k){$('[data-i="3'+k+'"]').value=S3[k];});seg('3alpha','0.05');seg('3var','equal');draw3();});
   /* ④ */
   onSeg('4alpha',function(v){S4.alpha=parseFloat(v);draw4();});onIn('4n',function(v){S4.n=v;draw4();});onIn('4mu1',function(v){S4.mu1=v;draw4();});
   $('[data-act="reset4"]').addEventListener('click',function(){S4={mu0:75,sd:30,n:100,alpha:0.05,mu1:81};$('[data-i="4n"]').value=100;$('[data-i="4mu1"]').value=81;seg('4alpha','0.05');draw4();});
