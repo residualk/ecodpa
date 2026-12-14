@@ -338,7 +338,7 @@ var DISTS={
   chisq:{id:"chisq",label:"카이제곱분포",en:"Chi-squared",col:"#fb923c",type:"c",
     params:{k:{lbl:"자유도 k",min:1,max:100,step:1,def:5}},
     pdf:function(x,p){return chiPDF(x,p.k);},cdf:function(x,p){return chiCDF(x,p.k);},
-    xr:function(p){return[p.k===1?0.01:0,Math.max(20,3*p.k+5)];},
+    xr:function(p){return[0,Math.max(20,3*p.k+5)];},
     stats:function(p){return[["평균 E[X]",String(p.k)],["분산 Var(X)",String(2*p.k)],["최빈값",p.k>=2?String(p.k-2):"0"],["왜도",Math.sqrt(8/p.k).toFixed(3)]];},
     latex:"f(x)=\\dfrac{x^{k/2-1}\\,e^{-x/2}}{2^{k/2}\\,\\Gamma(k/2)},\\quad x>0",
     sup:"x\\in[0,+\\infty)",pA:0,pB:7,
@@ -523,8 +523,8 @@ function endInfo(dist,xMin,xMax,pA,pB){
   var loInf=c&&dist.sup.indexOf("(-\\infty")>=0, hiInf=c&&dist.sup.indexOf("+\\infty")>=0;
   var atLo=c&&(pA<=xMin+1e-9), atHi=c&&(pB>=xMax-1e-9);
   return {loInf:loInf,hiInf:hiInf,
-          a:(atLo?(loInf?"−∞":String(xMin)):String(pA)),
-          b:(atHi?(hiInf?"+∞":String(xMax)):String(pB))};
+          a:(atLo?(loInf?"−∞":String(xMin)):String(+pA.toFixed(6))),
+          b:(atHi?(hiInf?"+∞":String(xMax)):String(+pB.toFixed(6)))};
 }
 
 function buildCmpGraph(){
@@ -683,7 +683,12 @@ function switchTab(t){ST.tab=t;ST.showCDF=false;ST.showProb=false;renderTabs();r
 function toggleCDF(v){ST.showCDF=v;renderPanel();renderGraph();}
 function toggleProb(){ST.showProb=!ST.showProb;renderStoryCard();renderGraph();}
 function onSlider(key,val){
-  ST.params[ST.tab][key]=parseFloat(val);
+  var d=DISTS[ST.tab],p=ST.params[ST.tab],old=d.xr(p);
+  var atLo=ST.probA[ST.tab]<=old[0]+1e-9,atHi=ST.probB[ST.tab]>=old[1]-1e-9;
+  p[key]=parseFloat(val);
+  var r=d.xr(p),clamp=x=>Math.max(r[0],Math.min(r[1],x));
+  ST.probA[ST.tab]=atLo?r[0]:clamp(ST.probA[ST.tab]);
+  ST.probB[ST.tab]=atHi?r[1]:clamp(ST.probB[ST.tab]);
   var el=document.getElementById("pv_"+key);if(el)el.textContent=val;
   updateStats();renderGraph();renderStoryCard();
 }
@@ -893,7 +898,7 @@ function renderStoryCard(){
   var pct=prob!==null?(prob*100).toFixed(2):"—";
   var ineq=type==="d"?"≤":"<";
   var EI=endInfo(dist,xMin,xMax,pA,pB);
-  var step=type==="d"?1:Math.max(0.05,parseFloat(((xMax-xMin)/200).toFixed(2)));
+  var step=type==="d"?1:"any";
   box.innerHTML=
     '<div class="scard" style="--cc:'+col+'">'+
     '<div class="scard-hdr">'+
@@ -905,11 +910,11 @@ function renderStoryCard(){
     '<div class="scard-sliders">'+
     '<div><div class="scard-sl-lbl">범위 하한 a'+(type==="c"?'<span style="color:#7aa0ba;font-size:11px"> · 왼쪽 끝 = '+(EI.loInf?"−∞":"최솟값")+'</span>':'')+'</div>'+
     '<div class="scard-sl-row">'+
-    '<input type="range" min="'+xMin.toFixed(2)+'" max="'+xMax.toFixed(2)+'" step="'+step+'" value="'+pA+'" oninput="onStoryA(this.value)">'+
+    '<input type="range" min="'+xMin+'" max="'+xMax+'" step="'+step+'" value="'+pA+'" oninput="onStoryA(this.value)">'+
     '<span class="scard-sv" id="storyA_disp">'+EI.a+'</span></div></div>'+
     '<div><div class="scard-sl-lbl">범위 상한 b'+(type==="c"?'<span style="color:#7aa0ba;font-size:11px"> · 오른쪽 끝 = '+(EI.hiInf?"+∞":"최댓값")+'</span>':'')+'</div>'+
     '<div class="scard-sl-row">'+
-    '<input type="range" min="'+xMin.toFixed(2)+'" max="'+xMax.toFixed(2)+'" step="'+step+'" value="'+pB+'" oninput="onStoryB(this.value)">'+
+    '<input type="range" min="'+xMin+'" max="'+xMax+'" step="'+step+'" value="'+pB+'" oninput="onStoryB(this.value)">'+
     '<span class="scard-sv" id="storyB_disp">'+EI.b+'</span></div></div>'+
     '</div>'+
     '<div class="scard-result" id="storyResult">'+
