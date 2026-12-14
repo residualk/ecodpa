@@ -6,7 +6,11 @@
   body{margin:0;}
   button:focus-visible,input:focus-visible{outline:2px solid #34d399;outline-offset:2px;}
 </style>
-<div id="root"></div>
+<style id="compact-ui-css">
+#compact-toolbar{display:flex;align-items:center;justify-content:space-between;background:#153b45;color:white;padding:5px 12px;font:13px system-ui,sans-serif;min-height:34px;box-sizing:border-box}
+#compact-toolbar button{background:#28515a;color:white;border:1px solid #78969d;border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer}
+@media(min-width:900px){html.compact #root>div{max-width:1440px!important;padding:8px 12px!important;font-family:system-ui,"Malgun Gothic",sans-serif!important}html.compact #root h1{font-size:20px!important;margin:5px 0!important}html.compact #root button{padding-block:5px!important}html.compact .mw-row{display:flex!important;flex-direction:row-reverse!important;gap:8px!important;align-items:flex-start!important}html.compact .mw-controls{width:255px!important;max-height:calc(100vh - 170px);overflow:auto!important}html.compact .mw-graph{flex:1!important;min-width:0!important}html.compact .mw-graph svg{max-height:clamp(200px,calc(100vh - 290px),460px);max-width:100%;width:100%;height:auto}html.compact.embed .mw-controls{max-height:480px}html.compact.embed .mw-graph svg{max-height:420px}}
+</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button></div><script id="compact-ui-js">(function(){var d=document.documentElement,b=document.getElementById('compact-toggle');d.classList.add('compact');b.addEventListener('click',function(){var on=d.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});})();</script><div id="root"></div>
 <script>/**
  * @license React
  * react.production.min.js
