@@ -56,7 +56,7 @@ def snapshot(context):
             if(dy>4&&['auto','scroll'].includes(s.overflowY)||dx>4&&['auto','scroll'].includes(s.overflowX))scrollable.push({element:selector(e),dy,dx});
         }
         const graphs=[...document.querySelectorAll('svg,canvas')].filter(e=>visible(e)&&!e.closest('.katex')&&e.getBoundingClientRect().width>100).map(e=>({width:Math.round(e.getBoundingClientRect().width),height:Math.round(e.getBoundingClientRect().height)}));
-        return {mode:[...root.classList].sort().join(' '),visible_text:document.body.innerText.length,body_height:Math.ceil(document.body.getBoundingClientRect().height),document_height:root.scrollHeight,document_width:root.scrollWidth,viewport_height:innerHeight,viewport_width:innerWidth,controls:[...document.querySelectorAll('button,input,select')].filter(visible).length,graphs,clipped:clipped.slice(0,20),scrollable:scrollable.slice(0,20)};
+        return {mode:[...root.classList].sort().join(' '),visible_text:document.body.innerText.length,semantic_text:els.flatMap(e=>[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim().replace(/\s+/g,' ')).filter(Boolean)),body_height:Math.ceil(document.body.getBoundingClientRect().height),document_height:root.scrollHeight,document_width:root.scrollWidth,viewport_height:innerHeight,viewport_width:innerWidth,controls:[...document.querySelectorAll('button,input,select')].filter(visible).length,graphs,clipped:clipped.slice(0,20),scrollable:scrollable.slice(0,20)};
     }""")
 
 def probe_modes(context, page, row, stem, suffix, embedded=False):
@@ -95,7 +95,8 @@ def probe_modes(context, page, row, stem, suffix, embedded=False):
     if detail["clipped"]:row["review_flags"].append("detail_overflow_hidden")
     if after["clipped"]:row["review_flags"].append("compact_overflow_hidden")
     if row["content_delta"]<0:row["review_flags"].append("detail_less_visible_text")
-    if after["visible_text"]!=before["visible_text"]:row["review_flags"].append("text_not_restored_exactly")
+    if after["semantic_text"]!=before["semantic_text"]:row["review_flags"].append("text_not_restored_exactly")
+    elif after["visible_text"]!=before["visible_text"]:row["layout_text_length_delta"]=after["visible_text"]-before["visible_text"]
     if embedded:
         if row["frame_document_overflow"]>3:row["review_flags"].append("iframe_vertical_overflow")
         if row["frame_horizontal_overflow"]>3:row["review_flags"].append("iframe_horizontal_overflow")
