@@ -233,7 +233,11 @@ svg text{user-select:none}
 </style>
 </head>
 <body>
-<div id="hdr">
+<style id="compact-ui-css">
+#compact-toolbar{display:flex;align-items:center;justify-content:space-between;background:#153b45;color:white;padding:5px 12px;font:13px system-ui,sans-serif;min-height:34px;box-sizing:border-box}
+#compact-toolbar button{background:#28515a;color:white;border:1px solid #78969d;border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer}
+@media(min-width:900px){html.compact #hdr{padding:6px 12px 0}html.compact #hdr h1{font-size:19px}html.compact #hdr p{font-size:12px;margin-bottom:5px}html.compact .tb{padding:5px 10px;font-size:13px}html.compact #body{flex-direction:row-reverse;gap:8px;padding:8px 12px;align-items:flex-start}html.compact #ctrl{width:280px;gap:6px;max-height:calc(100vh - 140px)}html.compact #gbox{padding:8px;max-height:calc(100vh - 140px);overflow:auto}html.compact #G{max-height:clamp(220px,calc(100vh - 260px),460px)}html.compact .card,html.compact .fcrd{padding:8px}html.compact .clbl{margin-bottom:6px}html.compact .prow{margin-bottom:7px}html.compact .phdr{font-size:13px;margin-bottom:3px}html.compact .pv,html.compact .sv{font-size:14px}html.compact .sc{padding:5px 7px}html.compact .tbn{padding:5px;font-size:13px}html.compact #example-box,html.compact .scard{margin-top:8px;padding:10px 12px}html.compact .ex-bd,html.compact .scard-q{font-size:13px;line-height:1.5}html.compact.embed #ctrl,html.compact.embed #gbox{max-height:none}html.compact.embed #G{max-height:440px}}
+</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button></div><script id="compact-ui-js">(function(){var d=document.documentElement,b=document.getElementById('compact-toggle');d.classList.add('compact');b.addEventListener('click',function(){var on=d.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});})();</script><div id="hdr">
   <h1>확률분포 탐색기 <span style="font-size:14px;font-weight:400;color:#6295b5">Probability Distribution Explorer</span></h1>
   <p>파라미터를 조정해 분포 형태 변화를 실시간으로 탐색하세요</p>
   <div id="tabs"></div>
