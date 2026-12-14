@@ -69,6 +69,36 @@ def area_case(page,z):
         actual=float(page.locator(selector).inner_text().replace("%",""))/100
         close(actual,expected,.000051,selector)
     return {"z":z,"middle":middle,"tail":tail}
+def lln_case(page,case,p,sequence):
+    page.locator("#caseseg button").nth(case).click()
+    if case!=1:
+        page.locator("#p").evaluate("(e,p)=>{e.value=p;e.dispatchEvent(new Event('input'))}",p)
+    page.locator("#reset").click()
+    page.evaluate("""seq=>{let i=0;Math.random=()=>seq[i++%seq.length]}""",sequence)
+    page.locator("#b100").click()
+    values=[2+2*int(x*5) if case==1 else int(x<p) for x in sequence]
+    expected=sum(values)*(100//len(sequence))
+    mu=6 if case==1 else p
+    for sel,v,tol in [("#s-n",100,0),("#s-h",expected,0),("#s-r",expected/100,.00051),("#s-d",expected-100*mu,.051)]:
+        close(float(page.locator(sel).inner_text().replace(",","")),v,tol,sel)
+    return {"n":100,"sum":expected,"mean":expected/100,"sum_error":expected-100*mu}
+def clt_box(page,values,n):
+    page.locator("#tab-box").click()
+    page.locator("#b-five").click()
+    for i,v in enumerate(values):
+        page.locator("#bx"+str(i)).evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('change'))}",v)
+    page.locator("#n").evaluate("(e,n)=>{e.value=n;e.dispatchEvent(new Event('change'))}",n)
+    mu=statistics.mean(values)
+    se=statistics.pstdev(values)/math.sqrt(n)
+    txt=page.locator("#s-sd-t").inner_text()
+    close(float(txt.rsplit("=",1)[1].strip().replace(",","")),se,.0051,"theoretical SE")
+    page.evaluate("Math.random=()=>0.01")
+    page.locator("#b100").click()
+    close(float(page.locator("#s-mean").inner_text().replace(",","")),values[0],.0051,"sample means")
+    close(float(page.locator("#s-sd").inner_text().replace(",","")),0,.0051,"sample means SD")
+    assert page.locator("#s-cnt").inner_text()=="100"
+    return {"mu":mu,"SE":se,"sample_mean":values[0]}
+
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
@@ -100,7 +130,7 @@ try:
         for id,p,a,b,expected in [
             ("normal",{"mu":0,"sigma":1},-1,1,stats.norm.cdf(1)-stats.norm.cdf(-1)),
             ("binomial",{"n":10,"p":.3},2,5,stats.binom.cdf(5,10,.3)-stats.binom.cdf(1,10,.3)),
-            ("chisq",{"k":1},.01,1,stats.chi2.cdf(1,1)),
+            ("chisq",{"k":1},.01,1,stats.chi2.cdf(1,1)-stats.chi2.cdf(.01,1)),
             ("beta",{"a":.5,"b":.5},.1,.9,stats.beta.cdf(.9,.5,.5)-stats.beta.cdf(.1,.5,.5)),
             ("f",{"d1":1,"d2":1},0,5,1.0)]:
             check(file,f"{id} interval {a}..{b}",lambda id=id,p=p,a=a,b=b,expected=expected:interval_case(page,id,p,a,b,expected))
@@ -114,6 +144,18 @@ try:
             check(file,f"central area z={z}",lambda z=z:area_case(page,z))
         check(file,"browser errors",lambda:no_errors(errors))
         page.close()
+        file="law-of-large-numbers.html"
+        page,errors=load(browser,file,"document.querySelectorAll('#caseseg button').length===5")
+        for case,p,seq in [(0,.5,[.1,.2,.8,.9]),(0,.1,[.01,.02,.03,.9]),(1,0,[.01,.21,.41,.61,.81]),(3,.03,[.01,.02,.5,.9])]:
+            check(file,f"deterministic draws {case}/{p}",lambda case=case,p=p,seq=seq:lln_case(page,case,p,seq))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
+        file="central-limit-theorem.html"
+        page,errors=load(browser,file,"document.querySelectorAll('#popseg button').length===9")
+        for vals,n in [([2,4,6,8,10],2),([1,3,5,7,9],5),([0,0,0,1,1],10),([7,7,7,7,7],2000)]:
+            check(file,f"box {vals} n={n}",lambda vals=vals,n=n:clt_box(page,vals,n))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
         browser.close()
 finally:
     server.shutdown()
@@ -121,4 +163,4 @@ finally:
     print(json.dumps(results,ensure_ascii=False,indent=2))
     failed=sum(r["status"]=="fail" for r in results)
     print(f"MODEL QA: {len(results)} cases, {failed} failed.")
-raise SystemExit(bool(failed) or len(results)!=37)
+raise SystemExit(bool(failed) or len(results)!=47)
