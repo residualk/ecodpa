@@ -99,6 +99,71 @@ def clt_box(page,values,n):
     assert page.locator("#s-cnt").inner_text()=="100"
     return {"mu":mu,"SE":se,"sample_mean":values[0]}
 
+def ci_critical(page,n,lv,known):
+    actual=page.evaluate("([n,lv,k])=>VIEWS.box.critical(lv,n,k)",[n,lv,known])
+    ref=(stats.norm if known else stats.t(n-1)).ppf((1+lv/100)/2)
+    close(actual,ref,2e-6,"critical")
+    return {"critical":actual}
+def ci_coverage(page):
+    page.evaluate("showView('box')")
+    page.evaluate("""()=>{let i=0;Math.random=()=>[0,.999][i++%2]}""")
+    page.locator("#b-new").click()
+    page.locator("#n").evaluate("e=>{e.value=2;e.dispatchEvent(new Event('change'))}")
+    page.locator("#sgseg button").nth(0).click()
+    for _ in range(13):page.locator("#burst").click()
+    page.locator("#b-open").click()
+    assert page.locator("#s-cnt").inner_text()=="650"
+    assert page.locator("#s-hit").inner_text()=="650"
+    assert page.locator("#s-rate").inner_text()=="100.0%"
+    return {"count":650,"hits":650}
+def ht_set(page,k,v):
+    page.locator('[data-i="'+k+'"]').evaluate("(e,v)=>{if(e.type==='checkbox')e.checked=v;else e.value=v;e.dispatchEvent(new Event('change'));e.dispatchEvent(new Event('input'))}",v)
+def ht_read(page,k):
+    return page.evaluate("k=>document.getElementById('app').__sim[k]",k)
+def ht_coin(page,n,obs,two):
+    page.locator('[data-tab="t1"]').click()
+    page.locator(f'[data-seg="1n"] [data-v="{n}"]').click()
+    ht_set(page,"1obs",obs)
+    ht_set(page,"1two",two)
+    r=ht_read(page,"s1")
+    ref=stats.binom(n,.5)
+    expected=ref.sf(obs-1) if obs>=n/2 else ref.cdf(obs)
+    if two:expected=min(1,2*expected)
+    close(r["exact"],expected,1e-8,"binomial tail")
+    return r
+def ht_mean(page,known,n,direction,alpha):
+    page.locator('[data-tab="t2"]').click()
+    page.locator('[data-pre="bat"]').click()
+    ht_set(page,"2known",known)
+    ht_set(page,"2n",n)
+    page.locator(f'[data-seg="2dir"] [data-v="{direction}"]').click()
+    page.locator(f'[data-seg="2alpha"] [data-v="{alpha}"]').click()
+    x=float(page.locator('[data-i="2x"]').input_value())
+    r=ht_read(page,"s2")
+    se=30/math.sqrt(n);z=(x-75)/se
+    dist=stats.norm if known else stats.t(n-1)
+    p=dist.sf(z) if direction=="right" else dist.cdf(z) if direction=="left" else 2*dist.sf(abs(z))
+    c=dist.ppf(1-alpha/(2 if direction=="two" else 1))
+    for k,v in [("se",se),("st",z),("p",p),("crit",c),("lo",x-dist.ppf(1-alpha/2)*se),("hi",x+dist.ppf(1-alpha/2)*se)]:
+        close(r[k],v,2e-5,k)
+    assert r["rej"]==(p<=alpha)
+    return r
+def ht_welch(page,s1,s2,n):
+    page.locator('[data-tab="t3"]').click()
+    ht_set(page,"3s1",s1);ht_set(page,"3s2",s2);ht_set(page,"3n",n)
+    r=ht_read(page,"s3")
+    a=s1*s1/n;b=s2*s2/n;se=math.sqrt(a+b);df=(a+b)**2/(a*a/(n-1)+b*b/(n-1))
+    for k,v in [("se",se),("df",df),("t",10/se),("p",2*stats.t.sf(10/se,df))]:close(r[k],v,2e-6,k)
+    return r
+def ht_power(page,n,alpha,mu):
+    page.locator('[data-tab="t4"]').click()
+    ht_set(page,"4n",n);ht_set(page,"4mu1",mu)
+    page.locator(f'[data-seg="4alpha"] [data-v="{alpha}"]').click()
+    r=ht_read(page,"s4")
+    se=30/math.sqrt(n);c=75+stats.norm.ppf(1-alpha)*se
+    for k,v in [("se",se),("crit",c),("beta",stats.norm.cdf((c-mu)/se)),("power",stats.norm.sf((c-mu)/se))]:close(r[k],v,2e-6,k)
+    return r
+
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
@@ -156,6 +221,25 @@ try:
             check(file,f"box {vals} n={n}",lambda vals=vals,n=n:clt_box(page,vals,n))
         check(file,"browser errors",lambda:no_errors(errors))
         page.close()
+        file="confidence-interval.html"
+        page,errors=load(browser,file,"!!window.VIEWS?.box?.critical")
+        for n,lv,known in [(2,99,False),(5,90,False),(10,95,False),(41,99,False),(100,95,False),(2000,99,False),(10,90,True),(10,95,True),(10,99,True)]:
+            check(file,f"critical n={n} lv={lv} known={known}",lambda n=n,lv=lv,known=known:ci_critical(page,n,lv,known))
+        check(file,"cumulative coverage 650",lambda:ci_coverage(page))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
+        file="hypothesis-testing.html"
+        page,errors=load(browser,file,"!!document.getElementById('app').__sim")
+        for n,o,two in [(100,60,False),(100,40,True),(20,10,True),(400,260,False)]:
+            check(file,f"coin {n}/{o}/{two}",lambda n=n,o=o,two=two:ht_coin(page,n,o,two))
+        for k,n,d,a in [(True,100,"right",.05),(True,25,"left",.01),(False,2,"two",.01),(False,10,"two",.05),(False,100,"right",.1)]:
+            check(file,f"mean {k}/{n}/{d}/{a}",lambda k=k,n=n,d=d,a=a:ht_mean(page,k,n,d,a))
+        for s1,s2,n in [(20,20,50),(10,30,25),(5,40,10)]:
+            check(file,f"Welch {s1}/{s2}/{n}",lambda s1=s1,s2=s2,n=n:ht_welch(page,s1,s2,n))
+        for n,a,m in [(100,.05,81),(100,.01,81),(400,.05,81),(400,.05,78),(25,.1,90)]:
+            check(file,f"power {n}/{a}/{m}",lambda n=n,a=a,m=m:ht_power(page,n,a,m))
+        check(file,"browser errors",lambda:no_errors(errors))
+        page.close()
         browser.close()
 finally:
     server.shutdown()
@@ -163,4 +247,4 @@ finally:
     print(json.dumps(results,ensure_ascii=False,indent=2))
     failed=sum(r["status"]=="fail" for r in results)
     print(f"MODEL QA: {len(results)} cases, {failed} failed.")
-raise SystemExit(bool(failed) or len(results)!=47)
+raise SystemExit(bool(failed) or len(results)!=76)
