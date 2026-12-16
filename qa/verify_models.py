@@ -2,7 +2,17 @@
 import json, math, pathlib, statistics, threading, http.server, socketserver
 from scipy import stats
 from playwright.sync_api import sync_playwright
-OUT=pathlib.Path("qa-results"); OUT.mkdir(exist_ok=True)
+from scope import selected_topics, report_dir
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+OUT=report_dir(ROOT); OUT.mkdir(parents=True,exist_ok=True)
+topics=selected_topics(ROOT)
+expected_files={p.name for p in ROOT.glob("*.html") if p.name!="index.html"}
+if topics is not None:
+    expected_files={name for name in expected_files if pathlib.Path(name).stem in topics}
+if not expected_files:
+    raise SystemExit("Empty model selection")
+def wanted(file):
+    return file in expected_files
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
 server=socketserver.TCPServer(("127.0.0.1",0),Quiet)
@@ -253,99 +263,109 @@ try:
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
         file="mean-variability.html"
-        page,errors=load(browser,file,"typeof mean==='function' && !!document.querySelector('#root')")
-        for data,w in [([8,9,10,11,12],[1]*5),([2,6,10,14,18],[1,2,3,4,5]),([1,2,3,50000],[1,1,1,2]),([-5,-5,0,10],[4,2,1,1]),([7,7,7,7],[1,3,2,5])]:
-            check(file,f"descriptive {data}",lambda data=data,w=w:descriptive(page,data,w))
-        check(file,"browser errors",lambda:no_errors(errors))
-        page.close()
+        if wanted(file):
+            page,errors=load(browser,file,"typeof mean==='function' && !!document.querySelector('#root')")
+            for data,w in [([8,9,10,11,12],[1]*5),([2,6,10,14,18],[1,2,3,4,5]),([1,2,3,50000],[1,1,1,2]),([-5,-5,0,10],[4,2,1,1]),([7,7,7,7],[1,3,2,5])]:
+                check(file,f"descriptive {data}",lambda data=data,w=w:descriptive(page,data,w))
+            check(file,"browser errors",lambda:no_errors(errors))
+            page.close()
         file="probability-distributions.html"
-        page,errors=load(browser,file,"typeof DISTS!=='undefined'")
-        cases=[
-            ("normal",{"mu":10,"sigma":3},[1,7,10,13,19],stats.norm(10,3)),
-            ("t",{"df":1},[-4,-1,0,1,4],stats.t(1)),
-            ("t",{"df":5},[-4,-1,0,1,4],stats.t(5)),
-            ("chisq",{"k":1},[.01,.1,1,3,10],stats.chi2(1)),
-            ("chisq",{"k":5},[.1,1,5,10,20],stats.chi2(5)),
-            ("f",{"d1":1,"d2":1},[.0001,.01,.1,1,5],stats.f(1,1)),
-            ("f",{"d1":5,"d2":10},[.01,.1,1,3,5],stats.f(5,10)),
-            ("exponential",{"lambda":2},[0,.1,.5,1,3],stats.expon(scale=.5)),
-            ("beta",{"a":.5,"b":.5},[.0001,.01,.25,.5,.99,.9999],stats.beta(.5,.5)),
-            ("beta",{"a":2,"b":3},[.01,.25,.5,.75,.99],stats.beta(2,3)),
-            ("binomial",{"n":10,"p":.3},[0,1,3,5,10],stats.binom(10,.3)),
-            ("binomial",{"n":50,"p":.95},[0,25,45,49,50],stats.binom(50,.95)),
-            ("poisson",{"lambda":3},[0,1,3,5,15],stats.poisson(3)),
-            ("poisson",{"lambda":20},[0,10,20,30,50],stats.poisson(20))]
-        for id,params,points,ref in cases:
-            check(file,f"{id} {params}",lambda id=id,params=params,points=points,ref=ref:distribution(page,id,params,points,ref))
-        for id,p,a,b,expected in [
-            ("normal",{"mu":0,"sigma":1},-1,1,stats.norm.cdf(1)-stats.norm.cdf(-1)),
-            ("binomial",{"n":10,"p":.3},2,5,stats.binom.cdf(5,10,.3)-stats.binom.cdf(1,10,.3)),
-            ("chisq",{"k":1},.01,1,stats.chi2.cdf(1,1)-stats.chi2.cdf(.01,1)),
-            ("beta",{"a":.5,"b":.5},.1,.9,stats.beta.cdf(.9,.5,.5)-stats.beta.cdf(.1,.5,.5)),
-            ("f",{"d1":1,"d2":1},0,5,1.0)]:
-            check(file,f"{id} interval {a}..{b}",lambda id=id,p=p,a=a,b=b,expected=expected:interval_case(page,id,p,a,b,expected))
-        check(file,"browser errors",lambda:no_errors(errors))
-        page.close()
+        if wanted(file):
+            page,errors=load(browser,file,"typeof DISTS!=='undefined'")
+            cases=[
+                ("normal",{"mu":10,"sigma":3},[1,7,10,13,19],stats.norm(10,3)),
+                ("t",{"df":1},[-4,-1,0,1,4],stats.t(1)),
+                ("t",{"df":5},[-4,-1,0,1,4],stats.t(5)),
+                ("chisq",{"k":1},[.01,.1,1,3,10],stats.chi2(1)),
+                ("chisq",{"k":5},[.1,1,5,10,20],stats.chi2(5)),
+                ("f",{"d1":1,"d2":1},[.0001,.01,.1,1,5],stats.f(1,1)),
+                ("f",{"d1":5,"d2":10},[.01,.1,1,3,5],stats.f(5,10)),
+                ("exponential",{"lambda":2},[0,.1,.5,1,3],stats.expon(scale=.5)),
+                ("beta",{"a":.5,"b":.5},[.0001,.01,.25,.5,.99,.9999],stats.beta(.5,.5)),
+                ("beta",{"a":2,"b":3},[.01,.25,.5,.75,.99],stats.beta(2,3)),
+                ("binomial",{"n":10,"p":.3},[0,1,3,5,10],stats.binom(10,.3)),
+                ("binomial",{"n":50,"p":.95},[0,25,45,49,50],stats.binom(50,.95)),
+                ("poisson",{"lambda":3},[0,1,3,5,15],stats.poisson(3)),
+                ("poisson",{"lambda":20},[0,10,20,30,50],stats.poisson(20))]
+            for id,params,points,ref in cases:
+                check(file,f"{id} {params}",lambda id=id,params=params,points=points,ref=ref:distribution(page,id,params,points,ref))
+            for id,p,a,b,expected in [
+                ("normal",{"mu":0,"sigma":1},-1,1,stats.norm.cdf(1)-stats.norm.cdf(-1)),
+                ("binomial",{"n":10,"p":.3},2,5,stats.binom.cdf(5,10,.3)-stats.binom.cdf(1,10,.3)),
+                ("chisq",{"k":1},.01,1,stats.chi2.cdf(1,1)-stats.chi2.cdf(.01,1)),
+                ("beta",{"a":.5,"b":.5},.1,.9,stats.beta.cdf(.9,.5,.5)-stats.beta.cdf(.1,.5,.5)),
+                ("f",{"d1":1,"d2":1},0,5,1.0)]:
+                check(file,f"{id} interval {a}..{b}",lambda id=id,p=p,a=a,b=b,expected=expected:interval_case(page,id,p,a,b,expected))
+            check(file,"browser errors",lambda:no_errors(errors))
+            page.close()
         file="standardization.html"
-        page,errors=load(browser,file,"typeof D==='function' && typeof st!=='undefined'")
-        for avg,n,v in [(False,25,[70,12,82,55,20,75]),(False,25,[70,5,78,55,25,88]),(True,25,[70,12,82,55,20,75]),(True,100,[70,10,68,55,20,59])]:
-            check(file,f"z score avg={avg} n={n} {v}",lambda avg=avg,n=n,v=v:standard_case(page,avg,n,v))
-        for z in [0,1,1.96,2,3,3.5]:
-            check(file,f"central area z={z}",lambda z=z:area_case(page,z))
-        check(file,"browser errors",lambda:no_errors(errors))
-        page.close()
+        if wanted(file):
+            page,errors=load(browser,file,"typeof D==='function' && typeof st!=='undefined'")
+            for avg,n,v in [(False,25,[70,12,82,55,20,75]),(False,25,[70,5,78,55,25,88]),(True,25,[70,12,82,55,20,75]),(True,100,[70,10,68,55,20,59])]:
+                check(file,f"z score avg={avg} n={n} {v}",lambda avg=avg,n=n,v=v:standard_case(page,avg,n,v))
+            for z in [0,1,1.96,2,3,3.5]:
+                check(file,f"central area z={z}",lambda z=z:area_case(page,z))
+            check(file,"browser errors",lambda:no_errors(errors))
+            page.close()
         file="law-of-large-numbers.html"
-        page,errors=load(browser,file,"document.querySelectorAll('#caseseg button').length===5")
-        for case,p,seq in [(0,.5,[.1,.2,.8,.9]),(0,.1,[.01,.02,.03,.9]),(1,0,[.01,.21,.41,.61,.81]),(3,.03,[.01,.02,.5,.9])]:
-            check(file,f"deterministic draws {case}/{p}",lambda case=case,p=p,seq=seq:lln_case(page,case,p,seq))
-        check(file,"browser errors",lambda:no_errors(errors))
-        page.close()
+        if wanted(file):
+            page,errors=load(browser,file,"document.querySelectorAll('#caseseg button').length===5")
+            for case,p,seq in [(0,.5,[.1,.2,.8,.9]),(0,.1,[.01,.02,.03,.9]),(1,0,[.01,.21,.41,.61,.81]),(3,.03,[.01,.02,.5,.9])]:
+                check(file,f"deterministic draws {case}/{p}",lambda case=case,p=p,seq=seq:lln_case(page,case,p,seq))
+            check(file,"browser errors",lambda:no_errors(errors))
+            page.close()
         file="central-limit-theorem.html"
-        page,errors=load(browser,file,"document.querySelectorAll('#popseg button').length===9")
-        for vals,n in [([2,4,6,8,10],2),([1,3,5,7,9],5),([0,0,0,1,1],10),([7,7,7,7,7],2000)]:
-            check(file,f"box {vals} n={n}",lambda vals=vals,n=n:clt_box(page,vals,n))
-        check(file,"browser errors",lambda:no_errors(errors))
-        page.close()
+        if wanted(file):
+            page,errors=load(browser,file,"document.querySelectorAll('#popseg button').length===9")
+            for vals,n in [([2,4,6,8,10],2),([1,3,5,7,9],5),([0,0,0,1,1],10),([7,7,7,7,7],2000)]:
+                check(file,f"box {vals} n={n}",lambda vals=vals,n=n:clt_box(page,vals,n))
+            check(file,"browser errors",lambda:no_errors(errors))
+            page.close()
         file="confidence-interval.html"
-        page,errors=load(browser,file,"!!window.VIEWS?.box?.critical")
-        for n,lv,known in [(2,99,False),(5,90,False),(10,95,False),(41,99,False),(100,95,False),(2000,99,False),(10,90,True),(10,95,True),(10,99,True)]:
-            check(file,f"critical n={n} lv={lv} known={known}",lambda n=n,lv=lv,known=known:ci_critical(page,n,lv,known))
-        check(file,"cumulative coverage 650",lambda:ci_coverage(page))
-        check(file,"browser errors",lambda:no_errors(errors))
-        page.close()
+        if wanted(file):
+            page,errors=load(browser,file,"!!window.VIEWS?.box?.critical")
+            for n,lv,known in [(2,99,False),(5,90,False),(10,95,False),(41,99,False),(100,95,False),(2000,99,False),(10,90,True),(10,95,True),(10,99,True)]:
+                check(file,f"critical n={n} lv={lv} known={known}",lambda n=n,lv=lv,known=known:ci_critical(page,n,lv,known))
+            check(file,"cumulative coverage 650",lambda:ci_coverage(page))
+            check(file,"browser errors",lambda:no_errors(errors))
+            page.close()
         file="hypothesis-testing.html"
-        page,errors=load(browser,file,"!!document.getElementById('app').__sim")
-        for n,o,two in [(100,60,False),(100,40,True),(20,10,True),(400,260,False)]:
-            check(file,f"coin {n}/{o}/{two}",lambda n=n,o=o,two=two:ht_coin(page,n,o,two))
-        for k,n,d,a in [(True,100,"right",.05),(True,25,"left",.01),(False,2,"two",.01),(False,10,"two",.05),(False,100,"right",.1)]:
-            check(file,f"mean {k}/{n}/{d}/{a}",lambda k=k,n=n,d=d,a=a:ht_mean(page,k,n,d,a))
-        for mode in ["equal","welch"]:
-            for s1,s2,n,n2 in [(20,20,50,50),(10,30,25,25),(5,40,10,10),(10,30,25,100),(30,10,100,25)]:
-                check(file,f"{mode} {s1}/{s2}/{n}/{n2}",lambda s1=s1,s2=s2,n=n,n2=n2,mode=mode:ht_two(page,s1,s2,n,n2,mode))
-        for n,a,m in [(100,.05,81),(100,.01,81),(400,.05,81),(400,.05,78),(25,.1,90)]:
-            check(file,f"power {n}/{a}/{m}",lambda n=n,a=a,m=m:ht_power(page,n,a,m))
-        check(file,"browser errors",lambda:no_errors(errors))
-        page.close()
+        if wanted(file):
+            page,errors=load(browser,file,"!!document.getElementById('app').__sim")
+            for n,o,two in [(100,60,False),(100,40,True),(20,10,True),(400,260,False)]:
+                check(file,f"coin {n}/{o}/{two}",lambda n=n,o=o,two=two:ht_coin(page,n,o,two))
+            for k,n,d,a in [(True,100,"right",.05),(True,25,"left",.01),(False,2,"two",.01),(False,10,"two",.05),(False,100,"right",.1)]:
+                check(file,f"mean {k}/{n}/{d}/{a}",lambda k=k,n=n,d=d,a=a:ht_mean(page,k,n,d,a))
+            for mode in ["equal","welch"]:
+                for s1,s2,n,n2 in [(20,20,50,50),(10,30,25,25),(5,40,10,10),(10,30,25,100),(30,10,100,25)]:
+                    check(file,f"{mode} {s1}/{s2}/{n}/{n2}",lambda s1=s1,s2=s2,n=n,n2=n2,mode=mode:ht_two(page,s1,s2,n,n2,mode))
+            for n,a,m in [(100,.05,81),(100,.01,81),(400,.05,81),(400,.05,78),(25,.1,90)]:
+                check(file,f"power {n}/{a}/{m}",lambda n=n,a=a,m=m:ht_power(page,n,a,m))
+            check(file,"browser errors",lambda:no_errors(errors))
+            page.close()
         file="regression-coefficient.html"
-        page,errors=load(browser,file,"!!document.getElementById('app').__sim")
-        for n in [25,100,400]:check(file,f"OLS sample {n}",lambda n=n:reg_sample(page,n))
-        for k in ["one","par","int"]:check(file,f"dummy {k}",lambda k=k:reg_dummy(page,k))
-        check(file,"browser errors",lambda:no_errors(errors))
-        page.close()
+        if wanted(file):
+            page,errors=load(browser,file,"!!document.getElementById('app').__sim")
+            for n in [25,100,400]:check(file,f"OLS sample {n}",lambda n=n:reg_sample(page,n))
+            for k in ["one","par","int"]:check(file,f"dummy {k}",lambda k=k:reg_dummy(page,k))
+            check(file,"browser errors",lambda:no_errors(errors))
+            page.close()
         file="residual-diagnostics.html"
-        page,errors=load(browser,file,"!!document.getElementById('app').__sim")
-        for x,y in [(20,3200),(120,3500),(120,1700)]:check(file,f"residual {x}/{y}",lambda x=x,y=y:residual_case(page,x,y))
-        for rho in [0,.8,.95]:check(file,f"VIF {rho}",lambda rho=rho:collinear_case(page,rho))
-        check(file,"browser errors",lambda:no_errors(errors))
-        page.close()
+        if wanted(file):
+            page,errors=load(browser,file,"!!document.getElementById('app').__sim")
+            for x,y in [(20,3200),(120,3500),(120,1700)]:check(file,f"residual {x}/{y}",lambda x=x,y=y:residual_case(page,x,y))
+            for rho in [0,.8,.95]:check(file,f"VIF {rho}",lambda rho=rho:collinear_case(page,rho))
+            check(file,"browser errors",lambda:no_errors(errors))
+            page.close()
         file="validation-classification.html"
-        page,errors=load(browser,file,"!!document.getElementById('app').__sim")
-        for d in [1,2,5,9]:check(file,f"polynomial {d}",lambda d=d:polynomial_case(page,d))
-        for k in [0,10,30]:check(file,f"validation {k}",lambda k=k:validation_case(page,k))
-        for t in [.01,.2,.5,.8,.99]:check(file,f"confusion {t}",lambda t=t:classification_case(page,t))
-        for fp,fn in [(3,50),(50,3),(1,1),(60,60)]:check(file,f"cost {fp}/{fn}",lambda fp=fp,fn=fn:threshold_cost(page,fp,fn))
-        check(file,"browser errors",lambda:no_errors(errors))
-        page.close()
+        if wanted(file):
+            page,errors=load(browser,file,"!!document.getElementById('app').__sim")
+            for d in [1,2,5,9]:check(file,f"polynomial {d}",lambda d=d:polynomial_case(page,d))
+            for k in [0,10,30]:check(file,f"validation {k}",lambda k=k:validation_case(page,k))
+            for t in [.01,.2,.5,.8,.99]:check(file,f"confusion {t}",lambda t=t:classification_case(page,t))
+            for fp,fn in [(3,50),(50,3),(1,1),(60,60)]:check(file,f"cost {fp}/{fn}",lambda fp=fp,fn=fn:threshold_cost(page,fp,fn))
+            check(file,"browser errors",lambda:no_errors(errors))
+            page.close()
         browser.close()
 finally:
     server.shutdown()
@@ -353,4 +373,7 @@ finally:
     print(json.dumps(results,ensure_ascii=False,indent=2))
     failed=sum(r["status"]=="fail" for r in results)
     print(f"MODEL QA: {len(results)} cases, {failed} failed.")
-raise SystemExit(bool(failed) or len(results)!=114)
+actual_files={r["file"] for r in results}
+if actual_files!=expected_files:
+    print("MODEL COVERAGE MISMATCH", sorted(expected_files-actual_files), sorted(actual_files-expected_files))
+raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=114))
