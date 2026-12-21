@@ -1,4 +1,5 @@
 ## 평균과 변동성 · feature/mean-discovery
+- 최초 CI에서 모형 118건 모두 통과했으나 기존 총건수 116과 달라 종료 코드 1. 추가한 검산 및 조작 각 1건을 반영해 전체 기준 118건으로 갱신.
 
 - main bd1e3a2 기반. 사용자가 실험점 누적 후 공개, 도출과 비교의 5탭 분리, n 기본과 n−1 전환에 동의. 병합·배포 제외.
 - mean-variability.html에 방문객 10일 예측선과 S(a), 극단값과 두 손실, 기존 시소와 0 가중치 처리, 정사각형과 k배 비교 추가. 상세 보기에서 기존 React 단계별 실습 유지. templates/tistory-posts.html 해당 주제 안내와 qa/verify_models.py 검산·조작 검사 갱신.
