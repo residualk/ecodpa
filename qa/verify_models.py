@@ -809,4 +809,4 @@ finally:
 actual_files={r["file"] for r in results}
 if actual_files!=expected_files:
     print("MODEL COVERAGE MISMATCH", sorted(expected_files-actual_files), sorted(actual_files-expected_files))
-raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=150))
+raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=151))
