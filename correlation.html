@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>산점도·공분산·상관계수</title>
+<link rel="stylesheet" href="templates/lab-ui.css">
+<style>
+body{word-break:keep-all;font-variant-numeric:tabular-nums}
+.lab{max-width:1450px}
+nav,.row,.numbers{display:flex;flex-wrap:wrap;gap:6px}
+nav{margin-bottom:8px}
+button,select,input{border:1px solid #b6caca;background:white;color:inherit;padding:7px;border-radius:6px}
+button:hover{border-color:#087d80}
+main button[aria-pressed=true]{background:#087779;color:white;border-color:#087779}
+.lab-actions button[aria-pressed=true]{background:#fff;color:#153b45}
+.layout{display:grid;grid-template-columns:26% minmax(0,1fr);gap:8px;align-items:start}
+html body main.lab .lab-panel{max-height:none!important;overflow:visible;padding:13px}
+h2,summary{color:#076a6d}
+summary{cursor:pointer;font-weight:bold}
+#question{margin:2px 0 10px;font-size:1.12rem;font-weight:650}
+#pick{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:9px 0}
+#pick button[aria-pressed=true]{background:#ffebdb;color:#963c05;border-color:#cd651f}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+input{display:block;width:100%;margin-top:4px;min-width:0}
+label{min-width:0}
+#prompt,#interpret{background:#e9f5f3;padding:10px;border-left:3px solid var(--accent);margin:10px 0 0}
+#steps,#cases{display:grid;gap:5px;margin-top:10px}
+#steps button,#cases button{text-align:left}
+.numbers>div{flex:1 1 90px;border-radius:6px;background:#eef6f6;padding:7px 10px}
+.numbers b{display:block;color:#07696c;font-size:1.35rem}
+.numbers .compare{background:#fff2e6}
+.compare b,.neg{color:#ab4708}
+.pos{color:#07696c}
+#charts{margin:6px 0;display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:6px}
+#charts svg{width:100%;height:380px;overflow:visible}
+#charts.dual{grid-template-columns:repeat(2,minmax(0,1fr))}
+#charts.dual svg{height:330px}
+@media(min-width:1000px) and (max-height:850px){
+  #charts svg{height:clamp(260px,calc(100vh - 493px),350px)}
+  #charts.dual svg{height:300px}
+  #more{margin-top:4px}
+  html.lab-large #charts svg{height:255px}
+}
+#work{overflow-x:auto}
+#work table{white-space:nowrap}
+
+.hit{touch-action:none;cursor:grab}
+#legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#more{margin-top:8px}
+[hidden]{display:none!important}
+@media(max-width:999px){
+.layout{grid-template-columns:30% minmax(0,1fr)}
+html body main.lab .lab-panel{padding:9px}
+#charts svg{height:318px}
+#charts.dual{grid-template-columns:1fr;grid-auto-flow:row}
+#charts.dual svg{height:192px}
+#steps{grid-template-columns:1fr 1fr}
+}
+@media(max-width:679px){
+.layout{grid-template-columns:minmax(0,1fr)}
+#cases{grid-template-columns:1fr 1fr}
+#charts svg{height:285px}
+#charts.dual svg{height:225px}
+.lab-header h1{font-size:17px}
+.lab-actions button{padding:5px}
+#pick{grid-template-columns:repeat(8,1fr)}
+#pick button{padding:7px 0}
+}
+</style></head>
+<body>
+<header class="lab-header"><h1>경제자료 처리 및 분석 · 산점도·공분산·상관계수</h1>
+<div class="lab-actions"><button data-ui="detail" aria-pressed="false">상세 보기</button><button data-ui="large" aria-pressed="false">큰 글자</button><button data-ui="reset">초기화</button><button data-ui="full">전체 화면</button></div></header>
+<main class="lab">
+<p id="question">두 변수가 함께 움직이는 방향과 강도를 어떻게 한 숫자로 나타낼까?</p>
+<nav aria-label="실험"><button>① 산점도와 편차</button><button>② 편차곱과 공분산</button><button>③ 단위와 상관계수</button><button>④ 숫자 뒤의 산점도</button></nav>
+<div class="layout">
+<aside class="lab-panel"><section id="edit"><h2>가상 매장 8곳 · 하루 실적</h2>
+<div id="pick" aria-label="매장 선택"></div>
+<div class="pair"><label>X 영업시간 (시간)<input id="x" type="number" min="0" max="10" step="1"></label>
+<label>Y 매출액 (원)<input id="y" type="number" min="0" max="100000" step="1000"></label></div>
+<p>점을 끌거나 매장 버튼에서 방향키로 옮기세요. 좌우 1시간, 상하 1,000원씩 움직입니다.</p>
+<div id="steps"><button>1 · 한 점</button><button>2 · 사분면별 합</button><button>3 · 전체 합</button><button>4 · 표본공분산</button></div>
+</section>
+<section id="units"><h2>매출액 단위 바꾸기</h2><p>앞에서 편집한 매장 자료를 그대로 사용합니다. 영업시간은 시간 단위로 고정합니다.</p>
+<div class="row" id="currency"><button>원</button><button>만 원</button></div></section>
+<section id="examples"><h2>별도 예시 · 가상 자료</h2>
+<div id="cases"><button>같은 r, 다른 모양</button><button>U자 관계</button><button>영향력이 큰 한 점</button><button>두 집단</button></div>
+<p><button id="switch"></button></p></section>
+<p id="prompt"></p>
+</aside>
+<section class="lab-panel"><h2 id="headline"></h2>
+<div class="numbers" id="metrics"></div>
+<div id="charts"></div>
+<div id="legend"></div>
+<div id="more"></div>
+<p id="interpret" aria-live="polite"></p>
+</section></div>
+<details class="lab-details lab-panel"><summary>계산 과정과 원자료</summary>
+<p>각 점은 한 쌍의 관측값입니다. 매장 자료의 범위는 0~10시간과 0~100,000원입니다. ④의 X와 Y는 단위 없는 별도 예시입니다.</p>
+<p>편차 dₓ = xᵢ − x̄, dᵧ = yᵢ − ȳ. 두 평균선을 기준으로 나눈 Ⅰ·Ⅲ에서는 곱이 양수이고 Ⅱ·Ⅳ에서는 음수입니다. 평균선 위에서는 0입니다. 직사각형의 넓이는 |dₓdᵧ|이며 겹쳐도 각 점의 넓이를 따로 셉니다.</p>
+<p>표본공분산 sₓᵧ = Σ(dₓdᵧ)/(n−1), 표본표준편차 sₓ = √[Σdₓ²/(n−1)], sᵧ = √[Σdᵧ²/(n−1)]. 피어슨 상관계수 r = sₓᵧ/(sₓsᵧ)는 −1부터 1까지입니다. 부호는 방향을, 절댓값은 선형 관계의 강도를 나타냅니다.</p>
+<p>n이 2보다 작으면 표본공분산과 r을 구할 수 없습니다. 어느 한 표준편차가 0이어도 r은 정의되지 않습니다. Y를 음수 배하면 r의 부호가 바뀝니다. 표시는 반올림하고 계산에는 원자료를 씁니다.</p>
+<div id="work"></div></details>
+</main>
+<script src="templates/lab-ui.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const total=a=>a.reduce((s,v)=>s+v,0);
+function model(rows){
+  const n=rows.length;
+  const mean=k=>n?rows[0][k]+total(rows.map(p=>p[k]-rows[0][k]))/n:null;
+  const mx=mean(0),my=mean(1);
+  const quadrants=[0,0,0,0];
+  const parts=rows.map(([x,y])=>{
+    const dx=x-mx,dy=y-my,product=dx*dy;
+    if(product) quadrants[dy>0?(dx>0?0:1):(dx<0?2:3)]+=product;
+    return {dx,dy,product};
+  });
+  const sum=total(parts.map(p=>p.product));
+  const sd=k=>n<2?null:Math.sqrt(total(parts.map(p=>p[k]**2))/(n-1));
+  const sx=sd('dx'),sy=sd('dy'),cov=n<2?null:sum/(n-1);
+  const r=sx&&sy?Math.max(-1,Math.min(1,cov/(sx*sy))):null;
+  return {n,mx,my,parts,quadrants,sum,sx,sy,cov,r};
+}
+const paired=a=>a.map((y,i)=>[i+1,y]);
+const original=paired([2,4,1,6,3,7,5,8]);
+const other=paired([1,2,3,5,6,8,7,4]);
+const groups=[[[1,4],[2,3],[3,1],[4,2]],[[5,8],[6,7],[7,5],[8,6]]];
+const f=v=>v==null?'정의되지 않음':v.toLocaleString('ko-KR',{maximumFractionDigits:4});
+const signed=v=>(v>0?'+':'')+f(v);
+const letter=i=>'ABCDEFGH'[i];
+const teal='#087779',orange='#bd510d',ink='#244650';
+let rows,tab,index,step,unit,example,on,drag;
+function reset(){
+  rows=original.map(([x,y])=>[x,y*10000]);
+  tab=step=unit=example=0;index=4;on=false;drag=null;render();
+}
+function buttons(selector,handler){
+  const list=[...document.querySelectorAll(selector+' button')];
+  list.forEach((b,i)=>b.onclick=()=>{handler(i);render()});
+  return active=>list.forEach((b,i)=>b.setAttribute('aria-pressed',i===active));
+}
+$('pick').innerHTML=original.map((_,i)=>'<button>'+letter(i)+'</button>').join('');
+const tabs=buttons('nav',i=>tab=i),pick=buttons('#pick',i=>index=i);
+const steps=buttons('#steps',i=>step=i),currency=buttons('#currency',i=>unit=i);
+const cases=buttons('#cases',i=>{example=i;on=false});
+$('switch').onclick=()=>{on=!on;render()};
+function move(x,y){
+  rows[index]=[Math.max(0,Math.min(10,Math.round(x))),Math.max(0,Math.min(100000,Math.round(y/1000)*1000))];
+  render();
+}
+for(const id of ['x','y']) $(id).onchange=()=>{
+  if($(id).value==='')render();else move(+$('x').value,+$('y').value);
+};
+$('pick').onkeydown=e=>{
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1000],ArrowDown:[0,-1000]}[e.key];
+  if(!d)return;
+  e.preventDefault();index=[...$('pick').children].indexOf(e.target);
+  move(rows[index][0]+d[0],rows[index][1]+d[1]);
+};
+const charts=$('charts');
+charts.onpointerdown=e=>{
+  if(tab>1||e.target.dataset.i==null||drag)return;
+  index=+e.target.dataset.i;
+  charts.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY};render();
+};
+charts.onpointermove=e=>{
+  if(drag?.id!==e.pointerId||(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<3))return;
+  drag.moved=true;
+  const box=charts.firstChild.getBoundingClientRect();
+  move((e.clientX-box.left-70)*10/(box.width-94),(box.bottom-46-e.clientY)*100000/(box.height-78));
+};
+charts.onlostpointercapture=()=>drag=null;
+function plot(data,title='',money='',editable=false){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  charts.append(svg);
+  svg.setAttribute('role','img');svg.setAttribute('aria-label',title||'영업시간과 매출액 산점도');
+  const w=svg.clientWidth,h=svg.clientHeight,L=money?70:30,R=w-24,T=32,B=h-46;
+  const m=model(data),u=tab===3&&example===1, maxY=u?4:10, minX=u?-2:0;
+  const X=x=>L+(x-minX)*(R-L)/(u?4:10),Y=y=>B-y*(B-T)/maxY;
+  const a=X(m.mx),b=Y(m.my),size=parseFloat(getComputedStyle(document.documentElement).fontSize);
+  let s='';
+  function line(x,y,v,z,c='#dce7e8',width=1,dash=''){
+    s+='<line x1="'+x+'" y1="'+y+'" x2="'+v+'" y2="'+z+'" stroke="'+c+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'"/>';
+  }
+  function label(x,y,t,anchor='middle',color=ink){
+    s+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+color+'" font-size="'+size+'">'+t+'</text>';
+  }
+  label(5,16,title||'Y · 매출액 ('+money+')','start');
+  label(R,h-4,money?'X · 영업시간 (시간)':'X','end');
+  for(let i=0;i<=maxY;i+=u?1:2){
+    line(L,Y(i),R,Y(i));label(L-10,Y(i)+5,f(i*(money==='원'?10000:1)),'end');
+    const x=X(i+minX);line(x,T,x,B);label(x,B+21,i+minX);
+  }
+  line(L,T,L,B,ink);line(L,B,R,B,ink);
+  if(tab<3){
+    line(a,T,a,B,teal,2,'6 4');line(L,b,R,b,teal,2,'6 4');
+  }
+  if(editable){
+    const [x,y]=data[index],v=X(x),z=Y(y),p=m.parts[index].product;
+    if(tab===1){
+      const c=p<0?orange:teal;
+      s+='<rect x="'+Math.min(a,v)+'" y="'+Math.min(b,z)+'" width="'+Math.abs(v-a)+'" height="'+Math.abs(z-b)+'" fill="'+c+'" fill-opacity=".17" stroke="'+c+'"/>';
+      if(Math.abs(v-a)>32&&Math.abs(z-b)>24)label((a+v)/2,(b+z)/2+5,p>0?'+':'−','middle',c);
+    }
+    line(v,z,v,B,orange,1.6,'3 3');line(v,z,L,z,orange,1.6,'3 3');
+    line(a,B,v,B,orange,4);line(L,b,L,z,orange,4);
+  }
+  const order=data.map((_,i)=>i);
+  if(editable)order.push(...order.splice(index,1));
+  for(const i of order){
+    const [x,y]=data[i],v=X(x),z=Y(y),hot=editable&&index===i;
+    if(hot&&tab===1&&step>=1)s+='<circle cx="'+v+'" cy="'+z+'" r="11" stroke="'+ink+'" fill="none"/>';
+    const negative=tab===1&&step>=1&&m.parts[i].product<0;
+    const square=tab===3&&on&&((example===3&&i>=4)||(example===2&&i===data.length-1));
+    s+=square?'<rect x="'+(v-6)+'" y="'+(z-6)+'" width="12" height="12" fill="'+orange+'"/>':
+      '<circle cx="'+v+'" cy="'+z+'" r="'+(hot?9:tab===1&&step>=1?8:6)+'" stroke="white" stroke-width="2" fill="'+(tab===1&&step>=1?(negative?orange:teal):hot?orange:teal)+'"/>';
+    if(tab===1&&step>=1){
+      const product=m.parts[i].product;
+      label(v,z+5,product>0?'+':product<0?'−':'0','middle','white');
+    }
+    if(editable){
+      label(v+(v>R-18?-15:15),z-8,letter(i),'middle',hot?orange:ink);
+      s+='<circle class="hit" data-i="'+i+'" cx="'+v+'" cy="'+z+'" r="13" fill="transparent"/>';
+    }
+  }
+  svg.innerHTML=s;
+}
+function table(headers,body){
+  return '<table><thead><tr>'+headers.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+
+    body.map(row=>'<tr>'+row.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+function render(){
+  tabs(tab);pick(index);steps(step);currency(unit);cases(example);
+  $('edit').hidden=tab>1;$('steps').hidden=tab!==1;$('units').hidden=tab!==2;$('examples').hidden=tab!==3;
+  $('x').value=rows[index][0];$('y').value=rows[index][1];
+  charts.replaceChildren();charts.className=tab===3&&example===0?'dual':'';
+  $('metrics').innerHTML=$('more').innerHTML=$('work').innerHTML='';
+  function card(name,value,compare=false){
+    $('metrics').insertAdjacentHTML('beforeend','<div class="'+(compare?'compare':'')+'">'+name+'<b>'+value+'</b></div>');
+  }
+  function raw(data,name){
+    const m=model(data);
+    $('work').innerHTML+='<h3>'+name+'</h3>'+table(['점','X','Y','dₓ','dᵧ','편차곱'],
+      data.map(([x,y],i)=>[letter(i),f(x),f(y),f(m.parts[i].dx),f(m.parts[i].dy),f(m.parts[i].product)]))+
+      '<p>표본공분산 ≈ '+f(m.sum)+' ÷ '+(m.n-1)+' ≈ '+f(m.cov)+' · sₓ ≈ '+f(m.sx)+' · sᵧ ≈ '+f(m.sy)+' · r ≈ '+f(m.r)+'</p>';
+  }
+  const won=model(rows),scaled=rows.map(([x,y])=>[x,y/10000]);
+  let prompt,head,note,legend='';
+  if(tab<3){
+    const money=tab===2&&unit?'만 원':'원';
+    plot(scaled,'',money,tab<2);
+    legend='<span class="pos">┄ X 평균 '+f(won.mx)+'시간</span><span class="pos">┄ Y 평균 '+f(won.my/(money==='원'?1:10000))+money+'</span>';
+    raw(money==='원'?rows:scaled,'매장 자료 · 시간, '+money);
+  }
+  if(tab<2){
+    const {dx,dy,product}=won.parts[index];
+    head='매장 '+letter(index)+' · '+rows[index][0]+'시간, '+f(rows[index][1])+'원';
+    card('X 편차 (시간)',signed(dx));card('Y 편차 (원)',signed(dy));
+    legend+='<span class="neg">━ 두 축에 투영한 편차</span>';
+    if(tab===0){
+      prompt='매장 E의 매출액만 60,000원으로 바꾸면 어느 평균선이 움직일까요?';
+      note='선택한 매장의 영업시간은 평균'+(dx===0?'과 같고':'보다 '+f(Math.abs(dx))+'시간 '+(dx>0?'길고':'짧고'))+
+        ' 매출액은 평균'+(dy===0?'과 같습니다.':'보다 '+f(Math.abs(dy))+'원 '+(dy>0?'많습니다.':'적습니다.'));
+    }else{
+      prompt=['평균보다 오래 열고 매출이 적은 매장은 어떤 부호일까요?','어느 사분면의 기여가 가장 클까요?','양수와 음수를 합치면 어느 쪽이 남을까요?','표본 8개의 편차곱 합을 얼마로 나눌까요?'][step];
+      card('편차곱 (시간·원)',signed(product),product<0);
+      legend+='<span class="'+(product<0?'neg':'pos')+'">넓이 '+f(Math.abs(product))+' · 부호 '+(product===0?'0':product>0?'+':'−')+'</span>';
+      if(step>=1)$('more').innerHTML=table(['Ⅰ (+,+)','Ⅱ (−,+)','Ⅲ (−,−)','Ⅳ (+,−)'],[won.quadrants.map(v=>'<b class="'+(v<0?'neg':'pos')+'">'+signed(v)+'</b>')]);
+      if(step>=2)card('전체 합',signed(won.sum));
+      if(step===3)card('표본공분산',signed(won.cov));
+      note=[product===0?'평균선 위에서는 한 편차가 0이므로 넓이도 0입니다.':
+        '두 편차의 부호가 '+(product>0?'같아 넓이를 더합니다.':'달라 넓이를 뺍니다.'),
+        '평균선의 교점을 기준으로 오른쪽 위부터 반시계 방향으로 나눕니다. 각 칸은 해당 점들의 편차곱 합입니다.',
+        '네 사분면의 합은 '+signed(won.sum)+'시간·원입니다. 평균선 위의 점은 합에 영향을 주지 않습니다.',
+        '표본공분산은 '+f(won.sum)+' ÷ 7 ≈ '+f(won.cov)+'시간·원입니다. '+(won.sum===0?'선형 관계의 방향이 나타나지 않습니다.':won.sum>0?'영업시간이 긴 매장일수록 매출이 높은 경향이 있습니다.':'영업시간이 긴 매장일수록 매출이 낮은 경향이 있습니다.')][step];
+    }
+  }else if(tab===2){
+    head='표본공분산을 두 표준편차의 곱으로 나누기';
+    prompt='매출액을 원에서 만 원으로 바꾸면 공분산과 r은 각각 어떻게 될까요?';
+    const m=unit?{...won,sy:won.sy/10000,cov:won.cov/10000}:won;
+    card('sₓ (시간)',f(m.sx));card('sᵧ ('+(unit?'만 원':'원')+')',f(m.sy));
+    card('상관계수 r',f(m.r),true);
+    $('more').innerHTML=table(['Y 단위','공분산','sₓ × sᵧ','r'],[won,...(unit?[m]:[])].map((v,i)=>[i?'만 원':'원',f(v.cov),f(v.sx*v.sy),f(v.r)]));
+    note=m.r==null?'한 변수의 표준편차가 0이어서 r을 계산할 수 없습니다.':
+      unit?'공분산과 두 표준편차의 곱이 모두 원 기준의 1/10,000이 됩니다. 비율인 r과 점의 위치는 그대로입니다.':
+      '공분산과 sₓ × sᵧ의 단위는 모두 시간·원입니다. 두 값을 나눈 r에는 단위가 없습니다.';
+  }else{
+    head=$('cases').children[example].textContent;
+    prompt=['같은 r이면 점들이 흩어진 모습도 같을까요?','r이 0이면 X로 Y를 전혀 알 수 없을까요?','오른쪽 아래에 한 점을 더하면 방향이 바뀔까요?','두 집단 안에서도 전체와 같은 방향일까요?'][example];
+    $('switch').hidden=example<2;
+    $('switch').textContent=example===2?(on?'한 점 빼기':'한 점 더하기'):(on?'집단 숨기기':'집단 표시');
+    $('switch').setAttribute('aria-pressed',on);
+    const data=[original,[-2,-1,0,1,2].map(x=>[x,x*x]),[[1,3],[2,5],[3,4],[4,7],[5,8],...(on?[[10,0]]:[])],groups.flat()][example];
+    const m=model(data);
+    plot(data,example===0?'Y · 자료 A':'Y');raw(data,'자료 '+(example===0?'A':head));
+    card(example===0?'자료 A · r':'전체 · r',f(m.r));
+    if(example===0){
+      const b=model(other);
+      if(Math.abs(m.r-b.r)>1e-12)throw Error('자료 간 r 불일치');
+      plot(other,'Y · 자료 B');card('자료 B · r',f(b.r),true);raw(other,'자료 B');
+      note='A에서는 점들이 오르내리며 퍼져 있습니다. B에서는 앞의 다섯 점이 일직선에 놓이고 마지막 점이 크게 꺾입니다. r만으로 이 차이를 알 수 없습니다.';
+    }else if(example===1){
+      note='X가 0에 가까워질 때 Y가 작아지고 멀어질 때 커집니다. Y = X²이라는 관계가 뚜렷해도 좌우의 편차곱이 상쇄되어 r은 0입니다.';
+    }else if(example===2){
+      card('관측값 수',m.n);
+      if(on)card('추가 전 r',f(model(data.slice(0,-1)).r),true);
+      note=on?'■ (10, 0)은 두 평균에서 멀어 큰 음의 편차곱을 만듭니다. 방향까지 바뀌므로 해당 관측값의 배경을 확인해야 합니다.':'다섯 점은 대체로 오른쪽 위를 향합니다. 지금의 r을 기억해 두세요.';
+    }else{
+      if(on)groups.forEach((g,i)=>card((i?'■ B':'● A')+' 집단 · r',f(model(g).r),i));
+      note=on?'전체는 양의 상관이지만 각 집단 안에서는 음의 상관입니다. 집단 간 수준 차이가 섞여 있으므로 전체 r만으로 X가 Y를 증가시킨다고 말할 수 없습니다.':'전체 추세는 오른쪽 위를 향합니다. 점을 이동하지 않고 집단 정보만 더해 보세요.';
+    }
+  }
+  $('legend').innerHTML=legend;$('headline').textContent=head;
+  $('prompt').textContent=prompt;$('interpret').textContent=note;
+}
+document.addEventListener('lab-reset',reset);
+window.addEventListener('resize',render);
+document.querySelector('[data-ui=large]').addEventListener('click',()=>requestAnimationFrame(render));
+reset();
+</script></body></html>
