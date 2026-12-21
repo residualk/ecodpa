@@ -53,9 +53,53 @@ def distribution(page,id,params,points,reference):
     assert not problems,json.dumps(problems)
     return r
 def interval_case(page,id,p,a,b,expected):
-    r=page.evaluate("""([id,p,a,b])=>{const d=DISTS[id],r=d.xr(p);return {prob:calcProb(d,p,r[0],r[1],a,b),ends:endInfo(d,r[0],r[1],a,b)}}""",[id,p,a,b])
-    close(r["prob"],expected,2e-5,"interval probability")
-    return r
+    prob=page.evaluate("([id,p,a,b])=>probability({id,p},a,b)",[id,p,a,b])
+    close(prob,expected,2e-5,"interval probability")
+    return {"prob":prob}
+
+def distribution_controls(page):
+    def enter(key,value):
+        el=page.locator(f'[id="{key}"]')
+        el.fill(str(value))
+        el.press("Tab")
+    def result():
+        return page.inner_text("#readout")
+    assert page.input_value('[id="0_sigmaR"]')=="1"
+    assert "68.27%" in result()
+    enter("b",2)
+    enter("a",0)
+    assert "47.72%" in result() and "법칙" not in result()
+    enter("a",-2)
+    assert "95.45%" in result() and "95% 법칙" in result()
+    for bad in [0,-1]:
+        enter("0_sigma",bad)
+        assert page.evaluate("single.normal.p.sigma")==1
+    enter("0_sigma",0.8)
+    enter("a",-0.8)
+    enter("b",0.8)
+    page.get_by_text("기준 곡선 저장").click()
+    enter("0_sigma",1.8)
+    assert "34.33%" in result() and "68.27%" in result()
+    page.select_option("#mode","2")
+    enter("0_mu",3)
+    assert "95.45%" in result()
+    page.select_option("#mode","1")
+    assert "68.27%" in result()
+    page.click("#tab-compare")
+    assert result().count("법칙")==1
+    enter("1_mu",0)
+    assert result().count("법칙")==2
+    page.select_option("#dist1","binomial")
+    assert page.locator("#chart svg").count()==2
+    page.click("#cdf")
+    assert page.locator("#chart svg").count()==1
+    page.click("#tab-binomial")
+    assert "80.33%" in result() and "법칙" not in result()
+    page.select_option("#extra","f")
+    page.locator('#bounds input[type=checkbox]').check()
+    assert "100.00%" in result()
+    return {"intervals":"fixed, standardized, shifted, mixed, infinite"}
+
 def standard_case(page,avg,n,values):
     page.locator("#tab-cmp").click()
     page.locator("#m-avg" if avg else "#m-one").click()
@@ -307,12 +351,13 @@ try:
                 ("poisson",{"lambda":20},[0,10,20,30,50],stats.poisson(20))]
             for id,params,points,ref in cases:
                 check(file,f"{id} {params}",lambda id=id,params=params,points=points,ref=ref:distribution(page,id,params,points,ref))
+            check(file,"interval controls",lambda:distribution_controls(page))
             for id,p,a,b,expected in [
                 ("normal",{"mu":0,"sigma":1},-1,1,stats.norm.cdf(1)-stats.norm.cdf(-1)),
                 ("binomial",{"n":10,"p":.3},2,5,stats.binom.cdf(5,10,.3)-stats.binom.cdf(1,10,.3)),
                 ("chisq",{"k":1},.01,1,stats.chi2.cdf(1,1)-stats.chi2.cdf(.01,1)),
                 ("beta",{"a":.5,"b":.5},.1,.9,stats.beta.cdf(.9,.5,.5)-stats.beta.cdf(.1,.5,.5)),
-                ("f",{"d1":1,"d2":1},0,5,1.0)]:
+                ("f",{"d1":1,"d2":1},0,5,stats.f.cdf(5,1,1))]:
                 check(file,f"{id} interval {a}..{b}",lambda id=id,p=p,a=a,b=b,expected=expected:interval_case(page,id,p,a,b,expected))
             check(file,"browser errors",lambda:no_errors(errors))
             page.close()
@@ -395,4 +440,4 @@ finally:
 actual_files={r["file"] for r in results}
 if actual_files!=expected_files:
     print("MODEL COVERAGE MISMATCH", sorted(expected_files-actual_files), sorted(actual_files-expected_files))
-raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=115))
+raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=116))
