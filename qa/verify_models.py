@@ -402,6 +402,57 @@ def threshold_cost(page,fp,fn):
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
+        file="correlation.html"
+        if wanted(file):
+            page,errors=load(browser,file,"typeof model==='function'")
+            def verify_pairs(rows):
+                result=page.evaluate("rows=>model(rows)",rows)
+                n=len(rows)
+                if n<2:
+                    assert result["cov"] is None and result["r"] is None
+                    return {"n":n}
+                x,y=zip(*rows)
+                # Pairwise differences avoid reusing the lab's centered sum formula.
+                cov=sum((x[i]-x[j])*(y[i]-y[j]) for i in range(n) for j in range(i))/(n*(n-1))
+                close(result["cov"],cov,1e-9,"covariance")
+                if min(statistics.stdev(x),statistics.stdev(y))==0:
+                    assert result["r"] is None
+                else:
+                    close(result["r"],float(stats.pearsonr(x,y)[0]),1e-12,"Pearson r")
+                no_errors(errors)
+                return {"cov":cov,"r":result["r"]}
+            for name,rows in [
+                ("linear",[[1,2],[2,4],[3,6]]),
+                ("scale",[[1,200],[2,400],[3,600]]),
+                ("negative",[[1,-2],[2,-4],[3,-6]]),
+                ("quadratic",[[x,x*x] for x in range(-2,3)]),
+                ("constant x",[[2,1],[2,7]]),("constant y",[[2,1],[4,1]]),
+                ("single",[[2,1]]),("empty",[]),
+                ("asymmetric",[[-3,4],[5,-9],[1,11],[4,60]])]:
+                check(file,name,lambda rows=rows:verify_pairs(rows))
+            def correlation_controls():
+                a,b=page.evaluate("[original,other]")
+                close(verify_pairs(a)["r"],verify_pairs(b)["r"],1e-12,"same raw r")
+                assert a!=b
+                page.locator("nav button").nth(1).click()
+                page.fill("#y","60000")
+                page.press("#y","Enter")
+                for button in page.locator("#steps button").all():
+                    button.click()
+                rows=page.evaluate("rows")
+                assert rows[4]==[5,60000]
+                verify_pairs(rows)
+                products=[(x-4.5)*(y-48750) for x,y in rows]
+                assert page.evaluate("model(rows).parts.map(p=>p.product)")==products
+                assert "46,428.5714" in page.inner_text("#metrics")
+                page.click("[data-ui=reset]")
+                page.locator("nav button").nth(2).click()
+                page.locator("#currency button").last.click()
+                assert page.inner_text("#more").count("0.7381")==2
+                assert "4.4286" in page.inner_text("#more")
+                return no_errors(errors)
+            check(file,"raw pairs, moved products and units",correlation_controls)
+            page.close()
         file="data-distribution.html"
         if wanted(file):
             page,errors=load(browser,file,"typeof model==='function'")
@@ -551,4 +602,4 @@ finally:
 actual_files={r["file"] for r in results}
 if actual_files!=expected_files:
     print("MODEL COVERAGE MISMATCH", sorted(expected_files-actual_files), sorted(actual_files-expected_files))
-raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=123))
+raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=133))
