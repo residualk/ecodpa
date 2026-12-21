@@ -402,6 +402,55 @@ def threshold_cost(page,fp,fn):
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
+        file="sampling-bias.html"
+        if wanted(file):
+            page,errors=load(browser,file,"typeof draw==='function' && !!document.querySelector('#plot rect')")
+            def verify_survey(k,n):
+                d=page.evaluate("([k,n])=>draw(k,n,generator(492))",[k,n])
+                a=d["got"]
+                contact=d["contact"]
+                cap=[[375000,375000,125000,125000],[125000]*4,[75000,75000,100000,100000],
+                     [0,250000,125000,125000],[375000,375000,0,0]][k]
+                assert sum(a)==n and all(0<=x<=y for x,y in zip(a,cap))
+                if k==2:
+                    assert sum(contact)>n
+                    assert all(0<=c-x<=y for c,x,y in zip(contact,a,[300000,300000,25000,25000]))
+                else:
+                    assert a==contact
+                import numpy as np
+                vals=np.repeat([140,260,340,460],a)
+                close(d["mean"],float(vals.mean()),1e-9,"raw mean")
+                if k==4:
+                    assert d["post"] is None and d["groups"][1] is None
+                else:
+                    close(d["post"],float((3*vals[vals<300].mean()+vals[vals>300].mean())/4),1e-9,"post")
+                if n==1000000:
+                    assert a==cap and d["mean"]==250
+                return dict(counts=a,mean=d["mean"],post=d["post"])
+            for k,n in [(0,100),(0,1000000),(1,5000),(2,5000),(2,350000),(3,5000),(4,5000)]:
+                check(file,f"actual income records {k}/{n}",lambda k=k,n=n:verify_survey(k,n))
+            def reference_survey():
+                pop,sample,missing=page.evaluate("""()=>[[8,0,2,0],[5,0,5,0],[0,0,4,0]].map(a=>estimate(a,[100,100,300,300],.8))""")
+                assert pop["mean"]==140 and sample["mean"]==200 and sample["post"]==140
+                assert missing["post"] is None and missing["groups"][0] is None
+                assert page.evaluate("""()=>{try{draw(2,350001,generator(1));return false}catch(e){return e instanceof RangeError}}""")
+                return sample
+            check(file,"80/20, missing A, capacity",reference_survey)
+            def compare_survey():
+                page.click("nav button:nth-child(3)")
+                page.click("#many")
+                for v,s in page.evaluate("series.map(v=>[v,stats(v)])"):
+                    assert len(v)==300
+                    close(s["bias"],statistics.mean(v)-250,1e-9,"bias")
+                    close(s["sd"],statistics.stdev(v),1e-9,"sd")
+                page.click("nav button:nth-child(4)")
+                page.select_option("#scenario",index=2)
+                assert "보정 불가" in page.inner_text("#metrics")
+                page.click("[data-ui=reset]")
+                assert page.evaluate("tab===0 && round===0 && !repeat && series[0].length===1")
+                return no_errors(errors)
+            check(file,"paired experiment and reset",compare_survey)
+            page.close()
         file="least-squares.html"
         if wanted(file):
             page,errors=load(browser,file,"typeof fit==='function'")
@@ -664,4 +713,4 @@ finally:
 actual_files={r["file"] for r in results}
 if actual_files!=expected_files:
     print("MODEL COVERAGE MISMATCH", sorted(expected_files-actual_files), sorted(actual_files-expected_files))
-raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=140))
+raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=149))

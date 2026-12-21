@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>표본추출과 선택편향</title>
+<link rel="stylesheet" href="templates/lab-ui.css">
+<style>
+body{word-break:keep-all;font-variant-numeric:tabular-nums}
+.lab{max-width:1450px}
+[hidden]{display:none!important}
+nav,.pair{display:flex;gap:6px;flex-wrap:wrap}
+nav{margin:9px 0}
+button,select{background:white;color:inherit;border:1px solid #abc4c5;border-radius:5px;padding:8px;min-height:36px}
+button:hover{border-color:#087d80}
+main button[aria-pressed=true],#run{background:#066e71;color:white}
+.lab-actions [aria-pressed=true]{background:#fff;color:var(--ink)}
+main .lab-panel{max-height:none!important;overflow:visible;padding:12px}
+.layout{display:grid;grid-template-columns:26% minmax(0,1fr);gap:8px;align-items:start}
+h2,summary{color:#06696c}summary{cursor:pointer;font-weight:bold}
+#ask{font-size:1.13rem;font-weight:700}
+select,#run{width:100%;margin:5px 0 10px}
+.pair button{flex:1}
+.box,#note,.metric{background:#e8f5f3;border-radius:5px;padding:9px;margin:8px 0}
+#note{border-left:3px solid var(--accent);margin-bottom:0}
+.metric{margin:0;flex:1;min-width:0}
+.metric b{display:block;font-size:1.4rem;color:#06696c}
+.metric:last-child{background:#fff2e6}
+.metric:last-child b{color:#a6440d}
+#plot{width:100%;height:290px}
+#table{margin:6px 0}
+small{font-size:1rem;color:var(--muted)}
+.lab-details{padding:10px;background:white;border:1px solid var(--line);border-radius:6px}
+#guide{margin:12px 0}
+@media(max-width:999px){.layout{grid-template-columns:220px minmax(0,1fr)}main .lab-panel{padding:8px}#plot{height:280px}}
+@media(max-width:679px){.layout{grid-template-columns:minmax(0,1fr)}nav{display:grid;grid-template-columns:1fr 1fr}#plot{height:290px}.metric b{font-size:1.14rem}#table td,#table th{padding:4px 1px}}
+</style></head><body>
+<header class="lab-header"><h1>경제자료 처리 및 분석 · 표본추출과 선택편향</h1>
+<div class="lab-actions"><button data-ui="detail" aria-pressed="false">상세 보기</button><button data-ui="large" aria-pressed="false">큰 글자</button><button data-ui="reset">초기화</button><button data-ui="full">전체 화면</button></div></header>
+<main class="lab">
+<div id="ask">작은 무작위표본과 큰 편향표본 중 어느 쪽이 모집단에 가까울까?</div>
+<nav aria-label="실험 선택"><button>① 누가 포함될까?</button><button>② 표본크기와 변동</button><button>③ 100명 vs 5,000명</button><button>④ 사후층화</button></nav>
+<div class="layout">
+<section class="lab-panel">
+<h2>가상 모집단 · 100만 명</h2>
+<table><thead><tr><th>집단</th><th>비중</th><th>월평균 소득</th></tr></thead>
+<tbody><tr><th>A</th><td>75%</td><td>200만 원</td></tr><tr><th>B</th><td>25%</td><td>400만 원</td></tr></tbody></table>
+<div class="box">참평균　<strong>250만 원</strong> · 비복원추출</div>
+<div id="choice"><label for="method">조사 방식</label><select id="method"><option>단순무작위추출</option><option>편의추출</option><option>차등 응답</option></select></div>
+<div id="cases" hidden><label for="scenario">편의추출 명단 · 최종 5,000명</label><select id="scenario"><option>집단 비중만 왜곡</option><option>A에서 고소득자만 포함</option><option>B집단 누락</option></select></div>
+<div id="size"><label for="n">최종 표본크기 n</label><select id="n"><option value="100">100명</option><option value="500">500명</option><option value="1000">1,000명</option><option value="5000">5,000명</option><option value="10000">10,000명</option></select></div>
+<p id="rule"></p><div id="guide" class="box"></div>
+<div id="modes" class="pair"><button id="once">한 번의 표본</button><button id="many">반복 분포</button></div>
+<button id="run"></button><small id="status" role="status"></small>
+</section>
+<section class="lab-panel">
+<h2 id="heading"></h2>
+<div class="pair" id="metrics"></div>
+<svg id="plot" role="img" aria-labelledby="heading"></svg>
+<div id="table"></div><div id="note" aria-live="polite"></div>
+</section></div>
+<details class="lab-details"><summary>조사 설계와 계산 예 · 편향, 표준편차, 사후층화</summary>
+<p>월소득 단위는 만 원이다. A 75만 명은 140과 260, B 25만 명은 340과 460에 각각 절반씩 분포한다. 참평균은 0.75 × 200 + 0.25 × 400 = 250이다. 한 조사에서 같은 사람은 한 번만 뽑고, 다음 조사에서는 전체 명단을 복구한다. 난수 시드를 고정해 초기화하면 같은 순서로 재현된다.</p>
+<p>단순무작위는 전체에서, 편의추출은 접근 가능한 명단(A·B 각 25만 명)에서 무작위로 뽑고 모두 응답한다. 명단 내 각 집단은 두 소득이 절반씩이다. 차등 응답은 전체를 무작위 순서로 접촉한다. 각 소득층에서 응답할 사람의 비율을 A 20%, B 80%로 고정해 두고 n명이 응답하면 멈춘다. 최종 포함에는 접촉과 응답이 모두 필요하다. 응답 가능자 중 B는 20만/35만이다.</p>
+<p>한 번의 오차 = 추정치 − 250. R회 추정치의 평균을 m이라 하면 실험 편향은 m − 250, 실험 표준편차는 √[Σ(추정치 − m)²/(R − 1)]이다. 표시 범위(180~380)를 벗어나면 양 끝에 표시하며 수치 계산에는 원래 값을 쓴다. 반복 분포는 각 행의 가장 높은 막대를 같은 높이로 표시한다. 두 분포의 가로 폭을 비교한다. 이론상 단순무작위 표본평균의 표준오차는 모집단 표준편차(분모 N) × √[(N − n)/(N − 1)] / √n이다. 전수조사에서는 0이다.</p>
+<p>사후층화 평균 = 0.75 × A 표본평균 + 0.25 × B 표본평균. 집단 평균이 200과 400이고 표본이 반반이면 단순평균은 300, 보정 후 250이다. 개인별 상대 가중치는 모집단 비중 ÷ 표본 비중이다. 가중치 차이가 크면 소수의 관측값에 민감해져 변동이 커질 수 있다. 두 집단이 모두 관측되고 각 집단 내부에서도 대표성이 있어야 한다.</p>
+<p>④의 두 번째 명단은 A의 260만 원 소득자 25만 명과 B 전체다. 세 번째는 A 전체만 포함한다. 집단이 빠진 경우 그 평균을 추측하지 않는다. 좁은 신뢰구간이 대표성까지 보장할까?</p>
+</details></main>
+<script src="templates/lab-ui.js"></script>
+<script>
+const $=id=>document.getElementById(id), tabs=[...document.querySelectorAll('nav button')];
+const incomes=[140,260,340,460], population=[375000,375000,125000,125000];
+const frames=[population,[125000,125000,125000,125000],population,[0,250000,125000,125000],[375000,375000,0,0]];
+const sum=a=>a.reduce((x,y)=>x+y,0), fmt=x=>x==null?'보정 불가':x.toFixed(2), num=x=>x.toLocaleString('ko-KR');
+function estimate(counts,values=incomes,p=.75){
+  const [a,b,c,d]=counts, A=a+b,B=c+d;
+  const x=a*values[0]+b*values[1],y=c*values[2]+d*values[3];
+  return {mean:(x+y)/(A+B),post:A&&B?p*x/A+(1-p)*y/B:null,groups:[A?x/A:null,B?y/B:null]};
+}
+function generator(seed){
+  return ()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296};
+}
+// Each cell holds the remaining number of people with identical group, income and response.
+function draw(mode,n,rng){
+  const pool=frames[mode].slice(), got=[0,0,0,0], contact=[0,0,0,0];
+  if(mode===2)pool.splice(0,4,75000,75000,100000,100000,300000,300000,25000,25000);
+  let left=sum(pool);
+  if(!Number.isInteger(n)||n<1||n>sum(pool.slice(0,4)))throw RangeError('응답 가능 인원 초과');
+  for(let i=0;i<n;){
+    let ticket=Math.floor(rng()*left--),j=0;
+    while(ticket>=pool[j])ticket-=pool[j++];
+    pool[j]--;contact[j%4]++;
+    if(j<4){got[j]++;i++}
+  }
+  return {got,contact,...estimate(got)};
+}
+function stats(v){
+  const m=sum(v)/v.length;
+  return {m,bias:m-250,sd:v.length>1?Math.sqrt(sum(v.map(x=>(x-m)**2))/(v.length-1)):null};
+}
+let tab,repeat,round,data,rows,series;
+function experiment(){
+  const method=$('method').selectedIndex,n=+$('n').value,scenario=$('scenario').selectedIndex;
+  const mode=tab===3?[1,3,4][scenario]:method;
+  const specs=tab===0?[[mode,n]]:tab===1?[[mode,100],[mode,n]]:tab===2?[[0,100],[1,5000]]:[[mode,5000]];
+  rows=specs.map(([k,size])=>['무작위','편의','차등','편의','편의'][k]+' '+num(size)+'명');
+  if(tab===3)rows=['단순평균','사후층화'];
+  const rng=generator(831+round*1009);
+  series=rows.map(()=>[]);
+  for(let i=0;i<(repeat?300:1);i++){
+    data=specs.map(([k,size])=>draw(k,size,rng));
+    data.forEach((d,j)=>series[j].push(d.mean));
+    if(tab===3&&data[0].post!=null)series[1].push(data[0].post);
+  }
+  $('choice').hidden=tab>=2;$('size').hidden=tab>=2;$('cases').hidden=tab!==3;
+  $('modes').hidden=tab===0;
+  $('n').options[0].disabled=tab===1;
+  $('size').querySelector('label').textContent=tab===1?'100명과 비교할 표본크기 n':'최종 표본크기 n';
+  $('rule').textContent=tab===2?'전체에서 100명, 접근 가능한 명단에서 5,000명을 뽑습니다. 두 조건이 함께 바뀝니다.':
+    ['전체에서 무작위로 뽑습니다. 모두 응답합니다.','A·B 각 25만 명에게만 접근할 수 있습니다. 모두 응답합니다.','전체에서 무작위로 접촉합니다. A의 20%, B의 80%가 응답 가능한 사람입니다.','A는 월 260만 원인 25만 명만, B는 전원이 명단에 있습니다.','A 75만 명에게만 접근할 수 있습니다.'][mode];
+  $('guide').textContent='먼저 예측해 보세요. '+['어느 단계에서 B의 비중이 달라질까요?','n을 늘리면 분포의 중심과 폭이 어떻게 달라질까요?','어느 쪽이 250에 더 가깝고, 어느 쪽이 덜 흔들릴까요?','같은 표본에서 비중만 바꾸면 250에 가까워질까요?'][tab];
+  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
+  $('once').setAttribute('aria-pressed',!repeat);$('many').setAttribute('aria-pressed',repeat);
+  $('run').textContent=repeat?'300회 다시 실험':'한 번 더 뽑기';
+  $('status').textContent=(repeat?'300회 반복 조사':'한 번의 조사')+' · 실험 '+(round+1);
+  render(mode);
+}
+const teal='#087d80',orange='#bd571e',ink='#153b45';
+function render(mode){
+  const d=data[0], summaries=series.map(v=>v.length?stats(v):null);
+  $('heading').textContent=tab===0?'조사 단계별 집단 구성 · A와 B의 비중':(repeat?'300회 분포 · 구간 폭 2만 원, 행별 최고 빈도 기준':'이번 표본의 추정치')+' · 월소득(만 원)';
+  const card=(label,value)=>'<div class="metric">'+label+'<b>'+value+'</b></div>';
+  $('metrics').innerHTML=tab===0?card('모집단 평균','250만 원')+card('이번 표본평균',fmt(d.mean)+'만 원'):
+    rows.map((r,i)=>card(r+(repeat?' · 300회 평균':''),summaries[i]?fmt(summaries[i].m)+'만 원':'보정 불가')).join('');
+  const line=(a,tag='td')=>'<tr>'+a.map(x=>'<'+tag+'>'+x+'</'+tag+'>').join('')+'</tr>';
+  let note='',table='';
+  if(tab===0){
+    table=line(['최종 표본','A '+num(sum(d.got.slice(0,2)))+'명','B '+num(sum(d.got.slice(2)))+'명','오차 '+fmt(d.mean-250)]);
+    note=['전체를 대상으로 해도 한 번의 표본에서 B의 비중은 25%와 다를 수 있습니다.','접근 가능한 명단에서 이미 B의 비중이 50%입니다. 명단에서 무작위로 뽑아도 이 차이가 남습니다.','접촉한 사람 중 응답한 사람만 남습니다. 응답 가능한 사람 중 B의 비중은 약 57.1%입니다.'][mode];
+  }else{
+    table=line(repeat?['조건','평균','실험 편향','표준편차']:['조건','추정치','오차','절대오차'],'th');
+    summaries.forEach((s,i)=>table+=line([rows[i],...(s?[fmt(s.m),fmt(s.bias),fmt(repeat?s.sd:Math.abs(s.bias))]:['—','—','—'])]));
+    if(tab===3){
+      note=mode===4?'B의 평균을 알 수 없어 보정할 수 없습니다. 누락된 평균을 0으로 넣지 않습니다.':
+        (mode===3?'A 평균이 260으로 치우쳐 보정해도 이론상 295에 모입니다.':'집단 내 대표성이 유지되면 보정 후 이론상 250에 모입니다.')+
+        (repeat?' 가중치 차이가 크면 변동이 커질 수 있습니다.':' 이번 A·B 평균은 '+d.groups.map(fmt).join(' · ')+', 상대 가중치는 '+[.75,.25].map((p,i)=>fmt(p*5000/(d.got[2*i]+d.got[2*i+1]))).join(' · ')+'입니다.');
+    }else if(repeat){
+      note=tab===1?'이론상 두 분포의 중심은 모두 '+['250','300','약 314.29'][mode]+'만 원입니다. n이 커지면 분포의 폭이 줄어듭니다.':
+        '편의표본은 300 부근에 좁게 모입니다. 반복할 때 덜 흔들려도 참평균과의 차이는 남습니다.';
+    }else{
+      const [a,b]=summaries.map(s=>Math.abs(s.bias));
+      note=(Math.abs(a-b)<1e-9?'이번에는 절대오차가 같습니다.':'이번에는 '+rows[+(b<a)]+' 쪽이 250에 더 가깝습니다.')+' 한 번의 결과로 우열을 정할 수 없습니다. 반복 분포를 확인하세요.';
+    }
+  }
+  $('table').innerHTML='<table>'+table+'</table>';$('note').textContent=note;
+  plot();
+}
+function plot(){
+  const svg=$('plot'),w=svg.clientWidth,h=svg.clientHeight,f=parseFloat(getComputedStyle(document.body).fontSize);
+  let out='';
+  function label(x,y,t,anchor='start',color=ink){out+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+color+'" font-size="'+f+'">'+t+'</text>'}
+  function rect(x,y,W,H,color){out+='<rect x="'+x+'" y="'+y+'" width="'+W+'" height="'+H+'" fill="'+color+'"/>'}
+  function dash(x,y,end){out+='<path d="M'+x+' '+y+'V'+end+'" stroke="'+ink+'" stroke-width="1.6" stroke-dasharray="5 4"/>'}
+  if(tab===0){
+    const d=data[0],mode=$('method').selectedIndex;
+    [population,frames[mode],d.contact,d.got].forEach((a,i)=>{
+      const n=sum(a),p=(a[0]+a[1])/n,y=20+i*(h-12)/4;
+      label(2,y,['모집단','추출 명단','접촉자','최종 응답자'][i]+'  '+num(n)+'명');
+      label(w-2,y,'A '+(100*p).toFixed(1)+'%  ·  B '+(100-100*p).toFixed(1)+'%','end');
+      rect(0,y+8,w*p,25,teal);rect(w*p,y+8,w*(1-p),25,orange);
+      if(w*p>24)label(w*p/2,y+25,'A','middle','white');
+      if(w*(1-p)>24)label(w*(1+p)/2,y+25,'B','middle','white');
+      dash(.75*w,y+4,y+38);
+    });
+    label(1,h-3,'점선은 모집단의 A 비중 75%');
+  }else{
+    const X=v=>20+(w-40)*(v-180)/200;
+    label(X(250),17,'참평균 250','middle');
+    if(!repeat)dash(X(250),22,h-30);
+    series.forEach((v,i)=>{
+      const base=25+(i+1)*(h-56)/2,color=i?orange:teal,top=base-(h-56)/2;
+      rect(20,base,w-40,1,'#acbebe');
+      label(4,top+18,rows[i],'start',color);
+      if(!v.length){label(w/2,base-24,'보정 불가','middle');return}
+      if(repeat){
+        const bins=Array(100).fill(0);
+        v.forEach(t=>bins[Math.max(0,Math.min(99,Math.floor((t-180)/2)))]++);
+        const peak=Math.max(...bins);
+        label(w-3,top+18,'최고 '+peak+'회','end',color);
+        bins.forEach((k,j)=>{const height=k*(base-top-32)/peak;rect(X(180+2*j),base-height,(w-40)/100,height,color)});
+      }else{
+        const x=Math.max(28,Math.min(w-28,X(v[0])));rect(Math.min(X(250),x),base-31,Math.abs(x-X(250)),3,color);
+        out+='<circle cx="'+x+'" cy="'+(base-30)+'" r="6" fill="'+color+'"/>';
+        rect(x-28,base-59,56,19,'white');label(x,base-44,fmt(v[0]),'middle',color);
+      }
+    });
+    if(repeat)dash(X(250),22,h-30);
+    for(const t of [180,220,260,300,340,380])label(X(t),h-10,t,'middle');
+  }
+  svg.innerHTML=out;
+}
+function refresh(){round=0;experiment()}
+function selectTab(i){
+  tab=i;repeat=i===1;
+  if(i===1&&$('n').value==='100')$('n').value='5000';
+  refresh();
+}
+function reset(){$('method').selectedIndex=0;$('scenario').selectedIndex=0;$('n').value='100';selectTab(0)}
+tabs.forEach((b,i)=>b.onclick=()=>selectTab(i));
+for(const id of ['method','scenario','n'])$(id).onchange=refresh;
+$('once').onclick=()=>{repeat=false;refresh()};
+$('many').onclick=()=>{repeat=true;refresh()};
+$('run').onclick=()=>{round++;experiment()};
+document.addEventListener('lab-reset',reset);
+document.querySelector('[data-ui=large]').addEventListener('click',()=>requestAnimationFrame(plot));
+reset();new ResizeObserver(plot).observe($('plot'));
+</script></body></html>
