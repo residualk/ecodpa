@@ -402,6 +402,68 @@ def threshold_cost(page,fp,fn):
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
+        file="least-squares.html"
+        if wanted(file):
+            page,errors=load(browser,file,"typeof fit==='function'")
+            def verify_fit(xs,ys):
+                import numpy as np
+                actual=page.evaluate("p=>fit(...p)",[xs,ys])
+                if len(set(xs))==1:
+                    assert actual["b"] is None and actual["a"] is None
+                    return "unidentified slope"
+                design=np.column_stack([np.ones(len(xs)),xs])
+                a,b=np.linalg.lstsq(design,ys,rcond=None)[0]
+                e=ys-design@[a,b]
+                sst=sum((v-statistics.mean(ys))**2 for v in ys)
+                for name,value in dict(a=a,b=b,sst=sst,sse=e@e,explained=sst-e@e).items():
+                    close(actual[name],value,1e-8,name)
+                for u,v in zip(actual["e"],e,strict=True):
+                    close(u,v,1e-9,"residual")
+                close(sum(actual["e"]),0,1e-9,"sum e")
+                close(np.dot(actual["e"],xs),0,1e-8,"sum xe")
+                if sst:
+                    close(actual["r2"],1-e@e/sst,1e-12,"R²")
+                else:
+                    assert actual["r2"] is None
+                return actual
+            for xs,ys in [([1,2,3],[2,2,5]),([2,2,2],[1,2,4]),([2,4,7],[5,5,5]),
+                          ([1,4,7],[5,-1,-7]),([-7,0,1,19],[22,0,9,4]),
+                          (list(range(5,41,5)),[1700,1960,1710,2140,1900,2300,2040,2250])]:
+                check(file,f"OLS {xs} {ys}",lambda:verify_fit(xs,ys))
+
+            def explore_lines():
+                def enter(key,value):
+                    page.fill("#"+key,str(value))
+                    page.press("#"+key,"Enter")
+                tabs=page.locator("nav button")
+                tabs.nth(1).click()
+                assert "359,400" in page.inner_text("#metrics")
+                enter("bn",10)
+                assert page.input_value("#an")=="1775"
+                assert "175,400" in page.inner_text("#metrics") and "15,625" in page.inner_text("#example")
+                enter("bn",14)
+                page.click("#reveal")
+                assert "160,600" in page.inner_text("#metrics")
+                assert "13.761905" in page.inner_text("#note") and "160,540.4762" in page.inner_text("#note")
+                page.select_option("#mode","fixed")
+                enter("an",2000)
+                page.click("#reveal")
+                close(page.evaluate("minimum().b"),17/6,1e-12,"fixed minimum")
+                for a,b in [(1400,-6),(2150,26)]:
+                    enter("an",a)
+                    enter("bn",b)
+                    truth=sum((v-a-b*u)**2 for u,v in zip(range(5,41,5),[1700,1960,1710,2140,1900,2300,2040,2250]))
+                    assert f"{truth:,}" in page.inner_text("#metrics")
+                tabs.nth(2).click()
+                for unit in ("1","10000"):
+                    page.select_option("#scale",unit)
+                    assert "1,965.6만 원" in page.inner_text("#metrics") and "0.5533" in page.inner_text("#metrics")
+                assert "0.00137619" in page.inner_text("#metrics")
+                page.click('[data-ui="reset"]')
+                assert page.input_value("#bn")=="0" and page.input_value("#mode")=="auto"
+                return no_errors(errors)
+            check(file,"exploration, fixed minimum, boundaries, units and reset",explore_lines)
+            page.close()
         file="correlation.html"
         if wanted(file):
             page,errors=load(browser,file,"typeof model==='function'")
