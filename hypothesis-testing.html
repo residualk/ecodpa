@@ -87,10 +87,24 @@ html.compact .ht .verdict{font-size:18px;padding:6px}
 html.compact .ht input[type=number]{font-size:16px;padding:4px 6px}
 html.compact .ht .seg button{font-size:14px;padding:4px 8px}
 }
-</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button></div><script id="compact-ui-js">(function(){var d=document.documentElement,b=document.getElementById('compact-toggle');d.classList.add('compact');b.addEventListener('click',function(){var on=d.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});})();</script><div class="ht" id="app">
+</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button><button id="large">큰 글자</button><button id="clearAll">초기화</button><button id="full">전체 화면</button></div>
+<style>
+#compact-toolbar{flex-wrap:wrap;height:auto!important}
+.ht .steps{display:flex;flex-wrap:wrap;gap:4px}
+.ht .steps button{flex:auto;font-size:16px;padding:7px}
+.ht .steps [aria-pressed=true]{background:#086b66;color:white}
+.ht .main canvas{min-height:0;flex:1 1 auto;object-fit:contain}
+.ht .main .cap{height:auto;flex:none;max-height:none;overflow:visible}
+.ht .side{overflow:auto}
+.compact .more,[hidden]{display:none!important}
+.large .ht :is(button,label,.row,.cap,.row span,input){font-size:19px!important}
+@media(min-width:901px){.ht .pane{flex-direction:row-reverse}}
+@media(max-width:900px){.ht .main canvas{flex:none}.ht .steps button{font-size:13px}.ht .grid2{grid-template-columns:1fr}.ht .side{overflow:visible}.ht .main{order:1}.ht .side{display:contents}.ht .side .card:last-child{order:2}.ht .pane{gap:6px}.ht .card{padding:7px}}
+@media(min-width:680px) and (max-width:900px){.ht .pane:not([hidden]){flex-direction:row-reverse}.ht .side{display:flex;flex:0 0 240px}.ht .main{width:0;flex:1;order:0}}
+</style><script id="compact-ui-js">(function(){var d=document.documentElement,b=document.getElementById('compact-toggle');d.classList.add('compact');b.addEventListener('click',function(){var on=d.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});})();</script><div class="ht" id="app">
 <div class="hold"><div class="stage">
 <header class="top">
-  <div><div class="eyebrow">경제자료 처리 및 분석 · 가설검정</div><h1>차이는 우연일까 — 가설검정 시뮬레이터</h1></div>
+  <div><div class="eyebrow">경제자료 처리 및 분석 · 가설검정</div><h1>가설검정 · 같은 관측값에서 n이나 α만 바꾸면?</h1></div>
   <nav class="tabs"><button data-tab="t1" class="on">① 동전 실험</button><button data-tab="t2">② 평균 검정</button><button data-tab="t3">③ 두 집단 비교</button><button data-tab="t4">④ 오류와 검정력</button></nav>
   <button class="theme" data-act="theme" aria-label="밝은 화면과 어두운 화면 바꾸기">화면 밝기</button>
 </header>
@@ -119,7 +133,7 @@ html.compact .ht .seg button{font-size:14px;padding:4px 8px}
 </section>
 
 <section class="pane" data-pane="t2" hidden>
-  <div class="main"><canvas data-c="c2" width="1040" height="640"></canvas><div class="cap" data-o="2cap"></div></div>
+  <div class="main"><div class="steps"><button data-step="0">⓪가설</button><button data-step="1">①귀무분포</button><button data-step="2">②관측값</button><button data-step="3">③p값</button><button data-step="4">④기각역</button><button data-step="5">⑤결론·전체</button></div><strong data-o="hyp"></strong><canvas data-c="c2" width="1040" height="640"></canvas><div class="cap" data-o="2cap"></div><div class="more" data-o="limits"></div></div>
   <aside class="side">
     <div class="card"><h2>사례</h2><div class="btns"><button data-pre="bat">배터리</button><button data-pre="life">생활비</button></div></div>
     <div class="card"><h2>설정</h2>
@@ -129,7 +143,7 @@ html.compact .ht .seg button{font-size:14px;padding:4px 8px}
         <div class="row"><label for="i2sd" data-o="2sdlab">모표준편차 σ</label><input id="i2sd" type="number" data-i="2sd" value="30" min="0" step="any"></div>
         <div class="row"><label for="i2known">모표준편차를 안다</label><input id="i2known" type="checkbox" data-i="2known" checked></div>
       </div>
-      <div class="row"><label for="i2x">표본평균</label><input id="i2x" type="range" data-i="2x"><b data-o="2x"></b></div>
+      <div class="row"><label for="i2x">표본평균</label><input id="i2x" type="range" data-i="2x"><input type="number" step="any" aria-label="관측 표본평균" data-i="mean"><b hidden data-o="2x"></b></div>
       <div class="row"><span>유의수준 α</span><div class="seg" data-seg="2alpha"><button data-v="0.1">10%</button><button data-v="0.05" class="on">5%</button><button data-v="0.01">1%</button></div></div>
       <div class="row"><span>검정 방향</span><div class="seg" data-seg="2dir"><button data-v="left">좌측</button><button data-v="two">양측</button><button data-v="right" class="on">우측</button></div></div>
     </div>
@@ -175,7 +189,7 @@ html.compact .ht .seg button{font-size:14px;padding:4px 8px}
   <div class="main"><canvas data-c="c4" width="1040" height="640"></canvas><div class="cap" data-o="4cap"></div></div>
   <aside class="side">
     <div class="card"><h2>설정</h2>
-      <p class="fix">배터리 사례 · 귀무가설의 평균 75 · 모표준편차 30 · 우측검정</p>
+      <p class="fix">배터리 사례 · 귀무가설의 평균 75 · 모표준편차 30 · 우측검정</p><button id="smallEffect">작은 효과 실험 · 실제 모평균 76시간</button><p class="fix">실제 모평균은 반복 추출을 위해 가정한 값이다. 관측 표본평균과 구별하자. n만 늘리면 검정력은 어떻게 될까?</p>
       <div class="row"><span>유의수준 α</span><div class="seg" data-seg="4alpha"><button data-v="0.1">10%</button><button data-v="0.05" class="on">5%</button><button data-v="0.01">1%</button></div></div>
       <div class="row"><label for="i4n">표본크기 n</label><input id="i4n" type="range" data-i="4n" min="25" max="400" step="25" value="100"><b data-o="4n"></b></div>
       <div class="row"><label for="i4mu1">실제 평균</label><input id="i4mu1" type="range" data-i="4mu1" min="75.5" max="90" step="0.5" value="81"><b data-o="4mu1"></b></div>
@@ -235,7 +249,7 @@ function initSimulator(root){
   var FONT='"IBM Plex Sans KR",-apple-system,"Malgun Gothic",sans-serif';
   function txt(g,s,x,y,o){o=o||{};g.font=(o.w||500)+' '+(o.s||17)+'px '+FONT;g.fillStyle=o.c||col('ink');g.textAlign=o.a||'center';g.textBaseline=o.b||'alphabetic';g.fillText(s,x,y);}
   function fmt(v,d){if(!isFinite(v))return '–';var s=v.toFixed(d==null?2:d);return s.replace('-','−');}
-  function pfmt(p){return p<0.0001?'0.0001 미만':Math.min(1,Math.max(0,p)).toFixed(4);}
+  function pfmt(p){return p<0.0001?'0.0001 미만':Math.min(1,Math.max(0,p)).toFixed(5);}
   function comma(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
   /* 밀도곡선 그리기: o={x0,x1,pdf,fills:[{a,b,c,al}],top,bot,left,right,ymax} */
   function density(g,o){var L=o.left,R=o.right,T=o.top,B=o.bot,X=function(v){return L+(v-o.x0)/(o.x1-o.x0)*(R-L)},Y=function(v){return B-v/o.ymax*(B-T)};
@@ -285,42 +299,64 @@ function initSimulator(root){
   /* ================= ② 평균 검정 ================= */
   var PRE={bat:{mu0:75,sd:30,n:100,xbar:80,alpha:0.05,dir:'right',known:true,unit:'시간'},life:{mu0:60,sd:15,n:25,xbar:69,alpha:0.05,dir:'two',known:false,unit:'만 원'}};
   var S2=JSON.parse(JSON.stringify(PRE.bat));
+  var step=0;
+  $$('[data-step]').forEach(b=>b.onclick=()=>{step=+b.dataset.step;draw2()});
+  document.querySelector('#large').onclick=()=>{document.documentElement.classList.toggle('large');DRAW[cur]()};
+  document.querySelector('#clearAll').onclick=()=>location.reload();
+  document.querySelector('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+  $('#smallEffect').onclick=()=>{$('[data-act="reset4"]').click();S4.mu1=76;$('#i4mu1').value=76;draw4()};
+
   function calc2(){var s=S2,se=s.sd/Math.sqrt(s.n),df=s.n-1,st=(s.xbar-s.mu0)/se,cdf=s.known?nCdf:function(v){return tCdf(v,df)},inv=s.known?nInv:function(p){return tInv(p,df)};
     var p=s.dir=='right'?cdf(-st):s.dir=='left'?cdf(st):2*cdf(-Math.abs(st));
     var c1=s.dir=='two'?inv(1-s.alpha/2):inv(1-s.alpha),c2=inv(1-s.alpha/2);
     var rej=p<=s.alpha;
     return {se:se,df:df,st:st,p:p,crit:c1,c2:c2,rej:rej,lo:s.xbar-c2*se,hi:s.xbar+c2*se,pdf:s.known?nPdf:function(v){return tPdf(v,df)}};}
-  function draw2(){var s=S2,r=calc2(),g=prep('c2'),W=SZ.c2[0],H=SZ.c2[1],L=40,R=W-40,T=70,B=H-190,nm=s.known?'z':'t';
-    var half=Math.max(4.6*r.se,r.crit*r.se*1.15,Math.abs(s.xbar-s.mu0)+r.c2*r.se)*1.05,x0=s.mu0-half,x1=s.mu0+half,pdf=function(x){return r.pdf((x-s.mu0)/r.se)/r.se},fills=[],rc=col('rust'),gc=col('green');
+  function draw2(){var s=S2,r=calc2(),g=prep('c2'),W=SZ.c2[0],H=SZ.c2[1],L=40,R=W-40,T=70,B=H-(s.dir==="two"?190:110),nm=s.known?'z':'t';
+    var half=Math.max(4.6*Math.max(r.se,s.sd/10),r.crit*r.se*1.15,Math.abs(s.xbar-s.mu0)+r.c2*r.se)*1.05,x0=s.mu0-half,x1=s.mu0+half,pdf=function(x){return r.pdf((x-s.mu0)/r.se)/r.se},fills=[],rc=col('rust'),gc=col('green');
     var cr=s.mu0+r.crit*r.se,cl=s.mu0-r.crit*r.se;
-    if(s.dir!='left')fills.push({a:s.dir=='two'?cr:cr,b:x1,c:rc,al:0.3});if(s.dir!='right')fills.push({a:x0,b:cl,c:rc,al:0.3});
+    var two=s.dir==='two',rightTail=s.dir==='right',pc=Math.round(100*(1-s.alpha));
+    $$('[data-step]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.step===step));
+    set('hyp','H₀ ∶ μ = '+s.mu0+'   ·   H₁ ∶ μ '+(two?'≠':rightTail?'>':'<')+' '+s.mu0+' '+s.unit+'   ·   α = '+(100*s.alpha)+'%');
+    set('limits',step===5?('SE = '+(s.known?'σ':'s')+' / √n · '+nm+' = ('+s.xbar+' − '+s.mu0+') / '+fmt(r.se,4)+' · '+(two?'':pc+'% 단측 '+(rightTail?'하한 '+fmt(s.xbar-r.crit*r.se,3):'상한 '+fmt(s.xbar+r.crit*r.se,3))+' · ')+pc+'% 양측 구간 ['+fmt(r.lo,3)+', '+fmt(r.hi,3)+']은 양측검정과 대응한다.'):'');
+    Object.entries({se:1,st:2,p:3,crit:4,ci:two?5:6,v:5}).forEach(([k,n])=>{
+      var e=$('[data-o="2'+k+'"]');(e.closest('.row')||e).hidden=step<n;
+    });
+    if(step===0){
+      txt(g,'평균이 '+s.mu0+s.unit+'보다 '+(two?'크거나 작을까?':rightTail?'클까?':'작을까?'),W/2,H/2,{s:34,c:col('ink')});
+      txt(g,'자료를 보기 전에 검정 방향과 유의수준을 정한다.',W/2,H/2+60,{s:23,c:col('ink-2')});
+    }else{
+
+if(step>=4){    if(s.dir!='left')fills.push({a:s.dir=='two'?cr:cr,b:x1,c:rc,al:0.3});if(s.dir!='right')fills.push({a:x0,b:cl,c:rc,al:0.3});}
     var d=Math.abs(s.xbar-s.mu0);
-    if(s.dir=='right')fills.push({a:s.xbar,b:x1,c:gc,al:0.5});else if(s.dir=='left')fills.push({a:x0,b:s.xbar,c:gc,al:0.5});else{fills.push({a:s.mu0+d,b:x1,c:gc,al:0.5});fills.push({a:x0,b:s.mu0-d,c:gc,al:0.5});}
+if(step>=3){    if(s.dir=='right')fills.push({a:s.xbar,b:x1,c:gc,al:0.5});else if(s.dir=='left')fills.push({a:x0,b:s.xbar,c:gc,al:0.5});else{fills.push({a:s.mu0+d,b:x1,c:gc,al:0.5});fills.push({a:x0,b:s.mu0-d,c:gc,al:0.5});}}
     var M=density(g,{x0:x0,x1:x1,pdf:pdf,fills:fills,left:L,right:R,top:T,bot:B,ymax:pdf(s.mu0)*1.12});
-    g.fillStyle=rc;if(s.dir!='left')g.fillRect(M.X(cr),B-4,R-M.X(cr),8);if(s.dir!='right')g.fillRect(L,B-4,M.X(cl)-L,8);
-    var tv=[],tl=[],ts=[];for(var k=-4;k<=4;k++){tv.push(s.mu0+k*r.se);tl.push(fmt(s.mu0+k*r.se,r.se<1?2:1));ts.push('('+(k>0?'+':'')+String(k).replace('-','−')+')');}
+if(step>=4){    g.fillStyle=rc;if(s.dir!='left')g.fillRect(M.X(cr),B-4,R-M.X(cr),8);if(s.dir!='right')g.fillRect(L,B-4,M.X(cl)-L,8);}
+    var tv=[],tl=[],ts=[];for(var k=-4;k<=4;k++){var stride=Math.max(1,Math.floor(half/(4*r.se)));if(innerWidth<=900 && k%2)continue;tv.push(s.mu0+k*stride*r.se);tl.push(fmt(s.mu0+k*stride*r.se,r.se<1?2:1));ts.push('('+(k>0?'+':'')+String(k*stride).replace('-','−')+')');}
     ticks(g,M,tv,tl,B,ts);txt(g,'표본평균 ('+s.unit+')  ·  괄호 안은 표준오차 단위',(L+R)/2,B+72,{s:15,c:col('ink-2')});
-    if(s.dir!='left'){vline(g,M.X(cr),T+40,B,rc,[7,5]);txt(g,'임계값 '+fmt(cr),M.X(cr)-8,T+62,{c:rc,a:'right',w:700,s:16});}
-    if(s.dir!='right'){vline(g,M.X(cl),T+40,B,rc,[7,5]);txt(g,'임계값 '+fmt(cl),M.X(cl)+8,T+62,{c:rc,a:'left',w:700,s:16});}
-    var ox=Math.max(L,Math.min(R,M.X(s.xbar)));vline(g,ox,T-6,B,col('ink'),null,3);
-    var right=ox<(L+R)/2+200;txt(g,'표본평균 '+fmt(s.xbar)+'   '+nm+' = '+fmt(r.st),ox+(right?8:-8),T+12,{a:right?'left':'right',w:700,s:18});
+if(step>=4){    if(s.dir!='left'){vline(g,M.X(cr),T+40,B,rc,[7,5]);txt(g,'임계값 '+fmt(cr),M.X(cr)-8,T+62,{c:rc,a:'right',w:700,s:16});}}
+if(step>=4){    if(s.dir!='right'){vline(g,M.X(cl),T+40,B,rc,[7,5]);txt(g,'임계값 '+fmt(cl),M.X(cl)+8,T+62,{c:rc,a:'left',w:700,s:16});}}
+if(step>=2){    var ox=Math.max(L,Math.min(R,M.X(s.xbar)));vline(g,ox,T-6,B,col('ink'),null,3);
+    var right=ox<(L+R)/2+200;txt(g,'표본평균 '+fmt(s.xbar)+'   '+nm+' = '+fmt(r.st),ox+(right?8:-8),T+12,{a:right?'left':'right',w:700,s:18});}
     txt(g,'귀무가설하 검정통계량의 분포 (표본평균 눈금으로 환산: '+(s.known?'정규분포':'t 분포, 자유도 '+r.df)+')',L,34,{a:'left',s:17,w:600});
-    g.fillStyle=rc;g.globalAlpha=0.3;g.fillRect(R-360,20,18,18);g.globalAlpha=1;txt(g,'기각역',R-336,35,{a:'left',s:15});
-    g.fillStyle=gc;g.globalAlpha=0.5;g.fillRect(R-250,20,18,18);g.globalAlpha=1;txt(g,'p값 (꼬리 넓이 '+pfmt(r.p)+')',R-226,35,{a:'left',s:15});
-    /* 신뢰구간 띠 */
+if(step>=4){    g.fillStyle=rc;g.globalAlpha=0.3;g.fillRect(R-360,20,18,18);g.globalAlpha=1;txt(g,'기각역',R-336,35,{a:'left',s:15});}
+if(step>=3){    g.fillStyle=gc;g.globalAlpha=0.5;g.fillRect(R-250,20,18,18);g.globalAlpha=1;txt(g,'p값 (꼬리 넓이 '+pfmt(r.p)+')',R-226,35,{a:'left',s:15});}
+if(step===5 && two){
     var cy=H-52,bc=col('blue'),a=Math.max(L,M.X(r.lo)),b=Math.min(R,M.X(r.hi));
     g.beginPath();g.moveTo(L,cy-46);g.lineTo(R,cy-46);g.lineWidth=1;g.strokeStyle=col('line');g.stroke();
     g.lineWidth=7;g.strokeStyle=bc;g.beginPath();g.moveTo(a,cy);g.lineTo(b,cy);g.stroke();g.lineWidth=3;g.beginPath();g.moveTo(M.X(r.lo),cy-11);g.lineTo(M.X(r.lo),cy+11);g.moveTo(M.X(r.hi),cy-11);g.lineTo(M.X(r.hi),cy+11);g.stroke();
     g.beginPath();g.arc(ox,cy,8,0,7);g.fillStyle=bc;g.fill();vline(g,M.X(s.mu0),cy-30,cy+26,col('rust'),[6,4],2.5);
     var pc=Math.round((1-s.alpha)*100),inn=s.mu0>=r.lo&&s.mu0<=r.hi;
     txt(g,pc+'% 신뢰구간  ['+fmt(r.lo)+', '+fmt(r.hi)+']',L,cy-22,{a:'left',s:16,c:bc,w:700});
-    txt(g,'귀무가설의 값('+fmt(s.mu0,s.mu0%1?2:0)+'): '+(inn?'구간 안':'구간 밖')+'  ·  양측검정과 대응한다',R,cy-22,{a:'right',s:16,c:col('rust'),w:600});
+    txt(g,'귀무가설의 값('+fmt(s.mu0,s.mu0%1?2:0)+'): '+(inn?'구간 안':'구간 밖')+'  ·  양측검정과 대응한다',R,cy-22,{a:'right',s:16,c:col('rust'),w:600});}}
     set('2se',fmt(r.se,r.se<1?4:2));set('2nm',s.known?'검정통계량 z':'검정통계량 t (자유도 '+r.df+')');set('2st',fmt(r.st));
     set('2crit',(s.dir=='two'?'±':s.dir=='left'?'−':'')+fmt(r.crit,3));set('2p',pfmt(r.p));verdict('2v',r.rej);set('2ci','['+fmt(r.lo)+', '+fmt(r.hi)+']');
     set('2x',fmt(s.xbar)+' '+s.unit);
-    set('2cap','표본평균 '+fmt(s.xbar)+'은 귀무가설의 값 '+s.mu0+'에서 표준오차('+fmt(r.se)+')의 '+fmt(Math.abs(r.st))+'배 떨어져 있다. 귀무가설이 참일 때 이만큼 극단적인 결과가 나올 확률(p값)은 '+pfmt(r.p)+'이고, 유의수준 '+(s.alpha*100)+'%'+(r.rej?' 이하이므로 기각한다.':'보다 크므로 기각하지 못한다.'));
+if(step===5)    set('2cap','표본평균 '+fmt(s.xbar)+'은 귀무가설의 값 '+s.mu0+'에서 표준오차('+fmt(r.se)+')의 '+fmt(Math.abs(r.st))+'배 떨어져 있다. 귀무가설이 참일 때 이만큼 극단적인 결과가 나올 확률(p값)은 '+pfmt(r.p)+'이고, 유의수준 '+(s.alpha*100)+'%'+(r.rej?' 이하이므로 기각한다.':'보다 크므로 기각하지 못한다.'));
+    else set('2cap',['먼저 어느 방향의 차이를 검정할지 예측하자.','귀무가설이 참일 때 n을 늘리면 표준오차는 어떻게 바뀔까?','표본평균은 귀무평균에서 몇 표준오차만큼 떨어져 있을까?','귀무가설 아래 관측 결과만큼 또는 더 극단적인 결과의 확률이 p값이다.','점선은 기각 경계다. 관측값이 기각역에 들어가는지 확인하자.'][step]);
+
     API.s2=r;}
-  function sync2(){var s=S2,se=s.sd/Math.sqrt(s.n),sl=$('[data-i="2x"]');sl.min=s.mu0-4.5*se;sl.max=s.mu0+4.5*se;sl.step=se/50;sl.value=s.xbar;s.xbar=+sl.value;
+  function sync2(){var s=S2,se=s.sd/Math.sqrt(s.n),sl=$('[data-i="2x"]');var span=Math.max(5*se,Math.abs(s.xbar-s.mu0)+se);
+    sl.min=Math.floor(s.mu0-span);sl.max=Math.ceil(s.mu0+span);sl.step='any';sl.value=s.xbar;$('[data-i="mean"]').value=s.xbar;
     $('[data-i="2mu0"]').value=s.mu0;$('[data-i="2sd"]').value=s.sd;$('[data-i="2n"]').value=s.n;$('[data-i="2known"]').checked=s.known;
     set('2sdlab',s.known?'모표준편차 σ':'표본표준편차 s');seg('2alpha',String(s.alpha));seg('2dir',s.dir);draw2();}
 
@@ -385,8 +421,12 @@ function initSimulator(root){
   onIn('1two',function(v){S1.two=v;draw1();},'change');
   /* ② */
   $$('[data-pre]').forEach(function(b){b.addEventListener('click',function(){S2=JSON.parse(JSON.stringify(PRE[b.getAttribute('data-pre')]));sync2();});});
-  onIn('2mu0',function(v){if(isFinite(v)){S2.mu0=v;sync2();}},'change');onIn('2sd',function(v){if(v>0){S2.sd=v;sync2();}},'change');onIn('2n',function(v){if(v>=2){S2.n=Math.round(v);sync2();}},'change');
-  onIn('2x',function(v){S2.xbar=v;draw2();});onIn('2known',function(v){S2.known=v;sync2();},'change');
+  ['2mu0','2sd','2n','mean'].forEach((k,i)=>onIn(k,function(v,e){
+    if(Number.isFinite(v)&&(i!==1||v>0)&&(i!==2||Number.isSafeInteger(v)&&v>=2))S2[['mu0','sd','n','xbar'][i]]=v;
+    else {e.setCustomValidity(i===2?'2 이상의 정수를 입력하세요.':i===1?'양수를 입력하세요.':'숫자를 입력하세요.');e.reportValidity();e.setCustomValidity('')}
+    sync2();
+  },'change'));
+  onIn('2x',function(v){S2.xbar=+v.toFixed(2);$("#i2x").value=S2.xbar;$('[data-i="mean"]').value=S2.xbar;draw2();});onIn('2known',function(v){S2.known=v;sync2();},'change');
   onSeg('2alpha',function(v){S2.alpha=parseFloat(v);draw2();});onSeg('2dir',function(v){S2.dir=v;draw2();});
   /* ③ */
   ['m1','m2','s1','s2'].forEach(function(k){onIn('3'+k,function(v){if(isFinite(v)&&(k[0]=='m'||v>0)){S3[k]=v;draw3();}},'change');});
@@ -459,6 +499,17 @@ html.embed body, html.embed .ht{min-height:0!important}
 })();
 </script>
 <style id="compact-qa-refinement">
+@media(max-width:900px){
+html.compact .ht .top{gap:5px;padding-bottom:4px}
+html.compact .ht h1{font-size:18px}
+html.compact .ht .tabs button,html.compact .ht .seg button{font-size:12px;padding:5px}
+html.compact .ht .row{font-size:13px;min-height:31px;gap:4px}
+html.compact .ht .row b{font-size:15px}
+html.compact .ht input[type=number]{width:72px;font-size:14px}
+html.compact .ht .card h2{font-size:15px;margin-bottom:4px}
+html.compact .ht .side{gap:5px}
+html.compact .ht .cap{font-size:13px}
+}
 @media(min-width:901px){
 html.compact:not(.embed) .ht{min-height:0!important}
 }
