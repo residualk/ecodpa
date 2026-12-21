@@ -53,9 +53,11 @@ def mean_controls(page):
     press("초기화")
     assert "제곱합" not in stats()
     press("2 평균과 중앙값")
-    press("120 → 300")
+    assert page.locator("#values span").all_text_contents()==list(map(str,[78,84,91,95,99,100,103,106,110,124]))
+    press("124 → 300")
+    assert page.locator("#values .last").inner_text()=="300"
     press("평균으로")
-    assert "평균 136" in stats() and "중앙값 100" in stats()
+    assert "평균 116.6" in stats() and "중앙값 99.5" in stats()
     press("7명 사례")
     press("180 → 50,000")
     press("평균으로")
@@ -64,16 +66,37 @@ def mean_controls(page):
     press("120 강조")
     press("두 배")
     assert "가중평균 110" in stats()
-    press("모두 0")
+    assert not page.get_by_role("button",name="모두 0",exact=True).count()
+    for field in page.locator("#controls input[type=number]").all():
+        field.fill("0")
     assert "정의되지 않음" in stats()
     press("4 분산과 표준편차")
     for label in ["편차 표시","정사각형 보기","분산 계산","제곱근 계산"]:
         press(label)
-    assert "분산 2 단위²" in stats()
+    assert "10 ÷ 5 = 2" in page.locator("#compare .chosen").inner_text()
     press("표본 (n−1)")
-    assert "분산 2.5" in stats()
+    assert "10 ÷ 4 = 2.5" in page.locator("#compare .chosen").inner_text()
+    def sample():
+        return list(map(float,page.locator("#values span").all_text_contents()))
+    previous=sample()
+    for _ in range(4):
+        press("무작위 추출")
+        xs=sample()
+        assert xs!=previous and len(set(xs))==5 and min(xs)>=8 and max(xs)<=12 and sum(xs)==50
+        previous=xs
+        for i,ref in enumerate([statistics.pvariance(xs),statistics.variance(xs)]):
+            row=page.locator("#compare tr").nth(i+1).locator("td").all_text_contents()
+            close(float(row[1].split("=")[1]),ref,0.00051,"draw variance")
+            close(float(row[2]),math.sqrt(ref),0.00051,"draw sd")
     press("5 평균이 같아도 다르다")
+    assert sample()==xs
+    press("무작위 추출")
+    assert sample()!=xs
+    press("기본 자료")
     assert "B 분산 32" in stats()
+    for k in [2,3]:
+        press(f"{k}배")
+        assert f"B 분산 {2*k*k} " in stats()
     press("0배")
     assert "B 분산 0 / 표준편차 0" in stats()
     return "prediction, reset, outlier, weights, variance, spread"

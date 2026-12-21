@@ -350,6 +350,7 @@ body.night,body.night #lab{background:#0e2029;color:#e4eff2;--paper:#18333e;--li
 #plots svg{width:100%;display:block;max-height:365px}
 #plots text{font:14px system-ui}
 .big #plots text{font-size:16px}
+#stats:empty{display:none}
 #stats{font-weight:700;display:flex;gap:8px 20px;flex-wrap:wrap;padding:11px;background:var(--light);border-radius:8px}
 #reading{padding:10px 0 0}
 #notes{margin-top:10px}
@@ -360,13 +361,26 @@ body.night,body.night #lab{background:#0e2029;color:#e4eff2;--paper:#18333e;--li
 @media(max-width:1050px){#lab{padding:7px;font-size:13px}#lab aside,#lab article{padding:9px}#plots{min-height:0;flex-direction:column}#plots figure{width:100%}#plots svg{max-height:238px}#lab main{grid-template-columns:29% minmax(0,1fr)}}
 @media(min-width:671px) and (max-width:1050px){#plots text{font-size:16px}}
 @media(max-width:670px){#lab main{display:block}#lab aside{margin-bottom:8px}#lab nav button{padding:5px 7px}#compact-toolbar span{width:100%}#plots text{font-size:16px}}
+#values:not(:empty){display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:var(--light);border-radius:9px;margin-bottom:6px}
+#values span{padding:4px 8px;border-radius:6px;background:var(--paper);font-weight:600;font-variant-numeric:tabular-nums}
+#values span.last{color:var(--gold);box-shadow:inset 0 0 0 2px currentColor}
+#values b{margin-right:6px}
+#lab table{width:100%;text-align:center;border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}
+#lab td,#lab th{padding:4px;border-bottom:1px solid var(--line)}
+#lab tr.chosen{background:var(--light);font-weight:700}
+@media(min-width:671px) and (max-width:1050px){
+ #values:not(:empty){gap:3px;padding:5px}
+ #values span{padding:2px 4px}
+ #values:not(:empty)+#plots svg{max-height:213px}
+ #values:not(:empty)+#plots text{font-size:18px}
+}
 </style>
 <section id="lab">
 <h1>평균과 변동성</h1>
 <p>하나의 값으로 예측할 때, 어떤 기준에서 평균이 가장 좋은가?</p>
 <nav></nav>
 <main><aside><h3 id="q"></h3><p id="guide"></p><div id="controls"></div><div id="keys"></div></aside>
-<article><div id="plots"></div><div id="stats" aria-live="polite"></div><div id="reading"></div></article></main>
+<article><div id="values"></div><div id="plots"></div><div id="stats" aria-live="polite"></div><div id="compare"></div><div id="reading"></div></article></main>
 <section id="notes"><h3>계산과 해석</h3><p id="formula"></p><button id="old">기존 단계별 실습 열기</button></section>
 </section>
 <script>
@@ -407,8 +421,26 @@ function pair(title,key,min,max,step=1){
  num.onblur=num.onchange
  el('controls').append(wrap)
 }
+// Uniform selection among distinct half-step values with fixed sum 50.
+const samples=[]
+function collect(xs,next){
+ if(xs.length===5){
+  if(xs.reduce((acc,x)=>acc+x,0)===50)samples.push(xs)
+  return
+ }
+ for(let x=next;x<=12;x+=.5)collect([...xs,x],x+.5)
+}
+collect([],8)
+let sampleA=DATA_A
+function pick(){
+ const pool=samples.filter(xs=>xs.join()!==sampleA.join())
+ sampleA=pool[Math.floor(Math.random()*pool.length)]
+}
+function values(title,xs,last=false){
+ el('values').innerHTML='<b>'+title+'</b>'+xs.map((x,i)=>'<span class="'+(last&&i===xs.length-1?'last':'')+'">'+fmt(x)+'</span>').join('')
+}
 function start(i){
- tab=i;s={a:95,phase:0,points:[],end:120,guess:100,real:false,k:4,sample:false}
+ tab=i;s={a:95,phase:0,points:[],end:124,guess:99,real:false,k:4,sample:false}
  POS2.forEach((_,i)=>s['w'+i]=1)
  render()
 }
@@ -434,17 +466,17 @@ function render(){
  }else if(tab===1){
   el('q').textContent='가장 큰 값 하나만 바꾸면?'
   el('guide').textContent='끝 값을 높인 뒤 예측값을 바꿔 두 오차합이 각각 어디에서 가장 작은지 확인하세요.'
-  pair('끝 값','end',s.real?180:120,s.real?50000:300)
-  pair('예측값 a','guess',80,s.real?8000:160,"any")
-  action(s.real?'180 → 50,000':'120 → 300',()=>s.end=s.real?50000:300)
+  pair('최댓값','end',s.real?180:124,s.real?50000:300)
+  pair('예측값 a','guess',s.real?80:85,s.real?8000:130,"any")
+  action(s.real?'180 → 50,000':'124 → 300',()=>s.end=s.real?50000:300)
   action('평균으로',()=>{s.guess=mean(medianData())})
   action('중앙값으로',()=>s.guess=median(medianData()))
-  action(s.real?'5개 자료로':'7명 사례',()=>{s.real=!s.real;s.end=s.real?180:120;s.guess=s.real?120:100})
+  action(s.real?'10일 자료로':'7명 사례',()=>{s.real=!s.real;s.end=s.real?180:124;s.guess=s.real?120:99})
  }else if(tab===2){
   el('q').textContent='어디에 받쳐야 균형이 잡힐까?'
   el('guide').textContent='각 위치의 무게를 조절하세요. 모든 무게를 두 배로 하면 어떻게 될까요?'
   POS2.forEach((x,i)=>pair(x+'의 가중치','w'+i,0,12))
-  for(const [name,v] of [['동일',1],['120 강조',6],['모두 0',0]])action(name,()=>POS2.forEach((x,i)=>s['w'+i]=i===4?v:+!!v))
+  for(const [name,v] of [['동일',1],['120 강조',6]])action(name,()=>POS2.forEach((x,i)=>s['w'+i]=i===4?v:+!!v))
   action('두 배',()=>POS2.forEach((_,i)=>s['w'+i]*=2))
  }else{
   if(tab===3){
@@ -456,18 +488,23 @@ function render(){
    el('q').textContent='평균이 같으면 퍼짐도 같을까?'
    el('guide').textContent='자료 A의 각 편차를 k배 하여 B를 만듭니다. 두 자료의 눈금은 같습니다.'
    pair('퍼짐 배율 k','k',0,4,.1)
-   for(const k of [0,1,4])action(k+'배',()=>s.k=k)
+   for(const k of [0,1,2,3,4])action(k+'배',()=>s.k=k)
   }
+  action('무작위 추출',pick)
+  action('기본 자료',()=>sampleA=DATA_A)
+  el('guide').textContent+=' 4·5번은 8~12에서 뽑은 평균 10의 표본을 공유합니다.'
   if(tab===4||p>=3)for(const sample of [false,true])action(sample?'표본 (n−1)':'자료 전체 (n)',()=>s.sample=sample,s.sample===sample)
  }
  draw()
 }
-function medianData(){return s.real?[...PPT_BASE.slice(1),s.end]:[...MM_BASE,s.end]}
+function medianData(){return s.real?[...PPT_BASE.slice(1),s.end]:[...VISITOR_DATA.slice(0,-1),s.end]}
 function result(charts,stats,reading,formula){
  el('plots').innerHTML=charts;el('stats').innerHTML=stats.map(t=>'<span>'+t+'</span>').join('')
  el('reading').textContent=reading;el('formula').textContent=formula
 }
 function draw(){
+ el('values').replaceChildren()
+ el('compare').replaceChildren()
  const p=s.phase,a=s.a,D=VISITOR_DATA
  if(tab===0){
   const y=v=>260-(v-75)*4.5
@@ -476,7 +513,7 @@ function draw(){
   D.forEach((v,i)=>{
    const x=59+i*37
    if(p>=2)chart+=line(x,y(a),x,y(v),v<a?orange:teal,3)
-   chart+=dot(x,y(v))+label(x,y(v)+(p&&v<a?19:-10),v)
+   chart+=dot(x,y(v))+label(x,y(v)+(p&&v<a?17:-10),v)
    if(p>=2)chart+=label(x,296,sign(v-a),v<a?orange:teal)
   })
   let plots=fig('방문객 수 (명) · 오름차순',chart),stats=['관측값 10개']
@@ -486,27 +523,40 @@ function draw(){
    stats.push('양수합 '+sign(pos),'음수합 '+sign(sumDev(D,a)-pos),'편차합 '+sign(sumDev(D,a)))
   }
   if(p>=4){
-   const X=t=>56+(t-75)*6.8,Y=t=>263-(t-1500)/28
+   const X=t=>56+(t-75)*6.8,Y=t=>259-t/35
    const ss=t=>sumSqDev(D,t)
-   let r=[1500,3000,4500,6000,7500].map(v=>line(55,Y(v),400,Y(v))+label(50,Y(v)+4,fmt(v),'currentColor','end')).join('')
+   let r=[0,2000,4000,6000,8000].map(v=>line(55,Y(v),400,Y(v))+label(50,Y(v)+4,fmt(v),'currentColor','end')).join('')
    for(const v of [75,85,95,105,115,125])r+=label(X(v),287,v)
-   if(p===5)r+=curve(seq(201).map(i=>[X(75+i/4),Y(ss(75+i/4))]),teal)+dot(X(99),Y(ss(99)),teal,8)+label(X(99),194,'최소 (99, 1,558)',teal)+line(X(99),200,X(99),254,teal,1,'4 3')
+   if(p===5)r+=curve(seq(201).map(i=>[X(75+i/4),Y(ss(75+i/4))]),teal)+dot(X(99),Y(ss(99)),teal,8)+label(X(99),151,'최소 (99, 1,558)',teal)+line(X(99),158,X(99),259,teal,1,'4 3')
    for(const v of s.points)r+=dot(X(v),Y(ss(v)),teal,5)
-   r+=line(X(a),Y(ss(a)),X(a),263,orange,1,'4 3')+dot(X(a),Y(ss(a)),orange,4)
+   r+=line(X(a),Y(ss(a)),X(a),259,orange,1,'4 3')+dot(X(a),Y(ss(a)),orange,4)
    plots+=fig('제곱합 S(a) (명²) · 가로축 a (명)',r)
    stats.push('제곱합 '+fmt(ss(a))+'명²')
    if(p===5)stats.push('최소 대비 +'+fmt(ss(a)-ss(99)))
   }
   result(plots,stats,['오름차순으로 정렬한 자료입니다. 가로 위치는 날짜를 나타내지 않습니다.','주황색 점선은 매일 같은 값을 예측할 때의 기준선입니다.','아래 숫자는 각 관측값의 편차입니다.','양수와 음수가 상쇄되므로 편차합만으로 오차의 크기를 판단하기 어렵습니다.',s.points.length?'기록한 예측값과 제곱합  '+s.points.map(v=>fmt(v)+'명 → '+fmt(sumSqDev(D,v))).join('  /  '):'주황색 점은 현재값입니다. 기록하면 청록색 점이 남습니다.','평균 99명에서 제곱합이 가장 작습니다. 95명과 103명은 평균에서 4명씩 떨어져 있어 제곱합이 같습니다.'][p],p===5?'S(a) = Σ(xᵢ−평균)² + n(a−평균)² = 1,558 + 10(a−99)². 예측값이 4명 달라지면 제곱합이 160명² 증가합니다.':'편차 dᵢ = xᵢ−a. 편차합은 Σdᵢ, 제곱합은 Σdᵢ²입니다. 예를 들어 78명에 대해 95명을 예측하면 편차는 −17명이고 제곱오차는 289명²입니다.')
  }else if(tab===1){
-  const xs=medianData(),m=mean(xs),md=median(xs),g=s.guess,hi=s.real?8000:160
-  function loss(fn,best,title,color){
-   const X=v=>60+335*(v-80)/(hi-80),lo=fn(xs,best),gap=v=>fn(xs,v)-lo
-   const top=s.real?(fn===sumSqDev?448000000:55160):(fn===sumSqDev?18000:260),Y=v=>248-205*gap(v)/top
-   const nodes=[...seq(201).map(i=>80+(hi-80)*i/200),best,...xs.filter(v=>v<=hi)].sort((a,b)=>a-b)
-   return fig(title,line(60,248,400,248)+line(60,43,60,248)+label(60,25,'최소 대비 증가량 (축 상한 '+fmt(top)+')','currentColor','start')+curve(nodes.map(v=>[X(v),Y(v)]),color)+dot(X(best),248,color,7)+dot(X(g),Y(g),orange)+label(60,272,80)+label(395,272,fmt(hi))+label(220,292,'예측값 a · 최소 위치 '+fmt(best)))
+  const xs=medianData(),m=mean(xs),md=median(xs),g=s.guess
+  values(s.real?'7명 사례':'방문객 (명)',xs.slice().sort((a,b)=>a-b),true)
+  const low=s.real?80:85, hi=s.real?8000:130
+  function loss(fn,best,title){
+   const X=v=>78+320*(v-low)/(hi-low),min=fn(xs,best)
+   const span=Math.max(fn(xs,low),fn(xs,hi))-min
+   const floor=Math.max(0,Math.floor(min-span*.19)),top=Math.ceil(min+span*1.05)
+   const Y=v=>250-216*(v-floor)/(top-floor)
+   const nodes=[...seq(201).map(i=>low+(hi-low)*i/200),best,...xs.filter(v=>v>=low&&v<=hi)].sort((a,b)=>a-b)
+   const tick=v=>v>=1e6?Number((v/1e6).toFixed(2))+'M':fmt(v)
+   let r=''
+   for(const v of [floor,Math.round((floor+top)/2),top]){
+    r+=line(77,Y(v),400,Y(v))+label(71,Y(v)+5,tick(v),'currentColor','end')
+   }
+   for(const x of s.real?[80,2000,4000,6000,8000]:[85,100,115,130])r+=label(X(x),271,fmt(x))
+   r+=curve(nodes.map(v=>[X(v),Y(fn(xs,v))]),teal)
+   r+=line(X(best),Y(min),X(best),250,teal,1.5,'4 3')+dot(X(best),Y(min),teal,7)
+   r+=line(X(g),Y(fn(xs,g)),X(g),250,orange,1,'3 3')+dot(X(g),Y(fn(xs,g)),orange,4)
+   return fig(title,r+label(230,295,'예측값 a')+label(232,18,'최소 '+fmt(min)+'  ·  a = '+fmt(best),teal))
   }
-  result(loss(sumSqDev,m,'제곱오차합',teal)+loss(sumAbsDev,md,'절대오차합',teal),['평균 '+fmt(m),'중앙값 '+md,'a = '+fmt(g),'제곱합 '+fmt(sumSqDev(xs,g)),'절대합 '+fmt(sumAbsDev(xs,g))],'자료  '+xs.slice().sort((a,b)=>a-b).map(fmt).join(' · ')+'  |  끝 값이 커지면 평균은 오르지만 가운데 순서는 그대로입니다. 주황색 점은 현재 예측입니다.','각 세로축은 해당 최솟값을 뺀 값으로, 높이의 단위가 서로 다릅니다. Σ(xᵢ−a)²은 평균에서, Σ|xᵢ−a|는 중앙값에서 최소입니다. 방문객 10일 자료에서는 5번째와 6번째 값 사이인 [99, 100] 어디서든 절대편차합이 96명입니다. 통상 중앙값은 99.5명입니다.')
+  result(loss(sumSqDev,m,s.real?'제곱오차합 · M은 백만':'제곱오차합 (명²)')+loss(sumAbsDev,md,s.real?'절대오차합':'절대오차합 (명)'),['평균 '+fmt(m),'중앙값 '+fmt(md),'a = '+fmt(g),'제곱합 '+fmt(sumSqDev(xs,g)),'절대합 '+fmt(sumAbsDev(xs,g))],(s.real?'가장 큰 값이 커져도 네 번째 값은 120입니다.':'최댓값만 바꾸면 평균은 달라져도 가운데 두 값 99와 100은 그대로입니다.')+' 주황색 점은 현재 예측입니다. 세로축은 자료에 따라 조정됩니다.', '제곱합은 평균에서, 절대합은 중앙값에서 최소입니다. 10일 자료는 99~100명 사이의 모든 예측값에서 절대합이 최소입니다. 대표점은 두 값의 평균인 99.5명으로 표시합니다. 세로축은 각 오차합의 실제 값입니다.')
  }else if(tab===2){
   const w=POS2.map((_,i)=>s['w'+i]),total=w.reduce((a,b)=>a+b),m=weightedMean(POS2,w)
   el('keys').lastChild.disabled=Math.max(...w)>6||!total
@@ -514,36 +564,46 @@ function draw(){
   result(total?'<div id="balance"></div>':'<p>무게를 하나 이상 양수로 설정하세요.</p>',['산술평균 100','가중치 합 '+total,total?'가중평균 '+fmt(m):'가중평균 정의되지 않음'],total?'첫 시소는 100에, 둘째 시소는 가중평균에 받침을 둡니다. 모든 무게를 같은 비율로 늘려도 균형점은 그대로입니다.':'가중치 합이 0이면 나눌 수 없습니다.','가중평균 = Σ(wᵢxᵢ) / Σwᵢ. 현재 가중합은 '+fmt(w.reduce((r,v,i)=>r+v*POS2[i],0))+'입니다. 각 가중치는 0~12입니다.')
   if(total){root=ReactDOM.createRoot(el('balance'));root.render(React.createElement(SeesawComparison,{positions:POS2,weights:w}))}
  }else{
-  const A=DATA_A,B=A.map(x=>10+s.k*(x-10)),v=x=>varianceOf(x,s.sample),sd=x=>Math.sqrt(v(x))
+  const A=sampleA,B=A.map(x=>10+s.k*(x-10)),v=x=>varianceOf(x,s.sample),sd=x=>Math.sqrt(v(x))
   const rule=s.sample?'표본 · n−1 = 4':'자료 전체 · n = 5'
-  const details='분산 = Σ(xᵢ−평균)² / 분모. 자료 자체의 평균제곱편차는 n으로, 표본으로 모집단 분산을 추정할 때는 n−1로 나눕니다. 표준편차는 분산의 제곱근입니다. Excel에서 자료 전체는 VAR.P와 STDEV.P, 표본은 VAR.S와 STDEV.S를 사용합니다.'
+  values('자료 A',A)
+  const details='무작위 추출은 8~12에서 0.5 간격의 서로 다른 값 다섯 개를 골라 합이 50인 조합 중 직전 조합을 제외하고 균등하게 뽑습니다. 분산 = Σ(xᵢ−평균)² / 분모. 자료 자체의 평균제곱편차는 n으로, 표본으로 모집단 분산을 추정할 때는 n−1로 나눕니다. 표준편차는 분산의 제곱근입니다. Excel에서 자료 전체는 VAR.P와 STDEV.P, 표본은 VAR.S와 STDEV.S를 사용합니다.'
   if(tab===3){
-   let c=line(18,147,406,147,teal,2,'5 4')+label(22,137,'10',teal),sq=line(8,125,410,125)
+   const ss=sumSqDev(A,10)
+   const square=(x,y,l,c,alpha)=>`<rect x="${x}" y="${y}" width="${l}" height="${l}" fill="${c}" fill-opacity="${alpha}" stroke="${c}" stroke-width="1.3"/>`
+   let c='',sq=line(6,119,414,119)
    A.forEach((x,i)=>{
-    const u=62+i*78,y=147-48*(x-10),l=32*Math.abs(x-10)
-    if(p)c+=line(u,y,u,147,orange,3)+label(u,289,sign(x-10),orange)
+    const u=47+i*81,y=141-37*(x-10),l=37*Math.abs(x-10)
+    if(p>=2&&l)c+=square(x<10?u:u-l,Math.min(y,141),l,teal,.12+.06*l/37)
+    if(p)c+=line(u,y,u,141,orange,3)+label(u,267,sign(x-10),orange)
     c+=dot(u,y)+label(u,y+(x<10?21:-12),x)
-    sq+=`<rect x="${u-l/2}" y="${125-l}" width="${l}" height="${l}" fill="${teal}" opacity=".8"/>`+label(u,147,(x-10)**2)
+    if(l)sq+=square(u-l/2,119-l,l,teal,.58)
+    sq+=label(u,140,fmt((x-10)**2))
    })
+   c+=line(9,141,411,141,teal,1.5,'5 4')
    let plots=fig('자료 A · 평균선 10',c),stats=['평균 10']
    if(p)stats.push('편차합 0')
    if(p>=2){
-    stats.push('제곱합 10')
-    const l=32*sd(A)
+    stats.push('제곱합 '+fmt(ss))
     if(p>=3){
-     sq+=`<rect x="54" y="195" width="${l}" height="${l}" fill="${orange}"/>`+label(130,213,'넓이 = '+fmt(v(A)),orange,'start')
-     stats.push('분산 '+fmt(v(A))+' 단위²')
-     if(p===4){sq+=label(130,242,'한 변 = '+fmt(sd(A)),orange,'start');stats.push('표준편차 '+fmt(sd(A))+' 단위')}
+     for(const [i,n] of [5,4].entries()){
+      const l=37*Math.sqrt(ss/n),u=110+i*200,color=s.sample===!!i?orange:teal
+      sq+=square(u-l/2,244-l,l,color,.58)+label(u,265,'÷ '+n+'   넓이 '+fmt(ss/n),color)
+      if(p===4)sq+=label(u,288,'한 변 '+fmt(Math.sqrt(ss/n)),color)
+     }
+     el('compare').innerHTML='<table><tr><th>분모</th><th>분산 (단위²)</th>'+(p===4?'<th>표준편차 (단위)</th>':'')+'</tr>'+[5,4].map((n,i)=>'<tr class="'+(s.sample===!!i?'chosen':'')+'"><td>'+(i?'n−1 = 4':'n = 5')+'</td><td>'+fmt(ss)+' ÷ '+n+' = '+fmt(ss/n)+'</td>'+(p===4?'<td>'+fmt(Math.sqrt(ss/n))+'</td>':'')+'</tr>').join('')+'</table>'
+     stats=[]
     }
-    plots+=fig('각 편차의 제곱 · 넓이',sq)
+    plots+=fig('편차제곱 · 합계 '+fmt(ss),sq)
    }
-   result(plots,stats,['8, 9, 10, 11, 12의 평균은 10입니다.','방향이 달라도 평균에서 떨어진 거리는 같을 수 있습니다.','편차의 절댓값을 한 변으로 놓으면 넓이는 4, 1, 0, 1, 4가 됩니다.',rule+'로 나누면 주황색 정사각형의 넓이가 됩니다.',rule+'  |  넓이의 제곱근을 취하면 한 변의 길이가 되어 원래 자료의 단위로 돌아옵니다.'][p],details)
+   result(plots,stats,['다섯 값의 평균은 10입니다.','주황색 선의 길이는 평균에서 떨어진 거리입니다.','편차의 길이를 한 변으로 그린 정사각형을 따로 모았습니다.','같은 제곱합을 4로 나누면 5로 나눌 때보다 분산이 25% 큽니다.','분산이 25% 커지면 표준편차는 약 11.8% 커집니다. 주황색 정사각형은 선택한 분모에 해당합니다.'][p],details)
   }else{
    const X=x=>30+x*18
    let r=line(X(10),14,X(10),260,teal,1.5,'4 3')
    for(const [xs,y,c,name] of [[A,85,teal,'A'],[B,212,orange,'B']]){
     r+=line(30,y,390,y)+label(30,y-42,name+'   '+xs.map(fmt).join(' · '),c,'start')
-    xs.forEach((x,i)=>r+=dot(X(x),y+(name==='B'&&s.k<1?(i-2)*11:0),c))
+    const tight=xs.some((x,i)=>i&&X(x)-X(xs[i-1])<10)
+    xs.forEach((x,i)=>r+=dot(X(x),y+(tight?(i-2)*11:0),c))
     r+=line(X(10-sd(xs)),y+35,X(10+sd(xs)),y+35,c,5)
    }
    for(let i=0;i<=20;i+=2)r+=label(X(i),283,i)
@@ -552,7 +612,7 @@ function draw(){
  }
 }
 button(bar,'큰 글자',function(){this.textContent=lab.classList.toggle('big')?'기본 글자':'큰 글자'})
-button(bar,'초기화',()=>{if(legacy)el('old').click();start(tab)})
+button(bar,'초기화',()=>{if(legacy)el('old').click();sampleA=DATA_A;start(tab)})
 button(bar,'전체 화면',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{alert('새 창에서 전체 화면을 사용하세요.')}})
 button(bar,'밝기 전환',()=>document.body.classList.toggle('night'))
 el('old').onclick=()=>{
