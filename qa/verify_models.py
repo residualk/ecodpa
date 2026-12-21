@@ -382,11 +382,15 @@ try:
         file="mean-variability.html"
         if wanted(file):
             page,errors=load(browser,file,"typeof mean==='function' && !!document.querySelector('#root')")
-            check(file,"mean controls",lambda:mean_controls(page))
-            check(file,"mean discovery",lambda:mean_discovery(page))
             for data,w in [([8,9,10,11,12],[1]*5),([2,6,10,14,18],[1,2,3,4,5]),([1,2,3,50000],[1,1,1,2]),([-5,-5,0,10],[4,2,1,1]),([7,7,7,7],[1,3,2,5])]:
                 check(file,f"descriptive {data}",lambda data=data,w=w:descriptive(page,data,w))
-            check(file,"browser errors",lambda:no_errors(errors))
+            # Keep the six-report contract used by the scoped workflow.
+            def mean_lab_checks():
+                numeric = mean_discovery(page)
+                interaction = mean_controls(page)
+                no_errors(errors)
+                return dict(numeric=numeric, interaction=interaction, browser_errors=[])
+            check(file,"mean discovery, controls and browser errors",mean_lab_checks)
             page.close()
         file="probability-distributions.html"
         if wanted(file):
@@ -497,4 +501,4 @@ finally:
 actual_files={r["file"] for r in results}
 if actual_files!=expected_files:
     print("MODEL COVERAGE MISMATCH", sorted(expected_files-actual_files), sorted(actual_files-expected_files))
-raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=118))
+raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=116))
