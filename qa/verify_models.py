@@ -141,6 +141,24 @@ def ht_coin(page,n,obs,two):
     if two:expected=min(1,2*expected)
     close(r["exact"],expected,1e-8,"binomial tail")
     return r
+def ht_steps(page):
+    page.click('[data-tab="t2"]')
+    page.click('[data-pre="bat"]')
+    for i in range(6):
+        page.click(f'[data-step="{i}"]')
+        assert page.is_visible('[data-o="2p"]') == (i>=3)
+    for n in (100,400,900,100):
+        ht_set(page,"2n",n)
+        assert float(page.input_value('[data-i="mean"]')) == 80
+        assert abs(ht_read(page,"s2")["p"]-stats.norm.sf(5*math.sqrt(n)/30))<1e-7
+    ht_set(page,"mean",79.98)
+    assert abs(ht_read(page,"s2")["p"]-stats.norm.sf(1.66))<1e-7
+    for key,bad in [("2sd",0),("2n",1)]:
+        ht_set(page,key,bad)
+        assert ht_read(page,"s2")["se"]==3
+    page.click('[data-pre="life"]')
+    assert abs(ht_read(page,"s2")["p"]-2*stats.t.sf(3,24))<1e-7
+
 def ht_mean(page,known,n,direction,alpha):
     page.locator('[data-tab="t2"]').click()
     page.locator('[data-pre="bat"]').click()
@@ -334,6 +352,7 @@ try:
             page,errors=load(browser,file,"!!document.getElementById('app').__sim")
             for n,o,two in [(100,60,False),(100,40,True),(20,10,True),(400,260,False)]:
                 check(file,f"coin {n}/{o}/{two}",lambda n=n,o=o,two=two:ht_coin(page,n,o,two))
+            check(file,"stages and exact mean",lambda:ht_steps(page))
             for k,n,d,a in [(True,100,"right",.05),(True,25,"left",.01),(False,2,"two",.01),(False,10,"two",.05),(False,100,"right",.1)]:
                 check(file,f"mean {k}/{n}/{d}/{a}",lambda k=k,n=n,d=d,a=a:ht_mean(page,k,n,d,a))
             for mode in ["equal","welch"]:
