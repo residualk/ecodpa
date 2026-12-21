@@ -402,6 +402,33 @@ def threshold_cost(page,fp,fn):
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
+        file="data-distribution.html"
+        if wanted(file):
+            page,errors=load(browser,file,"typeof model==='function'")
+            def histogram_case(a,start,w,k,p):
+                result=page.evaluate("args=>model(...args)",[a,start,w,k,p])
+                edges=[start+i*w for i in range(k+1)]
+                reference=[sum(l<=x<r or (i==k-1 and x==r) for x in a)
+                           for i,(l,r) in enumerate(zip(edges,edges[1:]))]
+                bins=result["bins"]
+                assert [b["f"] for b in bins]==reference and sum(reference)==len(a)
+                for b,f in zip(bins,reference):
+                    close(b["d"],f/(w*len(a)),1e-12,"density")
+                close(sum(b["d"]*w for b in bins),1,1e-12,"area")
+                close(result["mean"],statistics.mean(a),1e-12,"mean")
+                assert result["median"]==statistics.median(a)
+                steps=[[x,sum(v<=x for v in a)/len(a)] for x in sorted(set(a))]
+                assert result["cdf"]==steps and steps[-1][1]==1
+                assert result["q"]==next(x for x,y in steps if y>=p/100)
+                no_errors(errors)
+                return reference
+            sample=[-8,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,8]
+            for args in [([0,1,2,3,4],0,2,2,50),([-2,-2,-2],-4,2,4,100),
+                         ([-4,-2,-2,0,4],-4,2,4,1),(sample,-20,5,8,75),
+                         (sample,-20,10,4,50),(sample[:-1]+[16],-16,4,10,95),
+                         ([-16]+sample[1:],-16,8,5,10)]:
+                check(file,str(args),lambda args=args:histogram_case(*args))
+            page.close()
         file="mean-variability.html"
         if wanted(file):
             page,errors=load(browser,file,"typeof mean==='function' && !!document.querySelector('#root')")
@@ -524,4 +551,4 @@ finally:
 actual_files={r["file"] for r in results}
 if actual_files!=expected_files:
     print("MODEL COVERAGE MISMATCH", sorted(expected_files-actual_files), sorted(actual_files-expected_files))
-raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=116))
+raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=123))

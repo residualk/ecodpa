@@ -1,0 +1,190 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>자료의 분포와 히스토그램</title><link rel="stylesheet" href="templates/lab-ui.css"><style>
+body{word-break:keep-all;font-variant-numeric:tabular-nums}
+.lab{max-width:1460px}
+nav,.group,.stats{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+button,select,input[type=number]{padding:6px;border:1px solid #b9cdce;border-radius:5px;background:white;color:inherit}
+main button[aria-pressed=true]{background:#087d80;color:white;border-color:#087d80}
+.layout{display:grid;grid-template-columns:26% 1fr;gap:8px}
+html body main.lab .lab-panel{max-height:none;overflow:visible;padding:13px}
+h2{color:#08696b}hr{border:none;border-top:1px solid var(--line);margin:12px 0}
+#raw{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0}
+#raw button{padding:6px 0}
+#raw button[aria-pressed=true],tr.hot{background:#ffead8;color:#923900;font-weight:bold}
+.stats{margin:0 0 10px}
+.stats div{background:#edf7f6;flex:1;padding:8px;border-radius:5px}
+.stats b{display:block;font-size:1.4rem;color:#08696b}
+.visual{display:grid;grid-template-columns:minmax(0,1fr) 29%;gap:10px;align-items:center}
+#plot{width:100%;height:346px}
+svg text{fill:#284953;font-size:1rem}
+#note{background:#f4f8fa;border-left:4px solid #087d80;padding:10px;margin-top:10px}
+#pick{color:#983d07;font-weight:bold}
+[hidden]{display:none!important}
+@media(max-width:1050px){.layout{grid-template-columns:29% 1fr}.visual{grid-template-columns:1fr}#plot{height:245px}table{font-size:.96rem}.lab-panel td,.lab-panel th{padding:2px}html body main.lab .lab-panel{padding:8px}}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.lab-header h1{font-size:16px}.lab-actions button{padding:5px}.stats div{flex-basis:43%}#plot{height:260px}}
+</style></head><body><header class="lab-header"><h1>경제자료 처리 및 분석 · 자료의 분포와 히스토그램</h1><div class="lab-actions"><button data-ui="detail" aria-pressed="false">상세 보기</button><button data-ui="large" aria-pressed="false">큰 글자</button><button data-ui="reset">초기화</button><button data-ui="full">전체 화면</button></div></header><main class="lab">
+<strong>같은 자료가 구간을 나누는 방식에 따라 얼마나 다르게 보이는가?</strong>
+<nav id="tabs" aria-label="실험"></nav>
+<div class="layout">
+<aside class="lab-panel">
+<h2>가상 자료 · 15일간 일별 수익률 (%)</h2>
+관측값을 골라 어느 구간에 속하는지 확인하세요.
+<div id="raw"></div><div id="pick"></div><hr>
+<div id="binControls">
+<h2>구간 설정 · 전체 폭 40%p</h2>
+<div class="group"><label>구간 수 <select id="count"></select></label>
+<label>폭 (%p) <select id="width"></select></label></div>
+<div id="origin"></div>
+<p>왼쪽 끝은 포함하고 오른쪽 끝은 제외합니다. 마지막 구간만 양 끝을 포함합니다.</p>
+</div>
+<div id="stages"><hr><h2>같은 자료로 모양 바꾸기</h2><div class="group" id="stage"></div></div>
+<div id="units"><hr><h2>막대 높이</h2><div class="group" id="unit"></div></div>
+<div id="tails"><hr><h2>한쪽 끝의 값 하나만 변경</h2><div class="group" id="side"></div><div id="size"></div></div>
+<div id="quant"><h2>누적비율이 처음 기준에 도달하는 곳</h2><div id="percent"></div></div>
+</aside>
+<section class="lab-panel">
+<div class="stats" id="stats"></div>
+<h2 id="prompt"></h2>
+<div class="visual" id="visual">
+<svg id="plot" role="img"></svg>
+<table id="freq"></table>
+</div>
+<div id="note" aria-live="polite"></div>
+<details class="lab-details"><summary>계산 과정과 가정</summary>
+<p id="math"></p>
+<p>구간 폭은 수익률의 차이(%p)입니다. 밀도 단위는 1/%p이며, 각 막대의 면적은 그 구간에 속한 날의 비율입니다. 표시는 반올림합니다.</p>
+<p>평균은 합계 ÷ 15, 중앙값은 정렬한 여덟 번째 값입니다. p백분위수는 15p/100을 올림한 순위의 값으로 정합니다. 같은 값은 한 번에 누적합니다.</p>
+<p>여기서는 관찰한 값으로 경험분포를 만듭니다. 확률분포 탐색기에서 모수로 정하는 정규분포 등은 이론분포입니다.</p>
+</details></section></div></main>
+<script src="templates/lab-ui.js"></script>
+<script>
+const $=id=>document.getElementById(id), fmt=x=>+x.toFixed(4);
+const base=[-8,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,8];
+const initial={tabs:0,stage:0,unit:0,count:8,origin:-20,side:1,size:8,percent:50,raw:7};
+let s={...initial};
+function model(data,start,width,k,p){
+  const a=[...data].sort((x,y)=>x-y),n=a.length;
+  const bins=Array.from({length:k},(_,i)=>({l:start+i*width,r:start+(i+1)*width,f:0}));
+  const points=data.map(x=>{
+    const i=Math.min(k-1,Math.floor((x-start)/width));
+    return {x,i,level:++bins[i].f};
+  });
+  bins.forEach(b=>{b.rel=b.f/n;b.d=b.rel/width});
+  const cdf=[];
+  a.forEach((x,i)=>{if(x!==a[i+1])cdf.push([x,(i+1)/n])});
+  return {bins,points,cdf,q:a[Math.ceil(n*p/100)-1],mean:a.reduce((u,v)=>u+v,0)/n,
+    median:(a[Math.floor((n-1)/2)]+a[Math.floor(n/2)])/2};
+}
+const groups={tabs:['① 점에서 막대로','② 도수와 밀도','③ 꼬리와 대표값','④ 누적분포'],stage:['수직선','점 쌓기','막대'],unit:['도수','상대도수','밀도'],side:['왼쪽 꼬리','오른쪽 꼬리'],raw:base};
+for(const [id,labels] of Object.entries(groups)){
+  labels.forEach((label,i)=>{
+    const b=document.createElement('button');b.textContent=label;
+    b.onclick=()=>{s[id]=i;if(id==='side')s.raw=i?14:0;render()};$(id).append(b);
+  });
+}
+for(const [id,title,min,max] of [['origin','시작 경계 (%)',-20,-16],['size','극단값의 절댓값 (%)',8,16],['percent','백분위수 기준 (%)',1,100]]){
+  $(id).className='lab-input';
+  $(id).innerHTML='<label for="'+id+'R">'+title+' · '+min+' ~ '+max+'</label>'+
+    ['range','number'].map(t=>'<input type="'+t+'" aria-label="'+title+'" id="'+id+t[0].toUpperCase()+'" min="'+min+'" max="'+max+'">').join('');
+  bindLabNumber(id+'R',id+'N',()=>{s[id]=+$(id+'R').value;if(id==='size')s.raw=s.side?14:0;render()});
+}
+for(const id of ['count','width']){
+  for(const k of [4,5,8,10])$(id).add(new Option(id==='count'?k:40/k,k));
+  $(id).onchange=()=>{s.count=+$(id).value;render()};
+}
+const interval=(b,i)=>'['+b.l+', '+b.r+(i===s.count-1?']':')');
+function render(){
+  const data=base.slice(),t=s.tabs,step=t===0?s.stage:2,u=t===1?s.unit:0,w=40/s.count;
+  data[s.side?14:0]=s.side?s.size:-s.size;
+  const m=model(data,s.origin,w,s.count,s.percent),x=data[s.raw],j=m.points[s.raw].i,b=m.bins[j];
+  for(const id in groups)Array.from($(id).children).forEach((el,i)=>{
+    el.setAttribute('aria-pressed',s[id]===i);
+    if(id==='raw')el.textContent=data[i];
+  });
+  for(const id of ['origin','size','percent'])$(id+'R').value=$(id+'N').value=s[id];
+  $('count').value=$('width').value=s.count;
+  ['stages','units','tails','quant'].forEach((id,i)=>$(id).hidden=i!==t);
+  $('binControls').hidden=$('freq').hidden=t===3;
+  $('visual').style.gridTemplateColumns=t===3?'1fr':'';
+  const n=data.filter(v=>v<=x).length;
+  $('pick').textContent=x+'% → '+(t===3?'이하 '+n+'일':interval(b,j)+' · '+b.f+'일');
+  const field=['f','rel','d'][u],label=groups.unit[u];
+  $('stats').innerHTML=[['평균',fmt(m.mean)+'%'],['중앙값',m.median+'%'],...(t===3?
+    [[s.percent+'백분위수',m.q+'%'],['누적 최종값',1]]:[['구간 수',s.count],['폭',w+'%p']])].map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('');
+  $('prompt').textContent=['선택한 점은 어느 막대에 들어갈까요?','막대의 높이와 면적 중 어느 쪽이 비율일까요?','끝값이 이동하면 어떤 대표값이 더 많이 움직일까요?','수익률이 몇 % 이하인 날이 전체의 '+s.percent+'% 이상일까요?'][t];
+  $('freq').innerHTML='<thead><tr><th>구간 (%)</th><th>도수</th>'+(u?'<th>'+label+'</th>':'')+'</tr></thead><tbody>'+
+    m.bins.map((v,i)=>'<tr class="'+(i===j?'hot':'')+'"><td>'+interval(v,i)+'</td><td>'+v.f+'</td>'+(u?'<td>'+fmt(v[field])+'</td>':'')+'</tr>').join('')+'</tbody>';
+  const peak=Math.max(...m.bins.map(v=>v.f));
+  $('note').textContent=[
+    '최대 도수는 '+peak+'일입니다. 구간 수를 바꿔도 15개 값이 같아 평균과 중앙값은 그대로입니다.',
+    ['선택 구간에 속한 날은 '+b.f+'일입니다. 도수의 합은 15일입니다.','선택 구간의 비율은 '+b.f+' ÷ 15 ≈ '+fmt(b.rel)+'입니다. 상대도수의 합은 1입니다.','선택 막대의 면적은 ('+b.f+'/15 ÷ '+w+') × '+w+' ≈ '+fmt(b.rel)+'입니다. 전체 면적은 1입니다.'][u],
+    (s.side?'8% → '+s.size:'−8% → −'+s.size)+'%로 설정했습니다. 처음보다 평균은 '+fmt(m.mean)+'%p, 중앙값은 0%p 변했습니다. 가운데 순위는 그대로입니다.',
+    '정렬한 '+Math.ceil(15*s.percent/100)+'번째 값은 '+m.q+'%입니다. 이 값 이하인 날은 '+data.filter(v=>v<=m.q).length+'일입니다. 구간을 묶지 않고 원자료에서 셉니다.'
+  ][t];
+  $('math').textContent=interval(b,j)+'에서 상대도수 = '+b.f+'/15, 밀도 = ('+b.f+'/15) ÷ '+w+' ≈ '+fmt(b.d)+'.';
+  draw(m,t,step,u,j,w,label);
+}
+function draw(m,t,step,u,j,w,label){
+  const svg=$('plot'),W=svg.clientWidth,H=svg.clientHeight,B=H-40,L=52,R=W-18;
+  const X=x=>L+(x+20)*(R-L)/44,scale=[1,15,15*w][u];
+  const Y=f=>B-f*(B-36)/(t===3?1:11);
+  const teal='#087d80',orange='#bc500e';
+  let out='';
+  function line(x,y,a,b,c='#cedddd',dash=''){
+    out+='<line x1="'+x+'" y1="'+y+'" x2="'+a+'" y2="'+b+'" stroke="'+c+'" stroke-dasharray="'+dash+'"/>';
+  }
+  function text(x,y,str,anchor='middle'){
+    out+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'">'+str+'</text>';
+  }
+  function dot(x,y,r,c){
+    out+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="white"/>';
+  }
+  text(4,18,t===3?'누적상대도수':step===0?'관측값 · 점 하나가 하루':label+[' (일)','', ' (1/%p)'][u],'start');
+  text(R,H-3,'일별 수익률 (%)','end');
+  if(t===3||step){
+    for(const f of t===3?[0,.25,.5,.75,1]:[0,3,6,9]){
+      line(L,Y(f),R,Y(f));text(L-6,Y(f)+4,+((t===3?f:f/scale).toFixed(3)),'end');
+    }
+  }
+  line(L,B,R,B,'#44676b');
+  if(t===3){
+    for(let i=-20;i<=20;i+=10)text(X(i),B+18,i);
+    let path='M'+L+' '+B;
+    for(const [x,p] of m.cdf)path+=' H'+X(x)+' V'+Y(p);
+    out+='<path d="'+path+' H'+R+'" fill="none" stroke="'+teal+'" stroke-width="2.5"/>';
+    for(const [x,p] of m.cdf)dot(X(x),Y(p),3,teal);
+    const a=X(m.q),h=Y(s.percent/100);
+    line(L,h,a,h,orange,'5 3');line(a,h,a,B,orange,'5 3');
+    dot(a,Y(m.cdf.find(v=>v[0]===m.q)[1]),5,orange);
+    text(R,18,'P'+s.percent+' = '+m.q+'%','end');
+  }else{
+    m.bins.forEach((b,i)=>{
+      const l=X(b.l),r=X(b.r),mid=(l+r)/2;
+      if(i===j)out+='<rect x="'+l+'" y="29" width="'+(r-l)+'" height="'+(B-29)+'" fill="#ffead8"/>';
+      line(l,30,l,B,'#91adac','4 4');
+      if(i===s.count-1){line(r,30,r,B,'#91adac','4 4');text(r,B+18,b.r)}
+      if((r-l)>34||(i%2===0&&i<s.count-1))text(l,B+18,b.l);
+      if(step===2)out+='<rect x="'+l+'" y="'+Y(b.f)+'" width="'+(r-l)+'" height="'+(B-Y(b.f))+'" fill="'+(i===j?orange:teal)+'" stroke="white"/>';
+      if(step&&u===0)text(mid,Y(b.f)-6,b.f);
+    });
+    if(step<2)m.points.forEach(({x,i,level},idx)=>{
+      const cx=step?X(m.bins[i].l+w/2):X(x),cy=step?Y(level-.5):B-14;
+      if(!step){
+        const y=cy-26-(idx%4)*24;
+        line(cx,cy-10,cx,y+5,idx===s.raw?orange:'#9ebbbd');
+        text(cx,y,x);
+      }
+      const radius=step?7:Math.min(8,(R-L)/95);
+      out+='<g data-index="'+idx+'" style="cursor:pointer">';
+      dot(cx,cy,radius,idx===s.raw?orange:teal);
+      if(idx===s.raw)out+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(radius+2)+'" fill="none" stroke="'+orange+'"/>';
+      out+='</g>';
+    });
+  }
+  svg.innerHTML=out;
+  svg.setAttribute('aria-label',t===3?'원자료 누적분포, '+s.percent+'백분위수 '+m.q+'%':groups.stage[step]+' · '+label+' · 수익률 구간별 값은 표 참조');
+}
+$('plot').onclick=e=>{const g=e.target.closest('[data-index]');if(g){s.raw=+g.dataset.index;render()}};
+document.addEventListener('lab-reset',()=>{s={...initial};render()});
+new ResizeObserver(()=>{if($('plot'))render()}).observe($('plot'));
+render();
+</script></body></html>
