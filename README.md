@@ -23,9 +23,11 @@
 
 ### 기술통계 실습 목차
 
-[평균과 변동성](mean-variability.html) → [자료의 분포와 히스토그램](data-distribution.html) → [산점도·공분산·상관계수](correlation.html) → [확률분포 탐색기](probability-distributions.html)
+[평균과 변동성](mean-variability.html) → [자료의 분포와 히스토그램](data-distribution.html) → [산점도·공분산·상관계수](correlation.html) → [최소제곱법과 회귀직선](least-squares.html) → [확률분포 탐색기](probability-distributions.html)
 
 가상 수익률 15개의 경험분포로 구간 설정과 관측값 변경을 비교한 뒤 이론분포로 넘어간다.
 
 
 산점도 실습에서는 가상 매장 8곳의 영업시간과 매출액으로 편차곱을 계산하고 화폐 단위 변경 전후의 표본공분산과 상관계수를 비교한다.
+
+최소제곱법 실습에서는 가상 매장 8곳의 광고비와 월 매출로 평균선부터 회귀직선까지 탐색한 뒤 절편 포함 OLS의 변동 분해와 단위 변환을 확인한다.
