@@ -178,6 +178,37 @@ def distribution_controls(page):
     assert "100.00%" in result()
     return {"intervals":"fixed, standardized, shifted, mixed, infinite"}
 
+def shape_case(page):
+    import statistics
+    for xs in [[0,0,0,4], [20,30,30,40,40,40,50,50,50,60,60,70],
+               [20,20,20,20,30,30,30,40,40,50,70,100]]:
+        result=page.evaluate("xs=>transform(xs)",xs)
+        mu,sd=statistics.mean(xs),statistics.pstdev(xs)
+        close(result["mu"],mu,1e-12,"mean")
+        close(result["sd"],sd,1e-12,"population SD")
+        z=result["z"]
+        close(statistics.mean(z),0,1e-12,"z mean")
+        close(statistics.pstdev(z),1,1e-12,"z SD")
+        close(result["skew"],stats.skew(xs),1e-12,"skew")
+        for x,v in zip(xs,z):
+            close(v,(x-mu)/sd,1e-12,"point")
+            assert xs.count(x)==z.count(v)
+    page.click("#tab-shape")
+    page.select_option("#sample",index=1)
+    page.click("#steps button:nth-child(2)")
+    assert "10.83" in page.inner_text("#calc")
+    page.click("#steps button:last-child")
+    assert "2/12" in page.inner_text("#rank")
+    assert "32.07%" in page.inner_text("#model")
+    assert "[0.04, 0.90] 안에 3개" in page.inner_text("#after")
+    assert page.locator(".strip .chosen").count()==2
+    page.select_option("#sample",index=2)
+    assert page.is_disabled("#steps button:last-child")
+    assert page.evaluate("transform([4,4]).z===null")
+    page.click("#reset")
+    assert page.evaluate("step===0 && st.tab==='cmp' && st.n===25 && D().xA===82")
+    return result
+
 def standard_case(page,avg,n,values):
     page.locator("#tab-cmp").click()
     page.locator("#m-avg" if avg else "#m-one").click()
@@ -700,6 +731,7 @@ try:
         file="standardization.html"
         if wanted(file):
             page,errors=load(browser,file,"typeof D==='function' && typeof st!=='undefined'")
+            check(file,"shape, ties, intervals and zero SD",lambda:shape_case(page))
             for avg,n,v in [(False,25,[70,12,82,55,20,75]),(False,25,[70,5,78,55,25,88]),(True,25,[70,12,82,55,20,75]),(True,100,[70,10,68,55,20,59])]:
                 check(file,f"z score avg={avg} n={n} {v}",lambda avg=avg,n=n,v=v:standard_case(page,avg,n,v))
             for z in [0,1,1.96,2,3,3.5]:
