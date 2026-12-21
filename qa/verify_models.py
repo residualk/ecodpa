@@ -214,6 +214,69 @@ def lln_case(page,case,p,sequence):
     for sel,v,tol in [("#s-n",100,0),("#s-h",expected,0),("#s-r",expected/100,.00051),("#s-d",expected-100*mu,.051)]:
         close(float(page.locator(sel).inner_text().replace(",","")),v,tol,sel)
     return {"n":100,"sum":expected,"mean":expected/100,"sum_error":expected-100*mu}
+def clt_compare(page):
+    snap=lambda: page.evaluate("cltSnapshot()")
+    page.evaluate("""() => {
+        let seed=912;
+        window.draws=[];
+        Math.random=()=>{seed=seed*16807%2147483647;draws.push(seed/2147483647);return draws.at(-1)};
+    }""")
+    for selector in ["#init","#tab-box","#b-five"]:
+        page.click(selector)
+    assert page.inner_text("#s-sd")=="—"
+    values=[2,4,6,8,10]
+    assert snap()["mu"]==6
+    close(snap()["sd"]**2,8,1e-12,"population variance")
+    page.click("#one")
+    page.wait_for_function("cltSnapshot().means.length===1")
+    first=snap()
+    assert page.inner_text("#s-sd")=="—"
+    close(first["means"][0],statistics.mean(first["last"]["v"]),1e-12,"one point")
+    page.click("#ten")
+    ten=snap()
+    page.click("#thousand")
+    end=snap()
+    assert len(ten["means"])==10 and end["means"][:10]==ten["means"]
+    assert end["se"]==ten["se"] and sum(end["counts"])==1000
+    raw=[values[int(x*5)] for x in page.evaluate("draws.splice(0)")]
+    assert len(raw)==10000
+    assert end["means"]==[statistics.mean(raw[i:i+10]) for i in range(0,len(raw),10)]
+    page.click("#compare")
+    page.click("#ten")
+    before=snap()["rows"]
+    page.click("#thousand")
+    rows=snap()["rows"]
+    raw=[values[int(x*5)] for x in page.evaluate("draws")]
+    for j,n in enumerate([1,5,30]):
+        row=rows[j]
+        close(row["se"],math.sqrt(8/n),1e-12,"SE")
+        assert row["means"][:10]==before[j]["means"]
+        assert row["se"]==before[j]["se"]
+        cut=sum([1,5,30][:j])
+        data=raw[10*cut:10*(cut+n)]+raw[360+990*cut:360+990*(cut+n)]
+        ref=[statistics.mean(data[i:i+n]) for i in range(0,len(data),n)]
+        assert ref==row["means"]
+        counts=[0]*25
+        for i in range(0,len(data),n):
+            counts[(sum(data[i:i+n])-n)*5//(2*n)]+=1
+        assert row["freq"]==counts
+        label=page.locator("#charts article").nth(j).inner_text()
+        close(float(label.split("표준편차 ")[1].split()[0]),statistics.stdev(ref),.000051,"empirical SD")
+    page.click("#single")
+    assert snap()["means"]==end["means"]
+    page.locator("#npre button").nth(1).click()
+    assert not snap()["means"]
+    page.click("#tab-dist")
+    page.click("#compare")
+    for idx in [0,6]:
+        page.locator("#popseg button").nth(idx).click()
+        assert all(not r["means"] for r in snap()["rows"])
+        page.click("#thousand")
+        for r in snap()["rows"]:
+            assert sum(r["freq"])==sum(0<=x<=[30000,26000][idx==6] for x in r["means"])
+            close(r["last"]["m"],statistics.mean(r["last"]["v"]),1e-9,"skewed mean")
+    return {"SE":[r["se"] for r in rows],"K":1000}
+
 def clt_box(page,values,n):
     page.locator("#tab-box").click()
     page.locator("#b-five").click()
@@ -655,6 +718,7 @@ try:
             page,errors=load(browser,file,"document.querySelectorAll('#popseg button').length===9")
             for vals,n in [([2,4,6,8,10],2),([1,3,5,7,9],5),([0,0,0,1,1],10),([7,7,7,7,7],2000)]:
                 check(file,f"box {vals} n={n}",lambda vals=vals,n=n:clt_box(page,vals,n))
+            check(file,"K accumulation, raw means and common bins",lambda:clt_compare(page))
             check(file,"browser errors",lambda:no_errors(errors))
             page.close()
         file="confidence-interval.html"
@@ -713,4 +777,4 @@ finally:
 actual_files={r["file"] for r in results}
 if actual_files!=expected_files:
     print("MODEL COVERAGE MISMATCH", sorted(expected_files-actual_files), sorted(actual_files-expected_files))
-raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=149))
+raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=150))
