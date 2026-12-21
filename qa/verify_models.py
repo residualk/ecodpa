@@ -36,6 +36,84 @@ def load(browser,file,ready):
 def no_errors(errors):
     assert not errors,str(errors)
     return {"errors":errors}
+def mean_controls(page):
+    def press(label):
+        page.get_by_role("button",name=label,exact=True).click(timeout=3000)
+    def stats():
+        return page.locator("#stats").inner_text()
+    for label in ["95명","편차 표시","편차합 확인","제곱합 실험","현재값 기록"]:
+        press(label)
+    assert page.get_by_role("button",name="포물선 공개").is_disabled()
+    press("103명")
+    press("현재값 기록")
+    press("포물선 공개")
+    assert "최소 대비 +160" in stats()
+    page.locator("#controls input[type=number]").fill("99")
+    assert "최소 대비 +0" in stats()
+    press("초기화")
+    assert "제곱합" not in stats()
+    press("2 평균과 중앙값")
+    assert page.locator("#values span").all_text_contents()==list(map(str,[78,84,91,95,99,100,103,106,110,124]))
+    press("124 → 300")
+    assert page.locator("#values .last").inner_text()=="300"
+    press("평균으로")
+    assert "평균 116.6" in stats() and "중앙값 99.5" in stats()
+    press("7명 사례")
+    press("180 → 50,000")
+    press("평균으로")
+    assert "a = 7,247.143" in stats()
+    press("3 가중평균")
+    press("120 강조")
+    press("두 배")
+    assert "가중평균 110" in stats()
+    assert not page.get_by_role("button",name="모두 0",exact=True).count()
+    for field in page.locator("#controls input[type=number]").all():
+        field.fill("0")
+    assert "정의되지 않음" in stats()
+    press("4 분산과 표준편차")
+    for label in ["편차 표시","정사각형 보기","분산 계산","제곱근 계산"]:
+        press(label)
+    assert "10 ÷ 5 = 2" in page.locator("#compare .chosen").inner_text()
+    press("표본 (n−1)")
+    assert "10 ÷ 4 = 2.5" in page.locator("#compare .chosen").inner_text()
+    def sample():
+        return list(map(float,page.locator("#values span").all_text_contents()))
+    previous=sample()
+    for _ in range(4):
+        press("무작위 추출")
+        xs=sample()
+        assert xs!=previous and len(set(xs))==5 and min(xs)>=8 and max(xs)<=12 and sum(xs)==50
+        previous=xs
+        for i,ref in enumerate([statistics.pvariance(xs),statistics.variance(xs)]):
+            row=page.locator("#compare tr").nth(i+1).locator("td").all_text_contents()
+            close(float(row[1].split("=")[1]),ref,0.00051,"draw variance")
+            close(float(row[2]),math.sqrt(ref),0.00051,"draw sd")
+    press("5 평균이 같아도 다르다")
+    assert sample()==xs
+    press("무작위 추출")
+    assert sample()!=xs
+    press("기본 자료")
+    assert "B 분산 32" in stats()
+    for k in [2,3]:
+        press(f"{k}배")
+        assert f"B 분산 {2*k*k} " in stats()
+    press("0배")
+    assert "B 분산 0 / 표준편차 0" in stats()
+    return "prediction, reset, outlier, weights, variance, spread"
+
+def mean_discovery(page):
+    r=page.evaluate("""()=>{
+      const xs=VISITOR_DATA
+      return [xs.length, mean(xs), ...[95,99,103].flatMap(a=>[sumDev(xs,a),sumSqDev(xs,a)]),
+              varianceOf([2,4,6]),varianceOf([2,4,6],true),varianceOf([7,7,7]),
+              weightedMean(POS2,[1,1,1,1,6]),weightedMean(POS2,[2,2,2,2,12]),
+              ...[99,99.5,100].map(a=>sumAbsDev(xs,a)),weightedMean(POS2,[0,0,0,0,0])]
+    }""")
+    assert r[-1] is None
+    for actual,ref in zip(r[:-1],[10,99,40,1718,0,1558,-40,1718,8/3,4,0,110,110,96,96,96]):
+        close(actual,ref,1e-9,"mean discovery")
+    return r
+
 def descriptive(page,data,weights):
     r=page.evaluate("""([x,w])=>{let m=mean(x);return {mean:m,median:median(x),weighted:weightedMean(x,w),dev:sumDev(x,m),ss:sumSqDev(x,m),sd:sampleStdev(x),abs:sumAbsDev(x,m)}}""",[data,weights])
     m=statistics.mean(data)
@@ -329,7 +407,13 @@ try:
             page,errors=load(browser,file,"typeof mean==='function' && !!document.querySelector('#root')")
             for data,w in [([8,9,10,11,12],[1]*5),([2,6,10,14,18],[1,2,3,4,5]),([1,2,3,50000],[1,1,1,2]),([-5,-5,0,10],[4,2,1,1]),([7,7,7,7],[1,3,2,5])]:
                 check(file,f"descriptive {data}",lambda data=data,w=w:descriptive(page,data,w))
-            check(file,"browser errors",lambda:no_errors(errors))
+            # Keep the six-report contract used by the scoped workflow.
+            def mean_lab_checks():
+                numeric = mean_discovery(page)
+                interaction = mean_controls(page)
+                no_errors(errors)
+                return dict(numeric=numeric, interaction=interaction, browser_errors=[])
+            check(file,"mean discovery, controls and browser errors",mean_lab_checks)
             page.close()
         file="probability-distributions.html"
         if wanted(file):
