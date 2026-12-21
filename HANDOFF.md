@@ -1,3 +1,10 @@
+## 중심극한정리 · feature/clt-n-k
+
+- 기준 main 92f9eda, #10 병합과 작업 HEAD 7e3cb71의 push QA 성공 확인. central-limit-theorem.html 독립본 직접 수정. 별도 빌드 없음. templates/tistory-posts.html의 해당 DATA·PILOT_V12, 같은 주제인 templates/tistory-post-example.html, qa/verify_models.py, HANDOFF.md 갱신. 연계 실습·공통 파일·공개 주소 유지.
+- 사용자 결정에 따라 표본크기 n, 반복 횟수 K. 기존 9개 분포, 로그정규 0.70·n=10의 첫 추출, 카드 편집, 표본비율, 개별 애니메이션과 기대도수 유지. 단일 실험과 비교는 따로 누적. 초기화는 기본 조건 K=0으로, 누적 지우기는 현재 보기만 0으로 복원. n·모집단 변경 시 조건 분리. 비교는 공통 축·상대도수, 강의 5장은 폭 0.4. 범위 밖도 요약에 포함. n=30은 근사 보장 기준이 아님.
+- 시드 912로 실추출 난수를 기록해 Python에서 원자료 재구성. μ=6, σ²=8, n=1·5·30의 SE 2.8284·1.2649·0.5164(원값 오차 1e−12). n=10에서 K=10→1,000의 첫 10점 보존, SE 0.8944 유지. 단일·비교 모든 평균 및 비교 계급 개수 일치. 실측 SD 표시 오차 0.000051, K=0·1 미정, 동일 카드 n=2000, 로그정규·파레토 직전 평균 1e−9 확인.
+- 로컬 Chromium 158 대상 모형 6, UI 4, 게시물 6 통과. 분류 8 통과·미해당 1 생략. 네 화면에서 게시 예시, 탭·터치·Enter·큰 글자·상세·밝기·실행 중 초기화 및 대표 화면 검토. 1366/1440 상자 단일 754/868px, 비교 706/772px. 760 iframe 기본 자동 측정 815px, 390 한 열 세로 스크롤. 1366 전체 화면 진입·복귀. 검수 코드 포함 전체 CI 및 충돌은 PR에서 확인. 실제 기기·티스토리 게시 미검사. 병합·공개 배포 제외.
+
 ## 표본추출과 선택편향 · feature/sampling-bias
 
 - 기준 main aa87e6e(PR #9 병합, 해당 작업 브랜치 브라우저 QA 성공). sampling-bias.html 신설, README.md 추론 목차, templates/tistory-posts.html DATA 및 PILOT_V12, qa/verify_models.py 9건 추가, HANDOFF.md. 루트 자동 발견으로 단독 scoped, 이번 누적 변경 full. 공통 및 연계 자료 변경 없음.
