@@ -43,3 +43,5 @@
 [상관관계와 인과관계](causal-inference.html) · 가상 직업훈련 자료에서 관찰 차이, 참여자 평균효과, 선택편향을 분리하고 무작위배정을 반복한다. [표본추출과 선택편향](sampling-bias.html)의 집단 구성 비교를 [회귀계수](regression-coefficient.html)의 더미변수 해석과 연결한다.
 
 [직업훈련 실험 안내서 PDF](guides/causal-inference-guide.pdf) · [미리보기와 다운로드](https://residualk.github.io/ecodpa/guides/causal-inference.html). 게시물 제작기에서 상관관계와 인과관계를 선택하면 시뮬레이터와 함께 삽입된다.
+
+[이중차분법과 평행추세](difference-in-differences.html) · 선택 심화. 별도의 가상 직업훈련 자료로 전후 차이와 사후 격차를 구분하고, 관측값을 고정한 채 무정책 추세 격차가 추정에 미치는 영향을 살펴본다.
