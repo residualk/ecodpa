@@ -735,6 +735,63 @@ def threshold_cost(page,fp,fn):
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
+        file="growth-compounding.html"
+        if wanted(file):
+            def growth_checks():
+                page,errors=load(browser,file,"typeof model==='function' && !!document.querySelector('polyline')")
+                for rs in [[10,-10],[25,-20],[-20,25],[0,0],[-50,100],[-51,100],[-100],[4.25,-8,13]]:
+                    for k in [1,2]:
+                        actual=page.evaluate("([r,k])=>model(r,k)",[rs,k])
+                        if min(rs)*k < -100:
+                            assert actual is None
+                            continue
+                        for i,value in enumerate(actual["values"]):
+                            target=100*math.prod(1+k*r/100 for r in rs[:i])
+                            close(value,target,1e-9,"asset")
+                        close(actual["mean"],statistics.mean(rs)*k,1e-9,"arithmetic")
+                        geo=100*math.expm1(statistics.mean(math.log1p(k*r/100) for r in rs)) if target else -100
+                        close(actual["geo"],geo,1e-9,"geometric")
+                assert page.evaluate("model([])===null")
+                for w,h in [(1366,768),(1440,900),(760,850),(390,844)]:
+                    page.set_viewport_size({"width":w,"height":h})
+                    def click(selector):
+                        page.locator(selector).click()
+                    def fill(i,r):
+                        page.locator("#days input").nth(i).fill(str(r))
+                    assert "-0.5013%" in page.inner_text("#metrics")
+                    click("#add")
+                    fill(2,"")
+                    assert not page.inner_text("#metrics"), (page.evaluate("rates"),errors,page.inner_text("#metrics"))
+                    click("#remove")
+                    click("nav button:nth-child(2)")
+                    for d,expected in [(0,"100"),(25,"93.75")]:
+                        page.fill("#amount",str(d))
+                        page.press("#amount","Enter")
+                        assert page.input_value("#spread")==str(d) and expected in page.inner_text("#metrics")
+                    click("nav button:nth-child(3)")
+                    assert page.locator("tbody tr:last-child td").all_inner_texts()[-2:]==["99","96"]
+                    assert "-2%" in page.inner_text("#metrics")
+                    page.screenshot(path=OUT/f"growth-daily-{w}.png",full_page=True)
+                    fill(0,-50)
+                    fill(1,100)
+                    assert "전액 손실" in page.inner_text("#warning")
+                    fill(0,-51)
+                    assert "범위 밖" in page.inner_text("#warning")
+                    fill(0,-100)
+                    assert "기초자산 전액 손실" in page.inner_text("#warning")
+                    click("nav button:nth-child(4)")
+                    page.screenshot(path=OUT/f"growth-paths-{w}.png",full_page=True)
+                    for first in ["150","60"]:
+                        assert page.locator("tbody tr:first-child td:last-child").inner_text()==first
+                        assert page.locator("tbody tr:last-child td").all_inner_texts()[-2:]==["100","90"]
+                        click("#flip")
+                    for key in ["detail","large","large","detail","reset"]:
+                        click(f'[data-ui="{key}"]')
+                    assert page.input_value("#amount")=="10" and page.locator("#days input").first.input_value()=="10"
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                page.close()
+                return no_errors(errors)
+            check(file,"Compound paths, daily reset, loss boundaries and four layouts",growth_checks)
         file="difference-in-differences.html"
         if wanted(file):
             page,errors=load(browser,file,"typeof model==='function' && !!document.querySelector('#g')")
@@ -1157,4 +1214,4 @@ finally:
 actual_files={r["file"] for r in results}
 if actual_files!=expected_files:
     print("MODEL COVERAGE MISMATCH", sorted(expected_files-actual_files), sorted(actual_files-expected_files))
-raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=160))
+raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=161))
