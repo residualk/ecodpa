@@ -470,6 +470,22 @@ def reg_sample(page,n):
     b,e,sse,se=ols_ref([[1,x] for x in c["xs"]],c["ys"])
     t=stats.t.ppf(.975,n-2)
     for k,v in [("a",b[0]),("b",b[1]),("se",se[1]),("t",b[1]/se[1]),("lo",b[1]-t*se[1]),("hi",b[1]+t*se[1])]:close(c[k],v,2e-6,k)
+    close(c["p"],2*stats.t.sf(abs(c["t"]),n-2),1e-8,"two-sided p")
+    fixture=api(page,"a.inference(2,1,12)")
+    close(fixture["p"],2*stats.t.sf(2,10),1e-8,"reference p")
+    assert fixture["lo"]<0<fixture["hi"] and api(page,"a.inference(2,0,12)") is None
+    page.locator('[data-seg="step"] [data-v="3"]').click()
+    assert api(page,"a.S1.cur")==c
+    if n==400:
+        page.locator('[data-seg="1beta"] [data-v="0"]').click()
+        page.locator('[data-run="1000"]').click()
+        page.locator("#save").click()
+        page.locator('[data-v="narrow"]').click()
+        page.locator('[data-run="1000"]').click()
+        assert page.locator("#previous").is_visible() and api(page,"a.S1.reps")==1000
+        close(api(page,"a.seTheory()"),316*math.sqrt(12/400)/15,1e-8,"narrow")
+        page.evaluate("""() => {const rand=Math.random;try{Math.random=()=>0.5;document.getElementById('app').__sim.run1(1)}finally{Math.random=rand}}""")
+        assert api(page,"a.S1.reps")==0
     return {"n":n,"slope":c["b"],"se":c["se"]}
 def reg_dummy(page,key):
     api(page,f"a.preset('{key}')")
