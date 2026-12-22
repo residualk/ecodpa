@@ -39,6 +39,9 @@ try:
                 page.locator("#topic").select_option(str(i))
                 html=page.locator("#code").input_value()
                 parsed=page.evaluate("""html=>{const d=new DOMParser().parseFromString(html,'text/html');return {title:d.querySelector('h2')?.textContent,headings:[...d.querySelectorAll('h3')].map(e=>e.textContent),src:d.querySelector('iframe')?.src,link:d.querySelector('a')?.href,experiments:d.querySelectorAll('ol li').length,core:d.querySelectorAll('section > article').length,answers:d.querySelectorAll('article details:not([open])').length,extra:[...d.querySelectorAll('section > details > summary')].map(e=>e.textContent),script:d.querySelectorAll('script').length,body:d.querySelector('section')?.textContent}}""",html)
+                guide=page.evaluate("""html=>{const d=new DOMParser().parseFromString(html,'text/html');return [...d.querySelectorAll('aside a,aside iframe')].map(e=>e.href||e.src)}""",html)
+                base=f"{origin}/{repo}/guides/causal-inference"
+                assert guide==([base+"-guide.pdf",base+".html",base+".html"] if slug=="causal-inference" else [])
                 assert parsed["title"]==page.locator("#preview h2").inner_text()
                 if slug in pilot:
                     assert parsed["headings"]==["핵심 질문","강의 중 핵심 실험","다음 질문"]

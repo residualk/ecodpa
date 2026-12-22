@@ -12,6 +12,11 @@ let head='<section><h2>'+esc(title)+'</h2><h3>학습 목표</h3><p>'+esc(goal)+'
 let tail='<h3>추천 실험</h3><ol>'+experiments.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol><h3>복습 질문</h3><p>'+esc(question)+'</p></section>';
 if(PILOT_V12[id]) [head,tail]=pilotParts(title,PILOT_V12[id]);
 let frame='<iframe class="econviz-frame" src="'+url+'" title="'+esc(title)+' 시뮬레이터" style="width:100%;height:850px;border:0" loading="lazy" allowfullscreen></iframe><p><a href="'+url+'" target="_blank" rel="noopener">시뮬레이터 새 창에서 열기</a></p>';
+if(id==="causal-inference"){
+ const base="https://residualk.github.io/ecodpa/guides/";
+ const guide='<aside style="margin:18px 0;padding:12px;border:1px solid #bad4d3;border-radius:8px"><strong>직업훈련 실험 안내서 · PDF 12쪽</strong><p>1~7쪽 기본 실험 · 8~9쪽 경력 통제 · 10~12쪽 무작위배정과 복습</p><p><a href="'+base+'causal-inference-guide.pdf" target="_blank" rel="noopener">PDF 새 창에서 열기</a>　<a href="'+base+'causal-inference.html" target="_blank" rel="noopener">다운로드 화면 열기</a></p><details><summary style="cursor:pointer;color:#076e67">보충자료 미리보기</summary><iframe loading="lazy" title="직업훈련 실험 안내서" src="'+base+'causal-inference.html" style="width:100%;height:780px;border:0"></iframe></details></aside>';
+ tail=guide+tail;
+}
 $("preview").innerHTML=head+'<p style="border:1px dashed #78969d;padding:20px;text-align:center">[시뮬레이터 삽입 위치]</p>'+tail;$("code").value=head+frame+tail+"\n"+BRIDGE;$("status").textContent="";}
 $("topic").addEventListener("change",render);
 $("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("code").value);$("status").textContent="복사 완료";}catch(e){$("code").focus();$("code").select();$("status").textContent="선택된 코드를 Ctrl+C로 복사하세요."; }});
