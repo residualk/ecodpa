@@ -1,0 +1,170 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>증가율·복리·산술평균과 기하평균</title><link rel="stylesheet" href="templates/lab-ui.css"><style>
+body{word-break:keep-all;font-variant-numeric:tabular-nums}
+nav,.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+button,input{border:1px solid #b5cccd;background:white;color:inherit;border-radius:6px;padding:6px 9px;min-height:34px}
+nav button{flex:auto;font-weight:bold}
+button[aria-pressed=true],nav button:hover{background:#087477;color:white}
+#layout{display:grid;grid-template-columns:27% minmax(0,1fr);gap:8px;align-items:start}
+#layout .lab-panel{max-height:none;overflow:visible;padding:12px}
+h2{font-size:16px;margin:0}
+aside p{color:#476069}
+#days{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
+input{width:100%;min-width:0;accent-color:#087477}
+#metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+#metrics div,#note{background:#e6f5f2;border-radius:6px;padding:8px}
+#metrics strong{display:block;font-size:1.34rem;overflow-wrap:anywhere}
+#metrics div:nth-child(2){background:#fff2e6;color:#964200}
+#note{margin-top:8px;border-left:4px solid #087477}
+#warning{color:#a63917;font-weight:bold}
+#plot{display:block;width:100%;height:clamp(205px,32vh,320px)}
+#legend{display:flex;gap:12px;flex-wrap:wrap;font-weight:bold}
+.scroll{overflow-x:auto}th,td{white-space:nowrap}
+tbody tr:last-child{background:#f1f6f6;font-weight:bold}
+summary{cursor:pointer;font-weight:bold}
+@media(max-width:999px){#layout{grid-template-columns:205px minmax(0,1fr)}#layout .lab-panel{padding:8px}#metrics strong{font-size:1.1rem}}
+@media(max-width:679px){#layout{grid-template-columns:1fr}nav button{width:45%}#metrics div{padding:5px}#metrics strong{font-size:1rem}}
+</style></head><body><header class="lab-header"><h1>경제자료 처리 및 분석 · 증가율·복리·산술평균과 기하평균</h1><div class="lab-actions"><button data-ui="detail" aria-pressed="false">상세 보기</button><button data-ui="large" aria-pressed="false">큰 글자</button><button data-ui="reset">초기화</button><button data-ui="full">전체 화면</button></div></header><main class="lab"><h2>평균수익률이 같으면 마지막 자산도 같을까?</h2>
+<nav aria-label="실험 선택"><button>① 매일의 변화</button><button>② 같은 산술평균</button><button>③ 일별 2배</button><button>④ 두 경로</button></nav>
+<div id="layout">
+<aside class="lab-panel">
+<h2 id="prompt"></h2>
+<p>가상 사례 · 초기 자산 100</p>
+<section id="manual">
+<div id="days"></div>
+<div class="row"><button id="add">하루 추가</button><button id="remove">하루 삭제</button></div>
+<p>일별 수익률 −100% ~ +100%<br>1~6일 · 입력 즉시 반영</p>
+<button id="reverse">순서 반전</button>
+</section>
+<section id="swing" hidden>
+<p>하루는 오르고 다음 날은 같은 비율로 내립니다. 산술평균은 0%로 고정합니다.</p>
+<div class="lab-input"><label for="spread">변동폭 (±%)</label><input type="range" id="spread" min="0" max="50" value="10" step="0.1"><input type="number" id="amount" aria-label="변동폭 직접 입력 (%)" min="0" max="50" step="0.1" value="10"></div>
+<p>0에서 25까지 늘려 보세요. 매일 0%인 경로와 얼마나 벌어질까요?</p>
+</section>
+<section id="paths" hidden>
+<p>A · 0%, 0%<br>B · <span id="sequence"></span></p>
+<button id="flip">B 순서 반전</button>
+<p>두 경로의 누적수익률을 손으로 계산해 보세요. B의 첫날과 마지막 날을 각각 비교하세요.</p>
+</section>
+<p id="assumption">가상 상품은 매일 기초 수익률의 2배로 재조정합니다. 비용·세금·추적오차는 제외합니다.</p>
+<div role="alert" id="warning"></div>
+</aside>
+<section class="lab-panel">
+<div id="legend"></div>
+<svg id="plot" role="img" aria-label="일별 자산 추이. 아래 표에 수치 제공"></svg>
+<div id="metrics" aria-live="polite"></div>
+<div id="note"></div>
+<div class="scroll"><table><thead></thead><tbody></tbody></table></div>
+</section></div>
+<details class="lab-details lab-panel"><summary>계산식과 가정 · 제5장 꼬리위험과 레버리지 ETF</summary>
+<p>수익률 rₜ = (오늘 자산 − 전기 자산) ÷ 전기 자산. 10%는 0.1이고 자산배수는 1.1입니다. 증감액은 전기 자산 × rₜ입니다. 전기 자산이 0이면 실현 수익률은 정의되지 않으며 표에는 입력한 기초 수익률을 표시합니다.</p>
+<p>산술평균 = Σrₜ / T. 기하평균 = [Π(1+rₜ)]^(1/T) − 1. 매일 이 기하평균만큼 변하면 같은 최종 자산에 도달합니다. 예를 들어 √(1.1 × 0.9) − 1 ≈ −0.5013%입니다.</p>
+<p>일별 2배 자산은 100 × Π(1+2rₜ)입니다. 누적수익률의 단순 2배는 2 × [Π(1+rₜ) − 1]로 비교용 수익률입니다. 드물게 하루 −50%가 발생하면 일별 2배 자산은 0이 됩니다. 그보다 큰 하락은 모형 범위를 벗어납니다. 반올림은 표시에만 적용합니다.</p>
+<a href="mean-variability.html">평균과 변동성</a> · <a href="probability-distributions.html">확률분포 탐색기</a>
+</details></main>
+<script src="templates/lab-ui.js"></script>
+<script>
+const $=id=>document.getElementById(id), tabs=[...document.querySelectorAll('nav button')];
+let tab, rates, flipped;
+const fmt=x=>Number(x.toFixed(4)).toLocaleString('en-US',{maximumFractionDigits:4});
+const pct=x=>fmt(x)+'%';
+function model(rs,k=1){
+  if(!rs.length || rs.some(r=>!Number.isFinite(r)||r < -100||r>100))return null;
+  const values=[100];
+  for(const r of rs){
+    const factor=(100+k*r)/100;
+    if(factor<0)return null;
+    values.push(values.at(-1)*factor);
+  }
+  const last=values.at(-1);
+  return {values,last,mean:k*rs.reduce((a,b)=>a+b,0)/rs.length,geo:100*((last/100)**(1/rs.length)-1)};
+}
+function fields(){
+  $('days').innerHTML=rates.map((r,i)=>`<label>${i+1}일 수익률 (%)<input type="number" min="-100" max="100" step="any" value="${r??''}"></label>`).join('');
+  $('add').disabled=rates.length>=6;
+  $('remove').disabled=rates.length<=1;
+}
+function select(n){
+  tab=n;
+  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+  $('prompt').textContent=['같은 비율로 내리면 원금이 될까?','변동폭만 키우면?','누적수익률도 2배일까?','끝이 같으면 2배 결과도 같을까?'][n];
+  $('manual').hidden=n%2===1;
+  $('swing').hidden=n!==1;
+  $('paths').hidden=n!==3;
+  $('assumption').hidden=n<2;
+  render();
+}
+function chart(series){
+  const svg=$('plot'),w=svg.clientWidth,h=svg.clientHeight;
+  const all=series.flatMap(s=>s[1]),low=Math.min(tab===1||tab===3?50:80,...all),high=Math.max(tab===1||tab===3?150:120,...all);
+  const step=Math.ceil(Math.max(100-low,high-100)/10)*5;
+  const bottom=Math.max(0,100-2*step),top=100+2*step;
+  const x=i=>54+(w-74)*i/(series[0][1].length-1), y=v=>15+(h-48)*(top-v)/(top-bottom);
+  let html='';
+  for(let v=100-2*step;v<=top;v+=step){
+    if(v<0)continue;
+    html+=`<text x="46" y="${y(v)+4}" text-anchor="end">${v}</text><path d="M52 ${y(v)}H${w-10}" stroke="${v===100?'#80999e':'#dce6e8'}" stroke-dasharray="${v===100?'5 3':'none'}"/>`;
+  }
+  series[0][1].forEach((_,i)=>html+=`<text x="${x(i)}" y="${h-8}" text-anchor="middle">${i?i+'일':'시작'}</text>`);
+  $('legend').innerHTML='자산 지수 '+series.map(([name,vs,c],j)=>`<span style="color:${c}">${['●','┄◆','┈□'][j]} ${name}</span>`).join('');
+  series.forEach(([name,vs,c],j)=>{
+    html+=`<polyline points="${vs.map((v,i)=>x(i)+','+y(v)).join(' ')}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="${['none','8 4','3 4'][j]}"/>`;
+    vs.forEach((v,i)=>html+=`<g transform="translate(${x(i)} ${y(v)})" stroke="${c}" stroke-width="2" fill="white"><title>${name} · ${fmt(v)}</title>${['<circle r="5"/>','<path d="M0 -5L5 0 0 5 -5 0Z"/>','<rect x="-3" y="-3" width="6" height="6"/>'][j]}</g>`);
+  });
+  svg.innerHTML=html;
+}
+function render(){
+  const d=+$('spread').value;
+  const rs=tab===1?[d,-d]:tab===3?(flipped?[-20,25]:[25,-20]):rates;
+  if(tab===3)$('sequence').textContent=rs.map(pct).join(' → ');
+  const a=model(rs),b=model(rs,2),pair=tab===3;
+  $('warning').textContent='';
+  if(!a){
+    $('warning').textContent='모든 날에 −100부터 100까지 수익률을 입력하세요.';
+    for(const id of ['metrics','note','plot','legend'])$(id).replaceChildren();
+    document.querySelectorAll('thead,tbody').forEach(e=>e.replaceChildren());
+    return;
+  }
+  const series=[[pair?'B 기초':'기초',a.values,'#00777a']];
+  if(tab>=2 && b)series.push([pair?'B 일별 2배':'일별 2배',b.values,'#bd510b']);
+  if(pair||tab===1)series.push([pair?'A 기초·일별 2배':'매일 0%',rs.map(()=>100).concat(100),'#556578']);
+  chart(series);
+  if(a.last===0)$('warning').textContent='기초자산 전액 손실. ';
+  if(tab>=2 && !b)$('warning').textContent+='일별 2배가 −100% 미만인 날이 있어 모형 범위 밖입니다.';
+  if(tab>=2 && b?.last===0)$('warning').textContent+='일별 2배 전액 손실 · 이후 자산 0';
+  const cards=tab<2?[['최종 자산',fmt(a.last)],['산술평균',pct(a.mean)],['기하평균',pct(a.geo)]]:
+    [[pair?'B 기초 누적':'기초 누적',pct(a.last-100)],[pair?'B 일별 2배 누적':'일별 2배 누적',b?pct(b.last-100):'범위 밖'],['누적의 단순 2배',pct(2*(a.last-100))]];
+  $('metrics').innerHTML=cards.map(([k,v])=>`<div>${k}<strong>${v}</strong></div>`).join('');
+  $('note').textContent=[
+    rs.length===1?'하루를 추가해 다음 날의 기준 금액을 확인하세요.':`둘째 날은 ${fmt(a.values[1])}에서 시작합니다. 그래서 증감액은 ${fmt(a.values[1])} × (${pct(rs[1])}) = ${fmt(a.values[2]-a.values[1])}입니다.`,
+    `산술평균은 0%입니다. 두 배수를 곱하면 1 − (${fmt(d/100)})²이므로 처음보다 ${fmt(100-a.last)}만큼 줄어듭니다.`,
+    b?`매일 달라진 자산에 2배 수익률을 적용합니다. 최종 자산은 기초 ${fmt(a.last)}, 일별 2배 ${fmt(b.last)}입니다.`:'기초자산은 계속 계산합니다. 일별 2배 경로는 표시하지 않습니다.',
+    'A와 B 모두 기초자산은 100으로 끝나지만 일별 2배는 A 100, B 90입니다. B의 순서를 바꿔도 1.5와 0.6의 곱은 같습니다.'
+  ][tab];
+  const headers=pair?['일','A 두 자산','B 수익률','B 기초','B 일별 2배']:['일','기초 수익률','자산배수','증감액','기초자산',...(tab===2?['일별 2배']:[])];
+  document.querySelector('thead').innerHTML='<tr>'+headers.map(t=>'<th>'+t+'</th>').join('')+'</tr>';
+  document.querySelector('tbody').innerHTML=rs.map((r,i)=>{
+    const row=pair?[i+1,100,pct(r),fmt(a.values[i+1]),fmt(b.values[i+1])]:
+      [i+1,pct(r),fmt(1+r/100),fmt(a.values[i+1]-a.values[i]),fmt(a.values[i+1]),...(tab===2?[b?fmt(b.values[i+1]):'—']:[])];
+    return '<tr>'+row.map(t=>'<td>'+t+'</td>').join('')+'</tr>';
+  }).join('');
+}
+function reset(){
+  rates=[10,-10];flipped=false;
+  $('spread').value=$('amount').value=10;
+  fields();select(0);
+}
+tabs.forEach((b,i)=>b.onclick=()=>select(i));
+$('days').oninput=()=>{rates=[...$('days').querySelectorAll('input')].map(el=>el.value===''?null:el.valueAsNumber);render()};
+$('add').onclick=()=>{rates.push(0);fields();render()};
+$('remove').onclick=()=>{rates.pop();fields();render()};
+$('reverse').onclick=()=>{rates.reverse();fields();render()};
+$('flip').onclick=()=>{flipped=!flipped;render()};
+bindLabNumber('spread','amount',render);
+document.addEventListener('lab-reset',reset);
+addEventListener('message',e=>{
+  if(parent!==window && e.source===parent && e.data?.type==='econviz-ping')
+    parent.postMessage({type:'econviz-height',h:Math.ceil(document.body.getBoundingClientRect().height)},e.origin==='null'?'*':e.origin);
+});
+reset();
+new ResizeObserver(render).observe($('plot'));
+</script></body></html>

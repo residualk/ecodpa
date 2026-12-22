@@ -23,7 +23,7 @@
 
 ### 기술통계 실습 목차
 
-[평균과 변동성](mean-variability.html) → [자료의 분포와 히스토그램](data-distribution.html) → [산점도·공분산·상관계수](correlation.html) → [최소제곱법과 회귀직선](least-squares.html) → [확률분포 탐색기](probability-distributions.html)
+[평균과 변동성](mean-variability.html) → [자료의 분포와 히스토그램](data-distribution.html) → [산점도·공분산·상관계수](correlation.html) → [최소제곱법과 회귀직선](least-squares.html) → [증가율·복리·산술평균과 기하평균](growth-compounding.html) → [확률분포 탐색기](probability-distributions.html)
 
 가상 수익률 15개의 경험분포로 구간 설정과 관측값 변경을 비교한 뒤 이론분포로 넘어간다.
 
