@@ -87,27 +87,35 @@ html.compact .ht .verdict{font-size:18px;padding:6px}
 html.compact .ht input[type=number]{font-size:16px;padding:4px 6px}
 html.compact .ht .seg button{font-size:14px;padding:4px 8px}
 }
-</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button></div><script id="compact-ui-js">(function(){var d=document.documentElement,b=document.getElementById('compact-toggle');d.classList.add('compact');b.addEventListener('click',function(){var on=d.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});})();</script><div class="ht" id="app">
+</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button><button id="big" aria-pressed="false">큰 글자</button><button id="clear">초기화</button><button id="full">전체 화면</button></div><script id="compact-ui-js">(function(){var d=document.documentElement,b=document.getElementById('compact-toggle');d.classList.add('compact');b.addEventListener('click',function(){var on=d.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});})();</script><div class="ht" id="app">
 <div class="hold"><div class="stage">
 <header class="top">
-  <div><div class="eyebrow">경제자료 처리 및 분석 · 회귀분석</div><h1>기울기는 우연일까 — 회귀계수 시뮬레이터</h1></div>
-  <nav class="tabs"><button data-tab="t1" class="on">① 기울기의 표집변동</button><button data-tab="t2">② 더미변수와 교차항</button></nav>
+  <div><div class="eyebrow">경제자료 처리 및 분석 · 회귀분석</div><h1>표본에 따라 달라지는 기울기를 얼마나 믿을 수 있을까?</h1></div>
+  <nav class="tabs"><button data-tab="t1" class="on">① 표집변동과 검정</button><button data-tab="t2">② 더미변수와 교차항</button></nav>
   <button class="theme" data-act="theme" aria-label="밝은 화면과 어두운 화면 바꾸기">화면 밝기</button>
 </header>
 
 <section class="pane" data-pane="t1">
-  <div class="main"><canvas data-c="c1" width="1040" height="640"></canvas><div class="cap" data-o="1cap"></div></div>
+  <div class="main"><div class="seg steps" data-seg="step"><button data-v="1" class="on">1 한 번 추출</button><button data-v="2">2 반복 비교</button><button data-v="3">3 기울기 검정</button></div>
+    <canvas aria-label="광고비와 월 매출 산점도 및 기울기의 표집분포" data-c="c1" width="1040" height="640"></canvas><canvas id="plot0" aria-label="표본 회귀직선"></canvas><canvas id="plot1" aria-label="표본 기울기 분포"></canvas><div id="math">모집단 월 매출 = 1,720 + β₁ × 광고비 + 오차 (단위 만 원). 광고비는 선택 범위의 균등분포를 따릅니다.<br>
+    Sxx = Σ(xᵢ − x̄)²,　SE = √[SSE / ((n − 2) Sxx)],　이론 근사 = σ / √[n Var(X)].<br>
+    95% 구간 = 추정 기울기 ± t 임계값 × SE. 예를 들어 n=12, 기울기 2, SE=1이면 t=2, 양측 p≈0.0734, 구간은 [−0.228, 4.228]입니다.</div>
+    <div id="previous" hidden></div>
+    <div id="test" hidden><strong>양측검정 · H₀ ∶ β₁ = 0</strong>　t = <b data-o="1t"></b>　자유도 n − 2 = <b data-o="df"></b>　p <b data-o="prob"></b>
+    <div id="interval"><i></i><em></em></div><div data-o="decision"></div></div>
+    <div class="cap" aria-live="polite" data-o="1cap"></div></div>
   <aside class="side">
     <div class="card"><h2>가상의 모집단</h2>
       <div class="row"><span>표본크기</span><div class="seg" data-seg="1n"><button data-v="25">25</button><button data-v="100" class="on">100</button><button data-v="400">400</button></div></div>
-      <div class="row"><span>잔차의 크기</span><div class="seg" data-seg="1sd"><button data-v="150">작다</button><button data-v="316" class="on">보통</button><button data-v="600">크다</button></div></div>
+      <div class="row"><span>오차 크기 σ</span><div class="seg" data-seg="1sd"><button data-v="150">150</button><button data-v="316" class="on">316</button><button data-v="600">600</button></div></div>
       <div class="row"><span>광고비의 범위</span><div class="seg" data-seg="1x"><button data-v="narrow">20~35</button><button data-v="wide" class="on">0~55</button></div></div>
       <div class="row"><span>모집단의 기울기</span><div class="seg" data-seg="1beta"><button data-v="0">0</button><button data-v="14" class="on">14</button></div><label for="i1pop">직선 보기</label><input id="i1pop" type="checkbox" data-i="1pop"></div>
     </div>
     <div class="card"><h2>표본을 뽑아 회귀직선을 구한다</h2>
       <div class="btns"><button data-run="1">1번 뽑기</button><button data-run="100">+100번</button><button data-run="1000">+1,000번</button><button data-act="reset1">처음부터</button></div>
+      <div class="btns" id="compare" hidden><button id="save">현재 분포 보존</button><button id="drop">비교 해제</button></div>
     </div>
-    <div class="card"><h2>방금 뽑은 표본 하나</h2>
+    <div class="card"><h2>방금 뽑은 표본 하나</h2><div class="row"><span>Σ(xᵢ − x̄)²</span><b data-o="sxx"></b></div>
       <div class="row big"><span>기울기</span><b data-o="1b">–</b></div>
       <div class="row"><span>표준오차 (이 표본으로 계산)</span><b data-o="1se">–</b></div>
       <div class="row"><span>95% 신뢰구간</span><b data-o="1ci">–</b></div>
@@ -115,14 +123,14 @@ html.compact .ht .seg button{font-size:14px;padding:4px 8px}
     <div class="card"><h2>지금까지 뽑은 표본 전체</h2>
       <div class="row"><span>뽑은 횟수</span><b data-o="1reps">0번</b></div>
       <div class="row"><span>기울기들의 표준편차</span><b data-o="1sd">–</b></div>
-      <div class="row"><span>표준오차 근사 (모집단 X 분산)</span><b data-o="1seT">–</b></div>
+      <div class="row"><span>이론 근사 SE</span><b data-o="1seT">–</b></div>
       <div class="row"><span>신뢰구간이 모집단의 기울기를 포함</span><b data-o="1cov">–</b></div>
     </div>
   </aside>
 </section>
 
 <section class="pane" data-pane="t2" hidden>
-  <div class="main"><canvas data-c="c2" width="1040" height="640"></canvas><div class="cap" data-o="2cap"></div></div>
+  <div class="main"><strong data-o="groups"></strong><canvas data-c="c2" width="1040" height="640"></canvas><div class="cap" data-o="2cap"></div></div>
   <aside class="side">
     <div class="card"><h2>식의 유형</h2>
       <div class="btns"><button data-pre="one">한 직선</button><button data-pre="par">평행한 두 직선</button><button data-pre="int">기울기가 다른 두 직선</button></div>
@@ -182,7 +190,7 @@ function initSimulator(root){
 
   /* ---------- 캔버스 ---------- */
   var C={},SZ={};
-  $$('canvas').forEach(function(el){var id=el.getAttribute('data-c');C[id]=el;SZ[id]=[el.getAttribute('width')|0,el.getAttribute('height')|0];});
+  $$('canvas[data-c]').forEach(function(el){var id=el.getAttribute('data-c');C[id]=el;SZ[id]=[el.getAttribute('width')|0,el.getAttribute('height')|0];});
   function prep(id){var el=C[id],sz=SZ[id],dpr=Math.min(2,window.devicePixelRatio||1);
     el.width=Math.round(sz[0]*dpr);el.height=Math.round(sz[1]*dpr);var g=el.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,sz[0],sz[1]);return g;}
   function col(n){return getComputedStyle(root).getPropertyValue('--'+n).trim()||'#888';}
@@ -223,17 +231,34 @@ function initSimulator(root){
   function xr1(){return S1.wide?[0,55]:[20,35];}
   function seTheory(){var r=xr1(),sx=(r[1]-r[0])/Math.sqrt(12);return S1.sd/(Math.sqrt(S1.n)*sx);}
   function reset1(){S1.reps=0;S1.slopes=[];S1.lines=[];S1.cur=null;S1.last=null;S1.cover=0;S1.seSum=0;}
+  var phase=1,prior=null;
+  function inference(b,se,n){
+    if(!(se>0)||!Number.isFinite(se)||n<=2)return null;
+    var t=b/se,d=tInv(.975,n-2)*se;
+    return {t:t,p:2*tCdf(-Math.abs(t),n-2),lo:b-d,hi:b+d};
+  }
   function sample1(keep){var n=S1.n,r=xr1(),xs=new Array(n),ys=new Array(n),sx=0,sy=0,i;
     for(i=0;i<n;i++){xs[i]=r[0]+Math.random()*(r[1]-r[0]);ys[i]=A0+S1.beta*xs[i]+S1.sd*gauss();sx+=xs[i];sy+=ys[i];}
     var mx=sx/n,my=sy/n,sxx=0,sxy=0;for(i=0;i<n;i++){sxx+=(xs[i]-mx)*(xs[i]-mx);sxy+=(xs[i]-mx)*(ys[i]-my);}
-    if(sxx<=0)throw Error('X variation is required');
+    if(!(sxx>0))return false;
     var b=sxy/sxx,a=my-b*mx,sse=0;for(i=0;i<n;i++){var e=ys[i]-a-b*xs[i];sse+=e*e;}
-    var se=Math.sqrt(sse/(n-2)/sxx),tc=tInv(0.975,n-2),lo=b-tc*se,hi=b+tc*se;
-    S1.reps++;S1.slopes.push(b);S1.seSum+=se;if(lo<=S1.beta&&S1.beta<=hi)S1.cover++;
-    if(keep){S1.lines.push([a,b]);if(S1.lines.length>30)S1.lines.shift();S1.cur={xs:xs,ys:ys,a:a,b:b,se:se,t:b/se,lo:lo,hi:hi};}
-    else S1.last={a:a,b:b,se:se,t:b/se,lo:lo,hi:hi,xs:xs,ys:ys};}
-  function run1(k){for(var i=0;i<k;i++)sample1(i>=k-30||k<=30);
-    draw1();}
+    var se=Math.sqrt(sse/(n-2)/sxx),result=inference(b,se,n);
+    if(!result)return false;
+    S1.reps++;S1.slopes.push(b);S1.seSum+=se;
+    if(result.lo<=S1.beta&&S1.beta<=result.hi)S1.cover++;
+    if(keep){
+      S1.lines.push([a,b]);if(S1.lines.length>30)S1.lines.shift();
+      S1.cur={xs,ys,a,b,se,sxx,...result};
+    }
+    return true;
+  }
+  function run1(k){
+    phase=k>1||phase===2||S1.reps?2:1;
+    for(var i=0;i<k;i++)if(!sample1(i>=k-30)){
+      reset1();draw1();set('1cap','광고비의 변동이나 표준오차가 0이면 검정할 수 없습니다. 다시 추출하세요.');return;
+    }
+    draw1();
+  }
   function draw1(){var g=prep('c1'),W=1040,H=640,ink=col('ink'),ink2=col('ink-2');
     /* 왼쪽: 산점도 */
     var L=78,R=520,T=58,B=560,r=[0,55],X=function(v){return L+(v-r[0])/(r[1]-r[0])*(R-L)},y0=1000,y1=3400,Y=function(v){return B-(v-y0)/(y1-y0)*(B-T)};
@@ -241,47 +266,83 @@ function initSimulator(root){
     axes(g,L,R,T,B,[0,10,20,30,40,50],[1000,1500,2000,2500,3000],X,Y,'광고비 (만 원)','월 매출 (만 원)');
     g.save();g.beginPath();g.rect(L,T,R-L,B-T);g.clip();
     S1.lines.forEach(function(l,i){if(i==S1.lines.length-1)return;g.beginPath();g.moveTo(X(0),Y(l[0]));g.lineTo(X(55),Y(l[0]+l[1]*55));g.lineWidth=1;g.globalAlpha=0.35;g.strokeStyle=col('dot');g.stroke();g.globalAlpha=1;});
-    if(S1.cur){var c=S1.cur,step=Math.max(1,Math.floor(c.xs.length/200));g.fillStyle=col('dot');
+    if(S1.cur){var c=S1.cur,step=1;g.fillStyle=col('dot');
       for(var i=0;i<c.xs.length;i+=step){g.beginPath();g.arc(X(c.xs[i]),Y(c.ys[i]),S1.n>200?2.4:3.6,0,6.3);g.fill();}
       g.beginPath();g.moveTo(X(0),Y(c.a));g.lineTo(X(55),Y(c.a+c.b*55));g.lineWidth=3.5;g.strokeStyle=col('rust');g.stroke();}
     if(S1.showPop){g.beginPath();g.setLineDash([8,6]);g.moveTo(X(0),Y(A0));g.lineTo(X(55),Y(A0+S1.beta*55));g.lineWidth=2;g.strokeStyle=ink;g.stroke();g.setLineDash([]);}
     g.restore();
-    if(S1.cur)txt(g,'기울기 '+fmt(S1.cur.b,1),L+14,T+26,{s:22,w:700,a:'left',c:col('rust')});
+    if(S1.cur)txt(g,'표본 기울기 '+fmt(S1.cur.b,1),L+14,T+26,{s:22,w:700,a:'left',c:col('rust')});
     else txt(g,'「1번 뽑기」를 누른다',(L+R)/2,(T+B)/2,{s:19,c:ink2});
     if(S1.showPop)txt(g,'점선: 가정한 모집단의 직선',R-8,B-12,{s:14,a:'right',c:ink2});
     txt(g,'옅은 선: 앞서 뽑은 표본들의 회귀직선(최근 30개)',L,H-14,{s:14,a:'left',c:ink2});
     /* 오른쪽: 기울기의 히스토그램 */
-    var HL=590,HR=1016,HT=58,HB=560,se=seTheory(),lo=S1.beta-4.5*se,hi=S1.beta+4.5*se,nb=30,bw=(hi-lo)/nb,cnt=new Array(nb).fill(0),out=0;
+    var HL=590,HR=1016,HT=58,HB=560,se=seTheory(),span=Math.max(se,prior?prior.se:0),lo=S1.beta-4.5*span,hi=S1.beta+4.5*span,nb=prior?49:31,bw=(hi-lo)/nb,cnt=new Array(nb).fill(0),out=0;
     S1.slopes.forEach(function(b){var k=Math.floor((b-lo)/bw);if(k>=0&&k<nb)cnt[k]++;else out++;});
-    var mx=Math.max.apply(null,cnt),expMax=S1.reps*bw/(se*Math.sqrt(2*Math.PI)),top=Math.max(mx,expMax,4),stepY=[5,10,20,50,100,200,500,1000,2000,5000],ymax=5;
+    var old=new Array(nb).fill(0),mass=S1.reps;
+    if(prior){
+      prior.values.forEach(function(b){var k=Math.floor((b-lo)/bw);if(k>=0&&k<nb)old[k]+=100/prior.values.length;});
+      cnt=cnt.map(v=>100*v/Math.max(1,S1.reps));mass=S1.reps?100:0;
+    }
+    var mx=Math.max(...cnt,...old),expMax=mass*bw/(se*Math.sqrt(2*Math.PI)),top=Math.max(mx,expMax,4),stepY=[5,10,20,50,100,200,500,1000,2000,5000],ymax=5;
     for(var q=0;q<stepY.length;q++){if(stepY[q]>=top*1.08){ymax=stepY[q];break;}ymax=stepY[q];}
     if(ymax<top*1.08)ymax=Math.ceil(top*1.08/1000)*1000;
     var HX=function(v){return HL+(v-lo)/(hi-lo)*(HR-HL)},HY=function(v){return HB-v/ymax*(HB-HT)};
-    txt(g,'지금까지 뽑은 표본들의 기울기 (횟수)',HL,34,{s:18,w:700,a:'left'});
+    txt(g,prior?'표본 기울기 (%) · 회색 이전 / 청록 현재':'지금까지 뽑은 표본들의 기울기 (횟수)',HL,34,{s:18,w:700,a:'left'});
     g.beginPath();g.moveTo(HL,HB);g.lineTo(HR,HB);g.lineWidth=1.5;g.strokeStyle=ink;g.stroke();
-    for(var k=0;k<nb;k++){if(!cnt[k])continue;g.fillStyle=col('blue');g.globalAlpha=0.85;g.fillRect(HX(lo+k*bw)+1,HY(cnt[k]),(HR-HL)/nb-2,HB-HY(cnt[k]));g.globalAlpha=1;}
-    if(S1.reps>=30){g.beginPath();for(var j=0;j<=200;j++){var v=lo+(hi-lo)*j/200,e=S1.reps*bw*Math.exp(-0.5*Math.pow((v-S1.beta)/se,2))/(se*Math.sqrt(2*Math.PI));if(j)g.lineTo(HX(v),HY(e));else g.moveTo(HX(v),HY(e));}g.lineWidth=2;g.strokeStyle=ink;g.stroke();
-      txt(g,'곡선: 정규근사 기대 횟수',HR,HT+2,{s:14,a:'right',c:ink2});}
-    var dec=se<1?1:(se<4?0:0),tk=[];for(var m=-4;m<=4;m+=2)tk.push(S1.beta+m*se);
-    tk.forEach(function(v){g.beginPath();g.moveTo(HX(v),HB);g.lineTo(HX(v),HB+6);g.strokeStyle=ink;g.stroke();txt(g,fmt(v,se<2.5?1:0),HX(v),HB+24,{s:14,c:ink2});});
+    if(prior){g.fillStyle='#929ba6';old.forEach(function(v,k){g.fillRect(HX(lo+k*bw),HY(v),(HR-HL)/nb,HB-HY(v));});}
+    for(var k=0;k<nb;k++){if(!cnt[k])continue;g.fillStyle='#07857f';g.globalAlpha=0.80;g.fillRect(HX(lo+k*bw)+1,HY(cnt[k]),(HR-HL)/nb-2,HB-HY(cnt[k]));g.globalAlpha=1;}
+    if(S1.reps>=30){g.beginPath();for(var j=0;j<=200;j++){var v=lo+(hi-lo)*j/200,e=mass*bw*Math.exp(-0.5*Math.pow((v-S1.beta)/se,2))/(se*Math.sqrt(2*Math.PI));if(j)g.lineTo(HX(v),HY(e));else g.moveTo(HX(v),HY(e));}g.lineWidth=2;g.strokeStyle=ink;g.stroke();
+      txt(g,'곡선: 현재 분포의 정규근사',HR,HT+2,{s:14,a:'right',c:ink2});}
+    var dec=se<1?1:(se<4?0:0),tk=[];for(var m=-4;m<=4;m+=2)tk.push(S1.beta+m*span);
+    tk.forEach(function(v){g.beginPath();g.moveTo(HX(v),HB);g.lineTo(HX(v),HB+6);g.strokeStyle=ink;g.stroke();txt(g,fmt(v,span<2.5?1:0),HX(v),HB+24,{s:14,c:ink2});});
     txt(g,'표본에서 구한 기울기',(HL+HR)/2,HB+48,{s:15,c:ink2});
-    txt(g,comma(ymax)+'번',HL-6,HT+6,{s:13,a:'right',c:ink2});
-    if(S1.cur&&S1.cur.b>lo&&S1.cur.b<hi){vline(g,HX(S1.cur.b),HT+30,HB,col('rust'),[],2.5);txt(g,'방금 '+fmt(S1.cur.b,1),HX(S1.cur.b),HT+24,{s:15,w:700,c:col('rust')});}
-    if(S1.beta===0){if(OBS<hi){vline(g,HX(OBS),HT+70,HB,ink,[6,5],2);txt(g,'실제 자료의 15',HX(OBS),HT+64,{s:15,w:700});}
-      else txt(g,'실제 자료의 기울기 15는 → 화면 밖',HR,HT+64,{s:15,w:700,a:'right'});}
+    txt(g,comma(ymax)+(prior?'%':'번'),HL-6,HT+6,{s:13,a:'right',c:ink2});
+    if(S1.cur&&S1.cur.b>lo&&S1.cur.b<hi){vline(g,HX(S1.cur.b),HT+30,HB,col('rust'),[],2.5);txt(g,'방금 '+fmt(S1.cur.b,1),Math.min(HR-45,Math.max(HL+45,HX(S1.cur.b))),HT+24,{s:15,w:700,c:col('rust')});}
+    if(S1.beta===0){if(OBS<hi){vline(g,HX(-OBS),HT+70,HB,ink,[6,5],2);vline(g,HX(OBS),HT+70,HB,ink,[6,5],2);txt(g,'기준 +15',Math.min(HR-36,HX(OBS)),HT+64,{s:15,w:700});}
+      else txt(g,'기준 ±15는 축 범위 밖',HR,HT+64,{s:15,w:700,a:'right'});}
     if(out)txt(g,'범위 밖 '+out+'번',HR,HB-8,{s:13,a:'right',c:ink2});
     /* 결과 */
     var sd=NaN;if(S1.reps>1){var mm=0;S1.slopes.forEach(function(b){mm+=b;});mm/=S1.reps;var vv=0;S1.slopes.forEach(function(b){vv+=(b-mm)*(b-mm);});sd=Math.sqrt(vv/(S1.reps-1));}
     var c2=S1.cur;set('1reps',comma(S1.reps)+'번');set('1b',c2?fmt(c2.b,2):'–');set('1se',c2?fmt(c2.se,2):'–');set('1t',c2?fmt(c2.t,2):'–');
-    set('1ci',c2?fmt(c2.lo,1)+' ~ '+fmt(c2.hi,1):'–');set('1sd',isFinite(sd)?fmt(sd,2):'–');set('1seT',fmt(se,2));
+    set('1ci',c2?fmt(c2.lo,3)+' ~ '+fmt(c2.hi,3):'–');set('1sd',isFinite(sd)?fmt(sd,2):'–');set('1seT',fmt(se,2));
     set('1cov',S1.reps?comma(S1.cover)+'번 ('+fmt(100*S1.cover/S1.reps,1)+'%)':'–');
     var ext=0;if(S1.beta===0)S1.slopes.forEach(function(b){if(Math.abs(b)>=OBS)ext++;});
-    var cap;
-    if(!S1.reps)cap='같은 모집단에서 가맹점 '+S1.n+'곳을 뽑아 회귀직선을 구한다. 「1번 뽑기」를 여러 번 눌러 기울기가 매번 달라지는 것을 본다.';
-    else if(S1.beta===0)cap='모집단의 기울기를 0으로 두었다. 표본 기울기는 0을 중심으로 '+fmt(se,1)+' 안팎으로 달라진다. '+comma(S1.reps)+'번 중 기울기가 15 이상이거나 −15 이하인 표본은 '+ext+'번이다. 실제 자료의 기울기 15는 이 세계에서는 나오기 어려운 값이다.';
-    else if(S1.reps<30)cap='표본을 뽑을 때마다 직선이 달라진다. 지금까지 '+S1.reps+'번 뽑았다. 「+100번」을 눌러 기울기들이 어떤 모양으로 쌓이는지 본다.';
-    else cap='이 모형에서는 기울기들의 표집분포가 대체로 종 모양으로 나타난다. 실험에서 얻은 기울기들의 표준편차는 '+fmt(sd,2)+'이고, 방금 뽑은 표본 하나로 계산한 표준오차는 '+(c2?fmt(c2.se,2):'–')+'이다. 표본 하나로 계산한 표준오차는 기울기의 표집변동을 추정한 값이다.';
-    set('1cap',cap);}
+    if(innerWidth<680){
+      const src=C.c1;
+      for(const [i,x,width] of [[0,0,535],[1,535,505]]){
+        const panel=$('#plot'+i);
+        panel.width=src.width*width/1040;panel.height=src.height;
+        panel.getContext('2d').drawImage(src,x*src.width/1040,0,panel.width,panel.height,0,0,panel.width,panel.height);
+      }
+    }
+    seg('step',String(phase));
+    $('#compare').hidden=phase!==2;
+    $('#save').disabled=S1.reps<2;
+    $('#drop').disabled=!prior;
+    $('#previous').hidden=!prior;
+    $('#previous').textContent=prior?prior.label:'';
+    $('#test').hidden=phase!==3||!c2;
+    set('sxx',c2?comma(Math.round(c2.sxx)):'–');
+    var cap='1번 뽑기로 가맹점 표본을 만들고, 직선 보기를 켜서 모집단과 비교하세요.';
+    if(phase===1&&c2)cap='광고비가 1만 원 더 큰 매장의 예측 월 매출 차이는 '+fmt(c2.b,2)+'만 원입니다. 다시 뽑으면 이 기울기가 얼마나 달라질까요?';
+    if(phase===2){
+      cap='오차 크기가 같으면 Σ(xᵢ − x̄)²가 클수록 기울기의 표준오차가 대체로 작아집니다. 한 표본에서는 다를 수 있습니다.';
+      if(S1.beta===0&&S1.reps)cap='비교 기준 |기울기| ≥ 15인 표본은 '+ext+' / '+S1.reps+'개 ('+fmt(100*ext/S1.reps,2)+'%). 이 비율과 마지막 표본의 t검정 p값을 구별하세요.';
+      if(!S1.reps)cap='조건 하나를 바꾸고 +1,000번을 눌러 기울기 분포의 폭을 비교하세요.';
+    }
+    if(phase===3&&!c2)cap='먼저 1번 뽑기를 누르고 3 기울기 검정을 선택하세요.';
+    if(phase===3&&c2){
+      set('df',S1.n-2);set('prob',c2.p<.0001?'< 0.0001':'= '+fmt(c2.p,4));
+      var reject=c2.p<.05;
+      set('decision','95% 신뢰구간 ['+fmt(c2.lo,3)+', '+fmt(c2.hi,3)+']　'+(reject?'0 제외 → 5%에서 기각':'0 포함 → 5%에서 기각하지 못함'));
+      var left=Math.min(0,c2.lo),width=Math.max(0,c2.hi)-left;
+      var bar=$('#interval i');bar.style.left=5+90*(c2.lo-left)/width+'%';
+      bar.style.width=90*(c2.hi-c2.lo)/width+'%';
+      $('#interval em').style.left=5-90*left/width+'%';
+      cap='같은 표본에서 t = 기울기 ÷ 표준오차입니다. 세로선은 0, 가로선은 95% 신뢰구간입니다. 선형모형에서 광고비가 주어지면 오차는 서로 독립이고 평균 0, 분산이 같은 정규분포를 따릅니다.';
+    }
+    set('1cap',cap);
+  }
 
   /* ================= ② 더미변수와 교차항 ================= */
   var PRE2={one:{b0:1720,b1:14,b3:0,b4:0},par:{b0:1600,b1:10,b3:400,b4:0},int:{b0:1660,b1:6,b3:240,b4:8}};
@@ -303,7 +364,7 @@ function initSimulator(root){
     g.fillStyle=col('rust');g.globalAlpha=0.6;g.beginPath();g.arc(L+22,T+44,6,0,6.3);g.fill();g.globalAlpha=1;txt(g,'역세권 (D = 1)',L+36,T+50,{s:16,a:'left'});
     var s=sse2(),min=same?9295100:(S2.b4===0?5695100:5335100);
     var sg=function(v){return (v<0?' − ':' + ')+comma(Math.abs(v));};
-    set('2eq','매출 = '+comma(S2.b0)+sg(S2.b1)+'×광고비'+sg(S2.b3)+'×D'+sg(S2.b4)+'×(D×광고비)');
+    set('groups','D=0　ŷ = '+comma(S2.b0)+sg(S2.b1)+'x　　D=1　ŷ = '+comma(S2.b0+S2.b3)+sg(S2.b1+S2.b4)+'x');set('2eq','매출 = '+comma(S2.b0)+sg(S2.b1)+'×광고비'+sg(S2.b3)+'×D'+sg(S2.b4)+'×(D×광고비)');
     set('2i0',comma(S2.b0));set('2s0',fmt(S2.b1,0));set('2i1',comma(S2.b0+S2.b3));set('2s1',fmt(S2.b1+S2.b4,0));
     set('2b0',comma(S2.b0));set('2b1',fmt(S2.b1,0));set('2b3',fmt(S2.b3,0));set('2b4',fmt(S2.b4,0));set('2x',S2.x+'만 원');
     set('2diff',fmt(S2.b3+S2.b4*S2.x,0)+'만 원');set('2sse',comma(Math.round(s)));
@@ -317,18 +378,31 @@ function initSimulator(root){
   $$('[data-tab]').forEach(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-tab'));});});
   $$('[data-run]').forEach(function(b){b.addEventListener('click',function(){run1(parseInt(b.getAttribute('data-run'),10));});});
   $('[data-act="reset1"]').addEventListener('click',function(){reset1();draw1();});
+  onSeg('step',v=>{phase=+v;draw1();});
+  $('#save').onclick=()=>{
+    prior={values:S1.slopes.slice(),se:seTheory(),label:'회색 · 이전 '+S1.reps+'회　n='+S1.n+'　σ='+S1.sd+'　광고비 '+xr1().join('~')+'만 원　표준편차 '+$('[data-o="1sd"]').textContent};
+    draw1();
+  };
+  $('#drop').onclick=()=>{prior=null;draw1();};
+  document.getElementById('big').onclick=function(){this.setAttribute('aria-pressed',root.classList.toggle('large'));};
+  document.getElementById('clear').onclick=()=>location.reload();
+  document.getElementById('full').onclick=async function(){
+    try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
+    catch{window.open(location.href,'_blank','noopener');}
+  };
+  document.onfullscreenchange=()=>document.getElementById('full').textContent=document.fullscreenElement?'전체 화면 종료':'전체 화면';
   onSeg('1n',function(v){S1.n=parseInt(v,10);reset1();draw1();});onSeg('1sd',function(v){S1.sd=parseFloat(v);reset1();draw1();});
-  onSeg('1x',function(v){S1.wide=(v=='wide');reset1();draw1();});onSeg('1beta',function(v){S1.beta=parseFloat(v);reset1();draw1();});
+  onSeg('1x',function(v){S1.wide=(v=='wide');reset1();draw1();});onSeg('1beta',function(v){prior=null;S1.beta=parseFloat(v);reset1();draw1();});
   onIn('1pop',function(v){S1.showPop=v;draw1();},'change');
   ['b0','b1','b3','b4','x'].forEach(function(k){onIn('2'+k,function(v){if(isFinite(v)){S2[k]=v;draw2();}});});
   $$('[data-pre]').forEach(function(b){b.addEventListener('click',function(){var p=PRE2[b.getAttribute('data-pre')];S2.b0=p.b0;S2.b1=p.b1;S2.b3=p.b3;S2.b4=p.b4;sync2();});});
   $('[data-act="theme"]').addEventListener('click',function(){var dark=root.getAttribute('data-theme')?root.getAttribute('data-theme')=='dark':window.matchMedia('(prefers-color-scheme:dark)').matches;root.setAttribute('data-theme',dark?'light':'dark');DRAW[cur]();});
   var hold=$('.hold'),stage=$('.stage');
-  function fit(){var w=hold.clientWidth;if(window.innerWidth<=900){stage.style.transform='';hold.style.height='';return;}var k=document.documentElement.classList.contains('compact')&&window.self===window.top?Math.min(w/1600,Math.max(300,window.innerHeight-40)/900):w/1600;stage.style.transform='scale('+k+')';hold.style.height=(900*k)+'px';}
+  function fit(){DRAW[cur]();}
   window.addEventListener('resize',fit);fit();
   reset1();sync2();show('t1');
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){DRAW[cur]();});
-  root.__sim=API;API.show=show;API.run1=run1;API.S1=S1;API.S2=S2;API.sse2=sse2;API.seTheory=seTheory;API.data=()=>({x:DATA.x.slice(),d:DATA.d.slice(),y:DATA.y.slice()});API.preset=function(k){var p=PRE2[k];S2.b0=p.b0;S2.b1=p.b1;S2.b3=p.b3;S2.b4=p.b4;sync2();};
+  root.__sim=API;API.inference=inference;API.show=show;API.run1=run1;API.S1=S1;API.S2=S2;API.sse2=sse2;API.seTheory=seTheory;API.data=()=>({x:DATA.x.slice(),d:DATA.d.slice(),y:DATA.y.slice()});API.preset=function(k){var p=PRE2[k];S2.b0=p.b0;S2.b1=p.b1;S2.b3=p.b3;S2.b4=p.b4;sync2();};
   return function(){window.removeEventListener('resize',fit);};
 }
 
@@ -374,6 +448,9 @@ html.embed body, html.embed .ht{min-height:0!important}
     q = requestAnimationFrame(function(){ q = 0; var r = full ? null : pend; pend = []; full = false; bump(r); post(); });
   }
   function start(){
+    window.addEventListener('message',function(e){
+      if(emb&&e.source===parent&&e.data?.type==='econviz-ping'){lastH=0;post();}
+    });
     tick();
     new MutationObserver(function(r){ tick(r); }).observe(document.body, {childList:true, subtree:true});
     if (window.ResizeObserver) new ResizeObserver(function(){ tick(); }).observe(document.body);
@@ -406,5 +483,64 @@ html.compact.embed .ht .cap{font-size:12px;padding:6px;max-height:150px;overflow
 html.compact.embed .ht input[type=number]{font-size:13px;width:72px;padding:4px}
 html.compact.embed .ht .grid2{grid-template-columns:1fr}
 }</style>
-</body>
+<style>
+#compact-toolbar{gap:5px;flex-wrap:wrap;justify-content:flex-end}
+#compact-toolbar span{margin-right:auto}
+#app .stage{position:static;width:auto;height:auto;padding:10px;gap:8px}
+#app .top{height:auto;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:7px}
+#app h1{font-size:19px;white-space:normal}
+#app .pane:not([hidden]){display:grid;grid-template-columns:clamp(325px,28%,430px) minmax(0,1fr);height:auto;gap:9px;align-items:start}
+#app .side{grid-area:1/1;gap:7px;overflow:visible}
+#app .main{grid-area:1/2;width:100%;padding:9px;min-width:0;gap:7px}
+#app canvas{width:100%;height:auto;flex:none;object-fit:contain}
+.compact #app:not(.large) canvas{max-height:calc(100vh - 280px)}
+.compact #app:has(#test:not([hidden])) canvas[data-c=c1]{max-height:calc(100vh - 394px)}
+#app .card{padding:8px 10px}
+#app .card h2{font-size:15px;margin:0 0 5px}
+#app .row{font-size:13px;min-height:28px;gap:4px;flex-wrap:wrap}
+#app .row b,#app .cap,#app button,#app strong,#previous,#test{font-size:14px}
+#app .cap{max-height:none;height:auto;overflow:visible}
+#app button{padding:6px 8px}
+#app .btns,#app .steps{flex-wrap:wrap;gap:4px}
+#app [hidden]{display:none!important}
+#app button:disabled{opacity:.5}
+#app .on{background:#086e69;color:white}
+#compare{margin-top:6px}
+#previous,#test{padding:8px;background:var(--wash);line-height:1.55}
+#interval{height:22px;position:relative;margin:3px 0}
+#interval i,#interval em{position:absolute;background:#05857c;height:6px;top:8px;border-radius:3px}
+#interval em{height:22px;top:0;width:3px;background:var(--rust)}
+#app.large :is(button,.row,span,b,.cap,label,strong,#decision){font-size:16px!important}
+@media(max-width:900px){
+#app .pane:not([hidden]){display:flex;flex-direction:column}
+#app .side{width:100%;display:grid;grid-template-columns:1fr 1fr}
+#app .main{order:2}
+#app .top{flex-direction:row}
+#app canvas{max-height:none!important}
+}
+@media(max-width:679px){
+#app .side{display:contents}
+#app .card{width:100%;order:3}
+#app .card:nth-child(-n+2){order:1}
+#app .tabs{gap:3px}
+#app .stage{padding:6px}
+#app button{padding:6px 5px;font-size:13px}
+#compact-toolbar span{display:none}
+}
+</style><style>
+.compact #math,#app #plot0,#app #plot1{display:none}
+#math{font-size:15px;line-height:1.6;background:var(--wash);padding:9px}
+html.embed #app canvas{max-height:none!important}
+@media(max-width:679px){
+#app #plot0,#app #plot1{display:block}
+#app canvas[data-c=c1]{display:none}
+}
+@media(min-width:680px) and (max-width:900px){
+#app .pane:not([hidden]){display:grid;grid-template-columns:1fr 1fr}
+#app .side{display:contents}
+#app .main{grid-area:auto/1/-1;order:2}
+#app .card{order:3}
+#app .card:nth-child(-n+2){order:1}
+}
+</style></body>
 </html>
