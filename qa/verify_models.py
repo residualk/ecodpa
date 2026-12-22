@@ -536,6 +536,61 @@ def threshold_cost(page,fp,fn):
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
+        file="causal-inference.html"
+        if wanted(file):
+            page,errors=load(browser,file,"typeof evaluate==='function' && !!document.querySelector('#extras table')")
+            def causal_checks():
+                from itertools import combinations
+                names="ABCDEFGH"
+                y0=[240,280,320,360,480,520,560,600]
+                ids=["".join(c) for c in combinations(names,4)]
+                for het in (False,True):
+                    sims=page.evaluate("([ids,h])=>ids.map(s=>evaluate(s,h))",[ids,het])
+                    effects=[60]*4+[100]*4 if het else [80]*8
+                    for group,m in zip(ids,sims):
+                        a=[i for i in range(8) if names[i] in group]
+                        obs=[v+(effects[i] if i in a else 0) for i,v in enumerate(y0)]
+                        assert [r['y'] for r in m['rows']]==obs
+                        d=sum(v*(1 if i in a else -1) for i,v in enumerate(obs))/4
+                        att=sum(effects[i] for i in a)/4
+                        assert (m['d'],m['att'],m['bias'],m['ate'])==(d,att,d-att,80)
+                    assert statistics.mean(m['d'] for m in sims)==80
+                assert page.evaluate("()=>[0,1,2].map(selected)")==['DFGH','ABCE','ADEH']
+                assert page.evaluate("()=>adjust(evaluate('DFGH',true).rows).value")==170
+                for c in (300,700,500):
+                    z=page.evaluate("c=>decompose([{t:true,y1:600,y0:500},{t:false,y0:c}])",c)
+                    assert [z['d'],z['att'],z['bias']]==[600-c,100,500-c]
+                assert page.evaluate("()=>[true,false].every(t=>decompose([{t}])===null)")
+                return "140 allocations, exact"
+            check(file,"potential outcomes and decomposition",causal_checks)
+            def causal_ui():
+                page.click('#next')
+                assert page.locator('#extras').inner_text().count('?')==16
+                assert page.locator('#extras .data .seen').count()==8
+                page.click('#reveal')
+                assert '510' in page.inner_text('#stats')
+                assert page.locator('#extras .data .hiddenVal').count()==8 and '△ 360' in page.inner_text('#extras')
+                page.click('#next')
+                assert '△ 510' in page.inner_text('#extras')
+                assert page.evaluate("()=>people.every(r=>propensity(r,0)===-propensity(r,1))")
+                page.select_option('#rule','1')
+                assert '△ 330' in page.inner_text('#extras') and '● 510' in page.inner_text('#extras')
+                assert '410 − 510 = −100' in page.inner_text('#note')
+                page.select_option('#rule','0')
+                page.select_option('#effect',index=1)
+                page.click('#adjust')
+                assert '170' in page.inner_text('#extras')
+                page.select_option('#rule','1')
+                assert '−110' in page.inner_text('#stats')
+                page.click('nav button:last-child')
+                page.click('#many')
+                assert page.evaluate("()=>historyD.length===1000 && new Set(last).size===4 && historyD.at(-1)===evaluate(last,true).d")
+                page.click('[data-ui=reset]')
+                assert page.evaluate("()=>!historyD.length && !hetero && !openAnswer && step===0")
+                no_errors(errors)
+                return "reveal, adjustment, randomization, reset"
+            check(file,"causal controls",causal_ui)
+            page.close()
         file="sampling-bias.html"
         if wanted(file):
             page,errors=load(browser,file,"typeof draw==='function' && !!document.querySelector('#plot rect')")
@@ -849,4 +904,4 @@ finally:
 actual_files={r["file"] for r in results}
 if actual_files!=expected_files:
     print("MODEL COVERAGE MISMATCH", sorted(expected_files-actual_files), sorted(actual_files-expected_files))
-raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=151))
+raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=153))

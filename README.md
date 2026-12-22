@@ -37,3 +37,9 @@
 [표본추출과 선택편향](sampling-bias.html) → [대수의 법칙](law-of-large-numbers.html) → [중심극한정리](central-limit-theorem.html) → [신뢰구간](confidence-interval.html)
 
 가상 모집단 100만 명에서 조사 방식과 표본크기를 차례로 바꾸고, 반복 추정치의 편향과 표준편차를 구분한다. 같은 표본을 사후층화해 집단 내 대표성의 중요성을 살펴본다.
+
+### 인과추론
+
+[상관관계와 인과관계](causal-inference.html) · 가상 직업훈련 자료에서 관찰 차이, 참여자 평균효과, 선택편향을 분리하고 무작위배정을 반복한다. [표본추출과 선택편향](sampling-bias.html)의 집단 구성 비교를 [회귀계수](regression-coefficient.html)의 더미변수 해석과 연결한다.
+
+[직업훈련 실험 안내서 PDF](guides/causal-inference-guide.pdf) · [미리보기와 다운로드](https://residualk.github.io/ecodpa/guides/causal-inference.html). 게시물 제작기에서 상관관계와 인과관계를 선택하면 시뮬레이터와 함께 삽입된다.
