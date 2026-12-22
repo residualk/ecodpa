@@ -341,7 +341,47 @@ def ci_coverage(page):
     assert page.locator("#s-cnt").inner_text()=="650"
     assert page.locator("#s-hit").inner_text()=="650"
     assert page.locator("#s-rate").inner_text()=="100.0%"
-    return {"count":650,"hits":650}
+    # All draws identical: zero-width t interval has mu at both endpoints.
+    page.evaluate("Math.random=()=>0.5")
+    page.locator("#b-new").click()
+    page.locator("#burst").click()
+    page.locator("#b-open").click()
+    assert page.locator("#s-hit").inner_text()=="50"
+    page.locator("#one").click()
+    page.locator("#clearLab").click()
+    page.wait_for_timeout(1050)
+    assert page.locator("#s-cnt").inner_text()=="0"
+    page.locator("#n").fill("10")
+    page.evaluate("""()=>{let seed=55;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}""")
+    page.locator("#b-new").click()
+    page.evaluate("()=>{for(let i=0;i<13;i++)document.querySelector('#burst').click()}")
+    assert page.locator("#s-rate").inner_text()=="—"
+    assert page.locator("#t-mu").inner_text()=="?"
+    page.locator("#b-open").click()
+    seed=55
+    def uniform():
+        nonlocal seed
+        seed=(1664525*seed+1013904223)%(2**32)
+        return seed/(2**32)
+    box=[math.floor(8.5+34*uniform()) for _ in range(12)]
+    samples=[[box[int(12*uniform())] for _ in range(10)] for _ in range(650)]
+    for known in (True,False):
+        page.locator("#sgseg button").nth(int(known)).click()
+        for idx,level in enumerate((90,95,99)):
+            page.locator("#lvseg button").nth(idx).click()
+            c=(stats.norm if known else stats.t(9)).ppf((1+level/100)/2)
+            hits=sum(abs(statistics.mean(v)-statistics.mean(box))<=c*
+                     (statistics.pstdev(box) if known else statistics.stdev(v))/math.sqrt(10) for v in samples)
+            assert page.locator("#s-hit").inner_text()==str(hits)
+            assert page.locator("#s-cnt").inner_text()=="650"
+    page.locator("#b-open").click()
+    assert page.locator("#s-rate").inner_text()=="—"
+    page.locator("#n").fill("25")
+    assert page.locator("#s-cnt").inner_text()=="0"
+    for lv,known,half in [(90,True,4.935),(95,True,5.880),(99,True,7.727),(95,False,6.192)]:
+        c=page.evaluate("([l,k])=>VIEWS.box.critical(l,25,k)",[lv,known])
+        close(c*15/5,half,0.00051,"CI half width")
+    return {"count":650,"hits":650,"recomputed":6}
 def ht_set(page,k,v):
     page.locator('[data-i="'+k+'"]').evaluate("(e,v)=>{if(e.type==='checkbox')e.checked=v;else e.value=v;e.dispatchEvent(new Event('change'));e.dispatchEvent(new Event('input'))}",v)
 def ht_read(page,k):
