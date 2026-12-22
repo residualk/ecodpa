@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>상관관계와 인과관계 | 직업훈련과 소득</title>
+<link rel="stylesheet" href="templates/lab-ui.css">
+<style>
+body{word-break:keep-all;font-variant-numeric:tabular-nums}
+.lab{max-width:1420px}button,select,input{border:1px solid #aec6c9;background:white;color:var(--ink);border-radius:6px;padding:8px}
+nav,.row{display:flex;gap:6px;flex-wrap:wrap}nav{margin:10px 0}nav button,.row button{flex:1}
+button[aria-pressed=true],button.primary{background:#067477;color:white;border-color:#067477}
+button:hover{box-shadow:inset 0 0 0 2px #81c8c7}#question{font-weight:650;font-size:1.1rem}
+#layout{display:grid;grid-template-columns:26% minmax(0,1fr);gap:10px;align-items:start}
+#layout .lab-panel{padding:14px;max-height:none;overflow:visible}
+aside label,aside select,aside input,aside>button{display:block;width:100%;margin:7px 0}
+aside label,summary{font-weight:bold;cursor:pointer}aside h2{color:#086c6e}
+aside hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+#layout p{margin:8px 0;line-height:1.65}#stage{min-width:0}
+#stats{grid-template-columns:repeat(3,minmax(0,1fr))}#stats div{padding:9px 12px}#stats output{font-size:1.55rem}
+#plot{width:100%}#plot text{font-family:inherit;fill:#193c45}
+#layout td,#layout th{text-align:center;padding:5px 2px}
+tr.on{background:#e3f5f3}.seen{font-weight:750;color:#005d61}.hiddenVal{color:#81502c}
+#note,.info{background:#e3f2f1;border-left:4px solid #078385;padding:10px 12px;margin-top:9px;line-height:1.6}
+#math{line-height:1.7}#math p{margin:7px 0}.muted{color:var(--muted)}
+#extras{margin-top:6px}#extras:empty{display:none}.bad{color:#a63c21}
+@media(max-width:999px){#layout{grid-template-columns:210px minmax(0,1fr)}#layout .lab-panel{padding:9px}#stats div{padding:7px}nav button{padding:7px 3px}}
+@media(max-width:679px){#layout{grid-template-columns:100%}nav{display:grid;grid-template-columns:1fr 1fr}#stats output{font-size:1.2rem}#stats div{padding:5px}#layout td,#layout th{padding:4px 1px}#layout aside p{margin:4px 0}}
+@media(min-width:680px) and (max-height:870px){
+html:not(.lab-large) #layout td,html:not(.lab-large) #layout th{padding:2px}
+#layout .lab-panel{padding:9px}#stats div{padding:5px 9px}nav{margin:6px 0}
+#note{margin-top:6px;padding:7px 10px}.lab-details{padding:5px}
+}
+</style></head><body>
+<header class="lab-header"><h1>경제자료 처리 및 분석 · 상관관계와 인과관계</h1>
+<div class="lab-actions"><button data-ui="detail" aria-pressed="false">상세 보기</button><button data-ui="large" aria-pressed="false">큰 글자</button><button data-ui="reset">초기화</button><button data-ui="full">전체 화면</button></div></header>
+<main class="lab"><div id="question">훈련 참여자와 비참여자의 평균소득 차이를 직업훈련 효과로 해석해도 될까?</div>
+<nav aria-label="실험 선택"><button>① 관찰된 소득 차이</button><button>② 보이지 않는 소득</button><button>③ 선택편향</button><button>④ 무작위배정</button></nav>
+<div id="layout"><aside class="lab-panel" id="controls"></aside>
+<section id="stage"><div class="lab-kpis" id="stats" aria-live="polite"></div>
+<div class="lab-panel"><h2 id="heading"></h2><div id="chart"></div><div id="extras"></div></div><div id="note" role="status"></div></section></div>
+<details id="math" class="lab-details lab-panel"><summary>상세 설명 · 실험 가정과 계산 방법</summary><div id="explain"></div></details>
+</main><script src="templates/lab-ui.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), tabs=[...document.querySelectorAll('nav button')];
+const teal='#06797a',orange='#bb5325',ink='#254756',rules=['참여점수 상위 4명','참여점수 하위 4명','미참여 소득 균형'];
+const people=Array.from({length:8},(_,i)=>{
+ const x=+(i>=4),u=2*(i%4)-3;
+ return {id:'ABCDEFGH'[i],x,u,score:4*x+u,y0:300+240*x+20*u};
+});
+const mean=(a,f)=>a.reduce((s,r)=>s+f(r),0)/a.length;
+function decompose(rows){
+ const a=rows.filter(r=>r.t),b=rows.filter(r=>!r.t);
+ if(!a.length||!b.length)return null;
+ const p=mean(a,r=>r.y1),q=mean(a,r=>r.y0),c=mean(b,r=>r.y0);
+ return {p,q,c,d:p-c,att:p-q,bias:q-c};
+}
+function evaluate(ids,hetero){
+ const rows=people.map(r=>{
+  const t=ids.includes(r.id),effect=hetero?60+40*r.x:80,y1=r.y0+effect;
+  return {...r,t,effect,y1,y:t?y1:r.y0};
+ });
+ return {rows,...decompose(rows),ate:mean(rows,r=>r.effect)};
+}
+function selected(k){
+ return people.filter(r=>k===0?r.score>2:k===1?r.score<2:Math.abs(r.u)===3).map(r=>r.id).join('');
+}
+function randomFour(){
+ const a=people.map(r=>r.id);
+ for(let i=0;i<4;i++){const j=i+Math.floor(Math.random()*(8-i));[a[i],a[j]]=[a[j],a[i]]}
+ return a.slice(0,4).sort().join('');
+}
+function adjust(rows){
+ const groups=[0,1].map(x=>{
+  const part=rows.filter(r=>r.x===x);
+  return {...decompose(part),n:part.filter(r=>r.t).length};
+ });
+ return {groups,value:groups.reduce((s,g)=>s+g.n*g.d,0)/4};
+}
+let step,openAnswer,rule,hetero,adjusted,guess,historyD,last;
+function reset(){step=rule=0;openAnswer=hetero=adjusted=false;guess='';clearRuns();render()}
+function clearRuns(){historyD=[];last=''}
+function repeat(n){
+ for(let i=0;i<n;i++){last=randomFour();historyD.push(evaluate(last,hetero).d)}
+ render();
+}
+const sign=v=>v>0?'+'+v:String(v).replace('-','−');
+const num=v=>Number(v.toFixed(2)).toLocaleString('ko-KR',{maximumFractionDigits:2});
+function controls(){
+ const tip='<p class="muted">가상 8명 · 소득 단위는 만 원<br>NSW 실측 자료와 구별하세요.</p>';
+ return [
+ '<h2>예측하기</h2>'+tip+'<p>직업훈련을 받은 4명과 받지 않은 4명의 평균을 비교하세요.</p><label for="guess">예상한 훈련 효과 (만 원)</label><input id="guess" type="number" step="any" placeholder="선택 입력" value="'+guess+'"><button class="primary" id="next">②에서 확인하기</button><p>같은 기간에 이들 모두 훈련을 받지 않았다면 두 집단의 소득은 같았을까요?</p>',
+ '<h2>한 사람의 두 가능성</h2>'+tip+'<p>D가 훈련을 받지 않았다면 같은 기간에 얼마를 벌었을까요?</p><button class="primary" id="reveal">'+(openAnswer?'정답 다시 가리기':'모형의 정답 공개')+'</button><p>굵은 숫자는 관측값입니다. 연한 청록색 행은 참여자입니다.</p>'+(guess!==''?'<div class="info">내 예상 '+num(+guess)+'만 원</div>':'')+(openAnswer?'<button id="next">③에서 차이 분해하기</button>':''),
+ '<h2>누가 참여하는가?</h2><label for="rule">자발적 선택을 가정한 참여 규칙</label><select id="rule">'+rules.map((r,i)=>'<option value="'+i+'" '+(rule===i?'selected':'')+'>'+r+'</option>').join('')+'</select><p>참여자 '+selected(rule).split('').join(' · ')+'</p><p>먼저 효과를 고정하고 참여 규칙만 바꾸세요.</p><hr><label for="effect">훈련 효과</label><select id="effect"><option>모두 80만 원</option><option '+(hetero?'selected':'')+'>경력별 60 · 100만 원</option></select><p>'+(hetero?'무경력 60만 원, 유경력 100만 원입니다.':'모두 같은 효과를 얻습니다.')+'</p><button id="adjust" aria-pressed="'+adjusted+'">'+(adjusted?'경력 비교 닫기':'추가 실험 · 경력 맞추기')+'</button><p class="muted">④는 여기서 선택한 조건을 이어받습니다.</p>',
+ '<h2>8명 중 4명 추첨</h2><p>③의 비교 기준<br><b>'+rules[rule]+'</b><br>'+(hetero?'경력별 60 · 100만 원':'모두 80만 원')+'</p><p>매회 같은 8명에서 다시 뽑습니다.</p><div class="row"><button class="primary" id="once">1회 배정</button><button id="ten">+10회</button></div><div class="row" style="margin-top:6px"><button id="hundred">+100회</button><button id="many">+1,000회</button></div><button id="clear">반복 기록 지우기</button><div class="info">누적 '+historyD.length.toLocaleString('ko-KR')+'회<br>관찰 차이 평균 <b>'+(historyD.length?num(mean(historyD,x=>x)):'—')+'</b>만 원</div><p>효과 설정을 바꾸면 반복 기록이 지워집니다.</p>'
+ ][step];
+}
+function table(headers,rows){
+ return '<table><thead><tr>'+headers.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(([on,...cells])=>'<tr class="'+(on?'on':'')+'">'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+function plot(m){
+ const w=$('chart').clientWidth,f=document.documentElement.classList.contains('lab-large')?15:13;
+ const left=step===0?64:step===1?30:26,right=w-27;
+ let h=0,s='';
+ const line=(x,y,X,Y,c='#d6e1e3',a=1,d='')=>s+='<line x1="'+x+'" y1="'+y+'" x2="'+X+'" y2="'+Y+'" stroke="'+c+'" stroke-width="'+a+'" stroke-dasharray="'+d+'"/>';
+ const label=(x,y,t,a='middle',c=ink,b=400)=>s+='<text x="'+x+'" y="'+y+'" text-anchor="'+a+'" style="font-size:'+f+'px;fill:'+c+';font-weight:'+b+'">'+t+'</text>';
+ const dot=(x,y,c,solid=true)=>s+='<circle cx="'+x+'" cy="'+y+'" r="5" stroke="'+c+'" stroke-width="2" fill="'+(solid?c:'white')+'"/>';
+ const X=v=>left+(v-200)/550*(right-left);
+ function axis(bottom){
+  for(let v=200;v<=700;v+=100){line(X(v),10,X(v),bottom);label(X(v),bottom+19,v)}
+ }
+ if(step===0){
+  h=195;axis(165);
+  [true,false].forEach((t,j)=>{
+   const y=45+j*80,c=t?teal:orange,avg=t?m.p:m.c;
+   label(1,y+5,t?'참여':'미참여','start',c,700);line(left,y,right,y);
+   line(X(avg),y-32,X(avg),y+32,c,2,'4 3');
+   m.rows.filter(r=>r.t===t).forEach((r,i)=>{dot(X(r.y),y,c);label(X(r.y),y+(i%2?23:-12),r.id,'middle',c,700)});
+  });
+ }else if(step===1){
+  h=204;axis(180);
+  m.rows.forEach((r,i)=>{
+   const y=16+i*22,c=r.t?teal:orange;
+   label(6,y+5,r.id,'start',c,700);
+   if(openAnswer){line(X(r.y0),y,X(r.y1),y,c,2);dot(X(r.t?r.y0:r.y1),y,c,false)}
+   dot(X(r.y),y,c);
+  });
+ }else if(step===2){
+  h=220;axis(192);
+  const arrow=(a,b,y,c,t)=>{
+   const x=X(a),z=X(b),dir=Math.sign(z-x);
+   label(w/2,y-14,t+'  '+sign(b-a),'middle',c,700);
+   line(x,y,z,y,c,4);dot(x,y,c,false);
+   if(dir)s+='<path fill="'+c+'" d="M'+z+' '+y+' l'+(-9*dir)+' -6 v12 Z"/>';
+   label(x,y+21,a);if(dir)label(z,y+21,b);
+  };
+  arrow(m.c,m.p,32,ink,'관찰 차이');arrow(m.c,m.q,96,m.bias<0?'#88519a':orange,'선택편향');arrow(m.q,m.p,160,teal,'참여자 효과');
+ }else{
+  h=245;
+  const xx=v=>left+(v+260)/680*(right-left);
+  let bins=Array(34).fill(0);
+  historyD.forEach(d=>bins[Math.floor((d+260)/20)]++);
+  const top=Math.max(1,...bins);
+  for(let i=0;i<=2;i++){const y=202-i*74;line(left,y,right,y);if(i!==1)label(left,y-5,Math.round(i*top/2),'start')}
+  bins.forEach((b,i)=>{if(b)s+='<rect x="'+xx(-260+20*i)+'" y="'+(202-148*b/top)+'" width="'+((right-left)/34-1)+'" height="'+(148*b/top)+'" fill="#65b5b0"/>'});
+  for(let v=-240;v<=400;v+=160)label(xx(v),224,v);
+  line(xx(80),34,xx(80),202,ink,2,'5 4');label(xx(80),20,'ATE 80','middle',ink,700);
+  if(last)line(xx(mean(historyD,x=>x)),41,xx(mean(historyD,x=>x)),202,orange,3);
+  else label(w/2,117,'1회 배정으로 시작하세요','middle',ink,700);
+ }
+ $('chart').innerHTML='<svg id="plot" role="img" aria-label="'+$('heading').textContent+'" viewBox="0 0 '+w+' '+h+'">'+s+'</svg>';
+}
+
+function render(){
+ const m=evaluate(selected(step<2?0:rule),step>1&&hetero),r=last?evaluate(last,hetero):null;
+ const show=step===1&&openAnswer;
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===step)));
+ const focus=document.activeElement.id;
+ $('controls').innerHTML=controls();
+ if(focus&&$(focus))$(focus).focus({preventScroll:true});
+ const stats=step===3?[['이번 관찰 차이',r?sign(r.d):'—'],['이번 ATT',r?r.att:'—'],['전체 ATE',m.ate]]:
+ step===2?[['관찰 차이',sign(m.d)],['참여자 효과 ATT',m.att],['선택편향',sign(m.bias)]]:
+ show?[['참여자 Y(1) 평균',m.p],['참여자 Y(0) 평균',m.q],['참여자 효과 ATT',m.att]]:
+ [['참여자 평균',m.p],['비참여자 평균',m.c],['관찰 차이',m.d]];
+ $('stats').innerHTML=stats.map(([k,v])=>'<div>'+k+'<output>'+v+'</output></div>').join('');
+ $('heading').textContent=['개인별 관측소득 · 점선은 집단 평균 (만 원)','같은 사람의 소득 · ● 관측값  ○ 가상으로 공개한 값 (만 원)','같은 소득축에서 차이 읽기 (만 원) · 오른쪽은 증가, 왼쪽은 감소','반복한 관찰 차이의 분포 · 가로축 만 원, 세로축 횟수'][step];
+ let extra='',note='',detail='';
+ if(step===0){
+  extra=table(['개인','훈련 여부','관측소득'],m.rows.map(a=>[a.t,a.id,a.t?'참여':'미참여',a.y]));
+  note='참여자의 평균소득이 '+m.d+'만 원 높습니다. 이 차이 중 훈련 덕분에 생긴 부분은 얼마일까요?';
+  detail='평균은 각 집단의 소득 합계를 인원수로 나눕니다. 관찰 차이는 항상 참여자 평균에서 비참여자 평균을 뺍니다. 같은 기간의 소득을 비교합니다.';
+ }else if(step===1){
+  const cell=(v,seen)=>seen?'<span class="seen">'+v+'</span>':'<span class="hiddenVal">'+(show?v:'?')+'</span>';
+  extra=table(['개인','훈련','Y(0)','Y(1)','효과'],m.rows.map(a=>[a.t,a.id,a.t?'참여':'미참여',cell(a.y0,!a.t),cell(a.y1,a.t),show?a.effect:'?']));
+  note=show?'참여자 D·F·G·H만 비교합니다. 네 사람의 평균은 훈련을 받으면 590, 받지 않으면 510입니다. 따라서 ATT는 80만 원입니다.':'Y(0)은 훈련을 받지 않을 때, Y(1)은 받을 때의 소득입니다. 실자료에서는 한 사람의 두 결과 중 하나만 볼 수 있습니다.';
+  detail='두 값은 같은 기간에 가능한 서로 다른 결과입니다. 훈련 전후의 소득과 구별하세요. 개인별 효과는 Y(1) − Y(0)입니다. 실제 참여자의 효과만 평균하면 ATT입니다.';
+ }else if(step===2){
+  extra='<p>비참여자의 실제 평균 <b>'+m.c+'</b> → 참여자가 훈련을 받지 않았을 때의 평균 <b>'+m.q+'</b> → 참여자의 실제 평균 <b>'+m.p+'</b></p>';
+  if(adjusted){
+   const a=adjust(m.rows);
+   extra+=table(['경력','참여 평균','미참여 평균','차이','참여 인원'],a.groups.map((g,i)=>[false,i?'있음':'없음',g.p,g.c,sign(g.d),g.n+'명']))+
+    '<p>경력을 맞춘 차이 = ('+a.groups.map(g=>g.n+' × ('+g.d+')').join(' + ')+') ÷ 4 = <b>'+a.value+'</b>만 원 · 남은 편향 '+sign(a.value-m.att)+'만 원</p>';
+  }
+  note='<b>관찰 차이 '+sign(m.d)+' = ATT '+m.att+' + 선택편향 ('+sign(m.bias)+')</b><br>'+
+   (m.bias<0?'모두에게 효과가 있어도 참여자의 미참여 소득이 더 낮으면 관찰 차이가 음수가 될 수 있습니다.':m.bias?'훈련이 없어도 참여자가 더 많이 벌었을 금액까지 관찰 차이에 포함됩니다.':'두 집단의 Y(0) 평균이 같아 관찰 차이가 ATT와 같습니다.')+
+   (hetero?' 참여자 중 유경력자는 '+m.rows.filter(a=>a.t&&a.x).length+'명입니다. 전체 평균효과는 80만 원입니다.':'')+
+   (adjusted?' 같은 경력 안에서도 미관측 특성의 평균이 다르면 편향이 남습니다.':'');
+  detail='경력 X는 없음 0, 있음 1입니다. 각 경력 집단에서 미관측 특성 U는 −3, −1, 1, 3입니다. Y(0) = 300 + 240X + 20U입니다. Y(1)은 여기에 80 또는 60 + 40X를 더합니다. 참여점수 4X + U의 상위 또는 하위 4명이 참여합니다. 균형 사례에서는 A·D·E·H를 선택합니다. 경력 비교는 각 경력 집단의 소득 차이를 실제 참여자 중 해당 경력의 비중으로 가중평균합니다.'+
+   table(['개인','경력 X','특성 U','점수','Y(0)','Y(1)','효과'],m.rows.map(a=>[a.t,a.id,a.x,a.u,a.score,a.y0,a.y1,a.effect]));
+ }else{
+  extra='<p>막대 한 칸은 20만 원 구간입니다. 점선은 전체 평균효과, <b class="bad">주황 실선은 누적평균</b>입니다.</p>'+
+  table(['배정','참여자','관찰 차이','ATT','편향'],[[false,'③ 기준',selected(rule),sign(m.d),m.att,sign(m.bias)],[true,'이번 추첨',last||'—',r?sign(r.d):'—',r?r.att:'—',r?sign(r.bias):'—']]);
+  note=last?'이번에는 '+last.split('').join('·')+'가 참여했습니다. 한 번의 추첨에서는 두 집단의 원래 소득이 다를 수 있습니다. 반복할수록 관찰 차이의 평균은 ATE 80만 원에 가까워지는 경향이 있습니다.':'한 번의 추첨으로 두 집단이 정확히 같아질까요? 1회 배정 후 이번 관찰 차이와 ATT를 비교하세요.';
+  detail='매회 8명 중 4명을 중복 없이 뽑고, 다음 회에는 8명 모두를 다시 추첨 대상으로 둡니다. 가능한 70개 조합은 같은 확률입니다. 각 개인이 참여할 확률이 1/2이므로 관찰 차이의 기댓값은 8명의 평균효과 ATE와 같습니다. 배정에 모두 따르고 다른 사람의 훈련은 내 소득에 영향을 주지 않는다고 가정합니다. 무작위배정에서 한 번의 편향 항은 우연한 불균형입니다.';
+ }
+ $('extras').innerHTML=extra;$('note').innerHTML=note;$('explain').innerHTML=detail;
+ plot(m);
+}
+tabs.forEach((b,i)=>b.onclick=()=>{step=i;render()});
+$('controls').oninput=e=>{if(e.target.id==='guess')guess=e.target.value};
+$('controls').onchange=e=>{
+ if(e.target.id==='rule')rule=+e.target.value;
+ else if(e.target.id==='effect'){hetero=!!e.target.selectedIndex;clearRuns()}
+ else return;
+ render();
+};
+$('controls').onclick=e=>{
+ const id=e.target.id,n={once:1,ten:10,hundred:100,many:1000}[id];
+ if(n)return repeat(n);
+ if(id==='next')step++;
+ else if(id==='reveal')openAnswer=!openAnswer;
+ else if(id==='adjust')adjusted=!adjusted;
+ else if(id==='clear')clearRuns();
+ else return;
+ render();
+};
+document.addEventListener('lab-reset',()=>{$('math').open=document.documentElement.classList.contains('detail');reset()});
+window.addEventListener('resize',()=>plot(evaluate(selected(step<2?0:rule),step>1&&hetero)));
+document.querySelector('[data-ui=large]').onclick=()=>requestAnimationFrame(render);
+reset();
+</script></body></html>
