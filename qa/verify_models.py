@@ -245,6 +245,107 @@ def lln_case(page,case,p,sequence):
     for sel,v,tol in [("#s-n",100,0),("#s-h",expected,0),("#s-r",expected/100,.00051),("#s-d",expected-100*mu,.051)]:
         close(float(page.locator(sel).inner_text().replace(",","")),v,tol,sel)
     return {"n":100,"sum":expected,"mean":expected/100,"sum_error":expected-100*mu}
+def lln_ui_regression(browser):
+    """Replay a fixed initial 60 draws in both versions; decode actual plotted paths."""
+    import subprocess
+    baseline=subprocess.check_output(["git","show","f4e38a795dfbddfd3876039c9fadb1de8e407565:law-of-large-numbers.html"],cwd=ROOT,text=True)
+    fixed=[1]*26+[0]*34
+    rows=[]
+    # Capture the actual canvas path passed to stroke(), not a duplicate model.
+    init="""(() => {
+      let i=0; Math.random=()=>i++%60<26?.1:.9;
+      const P=CanvasRenderingContext2D.prototype;
+      for(const k of ['beginPath','moveTo','lineTo','clearRect','stroke']){
+        const original=P[k];
+        P[k]=function(...a){
+          if(k==='clearRect') this.canvas._paths=[];
+          if(k==='beginPath') this._points=[];
+          if(k==='moveTo'||k==='lineTo') (this._points ||= []).push(a);
+          if(k==='stroke'&&this._points&&this.canvas._paths) this.canvas._paths.push(this._points.slice());
+          return original.apply(this,a);
+        };
+      }
+    })()"""
+    for old in [True,False]:
+      version="before" if old else "after"
+      for w,h in [(1366,768),(1440,900),(760,850),(390,844)]:
+        page=browser.new_page(viewport={"width":900 if w==760 else w,"height":h},device_scale_factor=1)
+        errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+        page.add_init_script(init)
+        if old:
+          page.route("**/lln-baseline.html",lambda route:route.fulfill(body=baseline,content_type="text/html"))
+        source=URL+("/lln-baseline.html" if old else "/law-of-large-numbers.html")
+        try:
+          if w==760:
+            page.goto(URL,wait_until="domcontentloaded")
+            page.set_content("""<style>body{margin:0}</style><script>window.msg=[];addEventListener('message',e=>{if(e.origin===location.origin&&e.source===document.querySelector('iframe').contentWindow&&e.data?.type==='econviz-height'){msg.push(e.data.h);document.querySelector('iframe').style.height=e.data.h+'px'}})</script><iframe width="760" height="850" style="border:0"></iframe>""")
+            page.locator("iframe").evaluate("(e,u)=>e.src=u",source)
+            frame=page.frame_locator("iframe")
+            frame.locator("#s-r").wait_for()
+            f=page.frames[-1]
+          else:
+            page.goto(source,wait_until="domcontentloaded");f=page
+          f.wait_for_function("document.querySelector('#s-n')?.textContent==='60'")
+          # Allow the font, layout and iframe-height handshake to settle.
+          page.wait_for_timeout(500)
+          assert f.inner_text("#s-h")=="26"
+          close(float(f.inner_text("#s-r")),26/60,.000051,"initial cumulative ratio")
+          close(float(f.inner_text("#s-d")),-4,0,"initial count difference")
+          actual=f.evaluate("""()=>['c2','c3','c4'].map(id=>{
+            const e=document.getElementById(id),d=e.getContext('2d').getTransform().a;
+            return {w:e.width/d,h:e.height/d,paths:e._paths.filter(a=>a.length===60)};
+          })""")
+          cumulative=0;counts=[]
+          for v in fixed:
+            cumulative+=v;counts.append(cumulative)
+          mx=max(10,max(abs(v-(i+1)*.5) for i,v in enumerate(counts)),1.1*math.sqrt(60*.25))*1.12
+          for k,ch in enumerate(actual):
+            assert len(ch["paths"])==1, str([k,len(ch["paths"])])
+            L,R,T,B=(60,ch["w"]-16,16,ch["h"]-27) if old else (66,ch["w"]-10,38,ch["h"]-25)
+            for i,(x,y) in enumerate(ch["paths"][0]):
+              n=i+1;count=counts[i]
+              value=(B-y)/(B-T)
+              expected=(count/n if k==0 else (.5+(count/n-.5)) if k==1 else .5+(count-n*.5)/(2*mx))
+              close(value,expected,1e-9,"normalized graph ordinate")
+              close((x-L)/(R-L),math.log10(n)/math.log10(60),1e-9,"log axis")
+          for mode in ["compact","detail"]:
+            if mode=="detail":
+              f.click("#compact-toggle");page.wait_for_timeout(300)
+            row=f.evaluate("""()=>{const rect=id=>{let r=document.getElementById(id).getBoundingClientRect();return [Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),Math.round(r.bottom)]};return {height:Math.ceil(document.body.getBoundingClientRect().bottom),width:document.documentElement.scrollWidth,play:rect('play'),c1:rect('c1'),c2:rect('c2'),c3:rect('c3'),c4:rect('c4'),controls:document.querySelectorAll('button,input').length}}""")
+            rows.append(dict(version=version,viewport=w,mode=mode,**row))
+            if not old:
+              assert row["width"]<=w+3,str(row)
+              if mode=="compact" and w>=760:
+                assert row["play"][4]<=h and row["c2"][4]<=h,str(row)
+            page.screenshot(path=str(OUT/f"lln-{version}-{w}-{mode}.png"),full_page=True)
+          f.click("#compact-toggle")
+          if w==760:
+            assert page.evaluate("msg.length>0"),"height message missing"
+          if not old:
+            for case,p in enumerate([.5,6,1/6,.03,.42]):
+              f.locator("#caseseg button").nth(case).click()
+              f.click("#reset")
+              f.evaluate("()=>{let i=0;Math.random=()=>[.01,.21,.41,.61,.81][i++%5]}")
+              f.click("#one");f.click("#b100");f.click("#b500");f.click("#b1000")
+              assert int(f.inner_text("#s-n").replace(",",""))==1601
+              seq=[.01,.21,.41,.61,.81];vals=[(2+2*int(x*5)) if case==1 else int(x<p) for x in seq]
+              expected=sum(vals)*320+vals[0]
+              close(float(f.inner_text("#s-h").replace(",","")),expected,0,"all batch controls")
+              close(float(f.inner_text("#s-r")),expected/1601,.00051,"batch mean")
+              f.click("#reset")
+              for speed in range(3):
+                f.locator("#spd button").nth(speed).click()
+                f.click("#play");page.wait_for_timeout(60);f.click("#play")
+                n=int(f.inner_text("#s-n").replace(",",""));assert n>0
+                page.wait_for_timeout(70);assert int(f.inner_text("#s-n").replace(",",""))==n
+                f.click("#play");page.wait_for_timeout(50);f.click("#reset")
+                page.wait_for_timeout(80);assert f.inner_text("#s-n")=="0" and "▶" in f.inner_text("#play")
+              if case==1:page.screenshot(path=str(OUT/f"lln-life-{w}.png"),full_page=True)
+          assert not errors,str(errors)
+        finally:page.close()
+    (OUT/"lln-before-after.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding="utf-8")
+    return {"ratio":26/60,"count_error":-4,"ratio_error":-1/15,"layouts":rows}
+
 def clt_compare(page):
     snap=lambda: page.evaluate("cltSnapshot()")
     page.evaluate("""() => {
@@ -987,6 +1088,7 @@ try:
                 check(file,f"deterministic draws {case}/{p}",lambda case=case,p=p,seq=seq:lln_case(page,case,p,seq))
             check(file,"browser errors",lambda:no_errors(errors))
             page.close()
+            check(file,"UI-only replay, canvas coordinate and control regression",lambda:lln_ui_regression(browser))
         file="central-limit-theorem.html"
         if wanted(file):
             page,errors=load(browser,file,"document.querySelectorAll('#popseg button').length===9")
@@ -1055,4 +1157,4 @@ finally:
 actual_files={r["file"] for r in results}
 if actual_files!=expected_files:
     print("MODEL COVERAGE MISMATCH", sorted(expected_files-actual_files), sorted(actual_files-expected_files))
-raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=159))
+raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=160))

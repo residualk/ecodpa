@@ -1,17 +1,16 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>계속 던지면 · 계속 뽑으면 — 대수의 법칙</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <style>
-/* 레이아웃: 1600×900 고정 무대를 통째로 축소·확대 — 차트와 글자가 같은 비율로 변한다. */
+/* Responsive layout; canvas drawing uses actual CSS pixel dimensions. */
 :root{
-  --paper:#FBFAF8; --card:#FFFFFF; --ink:#26333F; --ink-2:#5B6672; --line:#DFE3E8;
-  --rust:#B5652D; --blue:#2F6FAF; --green:#2E7D5B; --wash:#EDF1F5; --dot:#9FB4C7;
-  --mute:#B7C0C9; --violet:#7D5BA6;
+  --paper:#f2f5f5; --card:#FFFFFF; --ink:#26333F; --ink-2:#5B6672; --line:#DFE3E8;
+  --rust:#B5652D; --blue:#087d80; --green:#2E7D5B; --wash:#EDF1F5; --dot:#637b8b;
+  --mute:#7f8e99; --violet:#7D5BA6;
   --display:"Gowun Batang",Georgia,"Times New Roman",serif;
   --body:"IBM Plex Sans KR",-apple-system,"Malgun Gothic",sans-serif;
 }
@@ -25,101 +24,87 @@
   --mute:#44515D; --violet:#A287C6; color-scheme:dark;}
 
 *{box-sizing:border-box}
-body{background:var(--paper);color:var(--ink);font-family:var(--body);margin:0}
-#fit{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px}
-#hold{position:relative;width:100%;overflow:hidden}
-#stage{position:absolute;top:0;left:0;width:1600px;height:900px;transform-origin:top left;display:flex;flex-direction:column;gap:12px}
-
-h1{font-family:var(--display);font-size:32px;font-weight:700;margin:0;letter-spacing:-.01em}
-.sub{font-size:15px;color:var(--ink-2);margin-top:3px}
-header{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;border-bottom:2px solid var(--ink);padding-bottom:9px}
-.stats{display:flex;gap:9px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:7px 13px;min-width:158px}
-.stat .k{font-size:11.5px;color:var(--ink-2);letter-spacing:.04em}
-.stat .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25}
-.stat .t{font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+body{background:var(--paper);color:var(--ink);font:13px/1.45 var(--body);margin:0}
+#fit{max-width:1600px;margin:auto;padding:8px 12px}
+#hold,#stage{min-width:0}
+#stage{display:grid;gap:8px}
+header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px}
+h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
+.sub{font-size:13px;color:var(--ink-2);margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stat{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.stat .k,.stat .t{font-size:12px;color:var(--ink-2);overflow-wrap:anywhere}
+.stat .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
 .stat.hi .v{color:var(--blue)}
 .stat.warn .v{color:var(--rust)}
-
-main{flex:1;display:flex;gap:15px;min-height:0}
-#side{width:376px;flex:none;display:flex;flex-direction:column;gap:10px}
-#panes{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
-
-.card{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:11px 13px}
-.card h2{font-size:13.5px;font-weight:700;margin:0 0 8px;letter-spacing:.03em;color:var(--ink-2)}
-.pane{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:8px 12px 5px;display:flex;flex-direction:column;min-height:0}
-.pane .hd{display:flex;align-items:baseline;gap:9px;margin-bottom:2px}
-.pane .num{font-family:var(--display);font-size:16px;font-weight:700;color:var(--rust)}
-.pane .ttl{font-size:14.5px;font-weight:600}
-.pane .note{font-size:12.5px;color:var(--ink-2);margin-left:auto;font-variant-numeric:tabular-nums;text-align:right}
-canvas{display:block;width:100%;height:auto}
-#duo{display:flex;gap:10px;flex:1;min-height:0}
-#duo .pane{flex:1;min-width:0}
-
+main{display:grid;grid-template-columns:minmax(230px,27%) minmax(0,1fr);gap:8px;align-items:start}
+#side{display:grid;gap:8px;min-width:0;grid-row:1/4}
+#panes{display:contents}
+.card,.pane{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;min-width:0}
+.card h2{font-size:14px;font-weight:700;margin:0 0 6px;color:var(--ink-2)}
+.pane .hd{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.pane .num{font-size:15px;font-weight:700;color:var(--rust)}
+.pane .ttl{font-size:14px;font-weight:600}
+.pane .note{font-size:12px;color:var(--ink-2);margin-left:auto;font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;height:var(--chart-height);min-width:0}
+#c1{--chart-height:92px}
+#c2{--chart-height:248px}
+#c3,#c4{--chart-height:184px}
+#duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+#interpret{grid-column:1/-1}
 .seg{display:flex;flex-wrap:wrap;gap:4px}
-.seg button{font-family:var(--body);font-size:12.5px;padding:6px 10px;border:1px solid var(--line);background:transparent;
-  color:var(--ink-2);border-radius:2px;cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
+.seg button,.act{font:inherit;padding:5px 8px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:4px;cursor:pointer}
+.seg button[aria-pressed="true"],.act:not(.ghost){background:var(--blue);color:var(--card);border-color:var(--blue);font-weight:600}
 .seg button:focus-visible,.act:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-
-.row{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--ink-2);margin-bottom:4px}
-.row b{color:var(--ink);font-size:14.5px;font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;justify-content:space-between;color:var(--ink-2);margin-bottom:4px}
+.row b{color:var(--ink);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--rust);margin:0}
-.acts{display:flex;gap:6px;flex-wrap:wrap}
-.act{flex:1;min-width:92px;font-family:var(--body);font-size:13.5px;font-weight:600;padding:9px 7px;border-radius:2px;
-  border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
-.act.ghost{background:transparent;color:var(--ink)}
-.hint{font-size:12px;color:var(--ink-2);line-height:1.55}
-.hint b{color:var(--rust)}
-.gam{font-size:13px;line-height:1.6;color:var(--ink-2)}
+.acts{display:flex;gap:4px;flex-wrap:wrap}
+.act{flex:1;min-width:0;font-weight:600;white-space:nowrap}
+.hint,.gam{color:var(--ink-2);line-height:1.5}
 .gam b{color:var(--ink);font-variant-numeric:tabular-nums}
-.gam .big{display:block;font-size:19px;font-weight:700;color:var(--rust);font-variant-numeric:tabular-nums;margin:4px 0}
-
-@media (max-width:900px){
-  #stage{position:static!important;width:100%!important;height:auto!important;transform:none!important}
-  #hold{height:auto!important;overflow:visible}
-  header{flex-direction:column;align-items:flex-start;gap:11px}
-  .stats{flex-wrap:wrap;width:100%}
-  .stat{flex:1 1 44%;min-width:0}
-  main{flex-direction:column}
-  #side{width:100%}
-  #duo{flex-direction:column}
-  h1{font-size:24px}
+.gam .big{font-size:17px;font-weight:700;color:var(--rust);font-variant-numeric:tabular-nums;margin:0 5px}
+#cred{margin-top:5px;font-size:12px;color:var(--ink-2);text-align:right}
+#compact-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#153b45;color:white;padding:5px 12px;min-height:34px}
+#compact-toolbar .toolbar-actions{display:flex;gap:6px}
+#compact-toolbar button{background:#28515a;color:white;border:1px solid #78969d;border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer;white-space:nowrap}
+#compact-toolbar button:focus-visible{outline:2px solid white;outline-offset:2px}
+html:not(.compact) #c2{--chart-height:340px}
+html:not(.compact) #c3,html:not(.compact) #c4{--chart-height:240px}
+html:not(.compact) .card,html:not(.compact) .pane{padding:12px}
+@media(min-width:1000px) and (max-height:800px){
+ html.compact #c1{--chart-height:80px}
+ html.compact #c2{--chart-height:196px}
+ html.compact #c3,html.compact #c4{--chart-height:150px}
+ html.compact #interpret .gam br+br{display:none}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-
-#cred{max-width:1600px;margin:9px auto 0;padding:0 2px;font-size:12px;color:var(--ink-2);
-  opacity:.72;text-align:right;letter-spacing:.01em}
-@media (max-width:900px){#cred{text-align:left;margin-top:14px}}
+@media(max-width:999px){
+ header{grid-template-columns:minmax(0,1fr)}
+ main{grid-template-columns:230px minmax(0,1fr)}
+ #side{grid-row:1/3}
+ #duo{grid-column:1/-1}
+ #fit{padding:8px}
+ #c1{--chart-height:116px}
+ #c2{--chart-height:220px}
+ #c3,#c4{--chart-height:168px}
+ .pane .note{margin-left:0}
+}
+@media(max-width:679px){
+ main{grid-template-columns:minmax(0,1fr)}
+ #side{grid-row:auto}
+ #duo{grid-template-columns:minmax(0,1fr)}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stat .v{font-size:19px}
+ #c2{--chart-height:240px}
+ #c3,#c4{--chart-height:195px}
+ .act,.seg button{min-height:36px}
+ #cred{text-align:left}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
-<style id="compact-ui-css">
-#compact-toolbar{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#153b45;color:white;padding:5px 12px;font:13px system-ui,"Malgun Gothic",sans-serif;min-height:34px}
-#compact-toolbar button{background:#28515a;color:white;border:1px solid #78969d;border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer}
-#compact-toolbar button:focus-visible{outline:2px solid white;outline-offset:2px}
-@media(min-width:901px){
-html.compact #fit{padding:6px 10px}
-html.compact #stage{gap:6px}
-html.compact #stage header{gap:10px;padding-bottom:5px}
-html.compact #stage h1{font-size:28px}
-html.compact #stage .sub{font-size:15px}
-html.compact #stage .htop,html.compact #stage .stats{gap:6px}
-html.compact #stage .stat{padding:4px 8px;min-width:140px}
-html.compact #stage .stat .v{font-size:21px}
-html.compact #stage main{gap:8px}
-html.compact #stage #side,html.compact #stage .side{gap:6px;overflow:auto;min-height:0}
-html.compact #stage #panes,html.compact #stage .panes,html.compact #stage #duo{gap:6px}
-html.compact #stage .card{padding:7px 10px;border-radius:6px}
-html.compact #stage .card h2{margin-bottom:5px}
-html.compact #stage .act{padding:5px 7px}
-html.compact #stage .seg button{padding:4px 7px}
-html.compact #stage .pane{padding:5px 8px;min-height:0;overflow:auto}
-html.compact #stage canvas{max-width:100%;height:auto;object-fit:contain}
-html.compact #stage .pane canvas{flex:1 1 auto;min-height:0;max-height:100%}
-html.compact #stage .tabs button{padding:5px 9px}
-html.compact #cred{margin-top:3px}
-}
-</style><div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button></div><script id="compact-ui-js">
+</head><body>
+<div id="compact-toolbar"><span>경제자료 처리 및 분석 · Interactive Lab</span><div class="toolbar-actions"><button id="compact-toggle" type="button" aria-pressed="true">상세 보기</button><button class="act ghost" id="reset">초기화</button></div></div><script id="compact-ui-js">
 (function(){var doc=document.documentElement,b=document.getElementById('compact-toggle');doc.classList.add('compact');
 b.addEventListener('click',function(){var on=doc.classList.toggle('compact');b.textContent=on?'상세 보기':'한 화면 보기';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'));});
 })();
@@ -158,43 +143,40 @@ b.addEventListener('click',function(){var on=doc.classList.toggle('compact');b.t
           <button class="act ghost" id="b500">+500회</button>
           <button class="act ghost" id="b1000">+1,000회</button>
         </div>
-        <div class="acts" style="margin-top:6px">
-          <button class="act ghost" id="reset">초기화</button>
-        </div>
         <div class="row" style="margin:9px 0 4px"><span>속도</span></div>
         <div class="seg" id="spd"></div>
       </div>
 
-      <div class="card" style="flex:1">
-        <h2>도박사의 오류</h2>
-        <div class="gam" id="gam"></div>
-      </div>
     </div>
 
     <div id="panes">
       <div class="pane">
         <div class="hd"><span class="num">①</span><span class="ttl" id="t1">한 번씩 던진 결과</span>
           <span class="note" id="n1">최근 결과가 오른쪽에 쌓인다</span></div>
-        <canvas id="c1" width="1180" height="112"></canvas>
+        <canvas aria-labelledby="t1" id="c1" width="1180" height="112"></canvas>
       </div>
       <div class="pane" style="flex:1.25">
         <div class="hd"><span class="num">②</span><span class="ttl" id="t2">누적비율은 확률로 다가간다</span>
           <span class="note" id="n2">가로축은 로그 눈금</span></div>
-        <canvas id="c2" width="1180" height="268"></canvas>
+        <canvas aria-labelledby="t2" id="c2" width="1180" height="268"></canvas>
       </div>
       <div id="duo">
         <div class="pane">
           <div class="hd"><span class="num">③</span><span class="ttl" id="t3">비율의 오차</span>
             <span class="note">0 으로 간다</span></div>
-          <canvas id="c3" width="580" height="196"></canvas>
+          <canvas aria-labelledby="t3" id="c3" width="580" height="196"></canvas>
         </div>
         <div class="pane">
           <div class="hd"><span class="num">④</span><span class="ttl" id="t4">횟수의 오차</span>
             <span class="note">0으로 수렴할 필요가 없다</span></div>
-          <canvas id="c4" width="580" height="196"></canvas>
+          <canvas aria-labelledby="t4" id="c4" width="580" height="196"></canvas>
         </div>
       </div>
     </div>
+      <div class="card" id="interpret">
+        <h2>도박사의 오류</h2>
+        <div class="gam" id="gam"></div>
+      </div>
   </main>
 </div></div>
 <div id="cred">경상국립대학교 경제학부 · 경제자료 처리 및 분석 · 권혁진</div>
@@ -204,14 +186,10 @@ b.addEventListener('click',function(){var on=doc.classList.toggle('compact');b.t
 (function(){
 "use strict";
 function $(i){return document.getElementById(i);}
-var S=$('stage'),H=$('hold'),FIT=$('fit');
 var dpr=Math.min(2,window.devicePixelRatio||1);
 function fit(){
-  if(window.matchMedia('(max-width:900px)').matches){S.style.transform='';H.style.height='';paint();return;}
-  var avail=H.clientWidth||FIT.clientWidth;
-  var k=Math.min(avail/1600, Math.max(380,(window.self!==window.top?1e5:window.innerHeight)-(document.documentElement.classList.contains('compact')?78:96))/900, 1.35);
-  S.style.transform='scale('+k+')'; H.style.height=(900*k)+'px';
-  dpr=Math.min(2,(window.devicePixelRatio||1)*Math.max(1,k)); paint();
+  dpr=Math.min(2,window.devicePixelRatio||1);
+  paint();
 }
 
 var CASES={
@@ -304,7 +282,7 @@ $('one').onclick=function(){flip(1);};
 $('b100').onclick=function(){flip(100);};
 $('b500').onclick=function(){flip(500);};
 $('b1000').onclick=function(){flip(1000);};
-$('reset').onclick=function(){newRun();};
+$('reset').onclick=function(){st.playing=false;cancelAnimationFrame(st.raf);st.raf=null;$('play').textContent=playLab();newRun();};
 $('play').onclick=function(){
   st.playing=!st.playing;
   $('play').textContent=st.playing?'❙❙ 멈춤':playLab();
@@ -319,16 +297,14 @@ function loop(){
 /* ── 그리기 ─────────────────────────────────────────── */
 function cs(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
 var C={},ctx={};
-var SZ={};
-['c1','c2','c3','c4'].forEach(function(id){C[id]=$(id);ctx[id]=C[id].getContext('2d');
-  SZ[id]=[C[id].getAttribute('width')|0, C[id].getAttribute('height')|0];});
+['c1','c2','c3','c4'].forEach(function(id){C[id]=$(id);ctx[id]=C[id].getContext('2d');});
 if(!CanvasRenderingContext2D.prototype.roundRect){
   CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
     this.beginPath();this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);
     this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};
 }
 function prep(id){
-  var el=C[id],sz=SZ[id],cw=sz[0],ch=sz[1];
+  var el=C[id],cw=Math.round(el.clientWidth),ch=Math.round(el.clientHeight);
   el.width=Math.round(cw*dpr);el.height=Math.round(ch*dpr);
   var g=ctx[id];g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);
   return {g:g,w:cw,h:ch};
@@ -338,30 +314,31 @@ function paint(){pane1();pane2();pane34();stats();}
 
 function pane1(){
   var bx=isBox(),o=prep('c1'),g=o.g,w=o.w,h=o.h,R=st.recent,N=bx?36:72;
-  var RR=R.slice(-N),bw=(w-40)/N, Y=26, bh=Math.min(44,h-52);
-  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='left';
-  if(bx)g.fillText('최근에 뽑힌 '+N+'명의 생활비 (카드 값, 단위 10만 원)',20,16);
+  var RR=R.slice(-N),rows=w<650?2:1,cols=N/rows,bw=(w-16)/cols,Y=22,bh=rows===2?22:32;
+  g.fillStyle=cs('--ink-2');g.font='13px '+cs('--body');g.textAlign='left';
+  if(bx)g.fillText('최근에 뽑힌 '+N+'명의 생활비 (카드 값, 단위 10만 원)',8,14);
   for(var i=0;i<RR.length;i++){
-    var X=20+(N-RR.length+i)*bw;
+    var slot=N-RR.length+i,X=8+(slot%cols)*bw,y=Y+Math.floor(slot/cols)*(bh+3);
     if(bx){
       var lo=LO(),hi=HI(),f=(RR[i]-lo)/Math.max(1e-9,hi-lo);
       g.fillStyle=cs('--blue');g.globalAlpha=.18+.72*f;
-      g.beginPath();g.roundRect(X+1,Y,bw-2,bh,2);g.fill();g.globalAlpha=1;
-      g.fillStyle=f>.45?'#FFFFFF':cs('--ink');g.font='600 15px '+cs('--body');g.textAlign='center';
-      g.fillText(String(RR[i]),X+bw/2,Y+bh/2+5);g.textAlign='left';
+      g.beginPath();g.roundRect(X+1,y,bw-2,bh,2);g.fill();g.globalAlpha=1;
+      g.fillStyle=f>.45?'#FFFFFF':cs('--ink');g.font='600 13px '+cs('--body');g.textAlign='center';
+      g.fillText(String(RR[i]),X+bw/2,y+bh/2+4);g.textAlign='left';
     }else{
       g.fillStyle=RR[i]?cs('--blue'):cs('--mute');
-      g.beginPath();g.roundRect(X+1,Y,bw-2,bh,2);g.fill();
+      g.beginPath();g.roundRect(X+1,y,bw-2,bh,2);g.fill();
     }
   }
   if(!R.length){
-    g.fillStyle=cs('--ink-2');g.textAlign='center';g.font='16px '+cs('--body');
-    g.fillText(isBox()?'[+1명] 또는 [계속 뽑기] 를 누르면 결과가 하나씩 쌓인다':'[+1회] 또는 [계속 던지기] 를 누르면 결과가 하나씩 쌓인다',w/2,Y+bh/2+5);
+    g.fillStyle=cs('--ink-2');g.textAlign='center';g.font='13px '+cs('--body');
+    g.fillText(isBox()?'[+1명] 또는 [계속 뽑기]':'[+1회] 또는 [계속 던지기]',w/2,Y+15);
+    g.fillText('를 누르면 결과가 하나씩 쌓인다',w/2,Y+31);
   }
   var c=CASES[st.cs];
-  g.textAlign='left';g.font='15px '+cs('--body');
+  g.textAlign='left';g.font='13px '+cs('--body');
   if(bx){
-    g.fillStyle=cs('--ink-2');g.fillText('진할수록 생활비가 많다 · 2 = 20만 원, 10 = 100만 원',20,h-8);
+    g.fillStyle=cs('--ink-2');if(w<420){g.fillText('진할수록 생활비가 많다',8,h-22);g.fillText('2 = 20만 원, 10 = 100만 원',8,h-7);}else g.fillText('진할수록 생활비가 많다 · 2 = 20만 원, 10 = 100만 원',8,h-8);
     $('n1').textContent=st.n?('마지막 '+st.recent[st.recent.length-1]+' ('+won(st.recent[st.recent.length-1])+')'):'결과가 오른쪽에 쌓인다';
   }else{
     g.fillStyle=cs('--blue');g.fillText('■ '+c.one,20,h-8);
@@ -371,11 +348,11 @@ function pane1(){
 }
 
 function logAxis(g,w,h,maxN){
-  var L=60,R=w-16,B=h-27,T=16;
+  var L=66,R=w-10,B=h-25,T=38;
   var hi=Math.max(10,maxN);
   g.strokeStyle=cs('--line');g.lineWidth=1;
   g.beginPath();g.moveTo(L,B+.5);g.lineTo(R,B+.5);g.stroke();
-  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='center';
+  g.fillStyle=cs('--ink-2');g.font='13px '+cs('--body');g.textAlign='center';
   var dec=Math.ceil(Math.log10(hi));
   for(var e=0;e<=dec;e++){
     var v=Math.pow(10,e); if(v>hi)break;
@@ -386,7 +363,7 @@ function logAxis(g,w,h,maxN){
   }
   if(st.n>12){
     g.strokeStyle=cs('--ink-2');g.beginPath();g.moveTo(R,B);g.lineTo(R,B+6);g.stroke();
-    g.fillStyle=cs('--ink');g.font='700 15px '+cs('--body');g.textAlign='right';
+    g.fillStyle=cs('--ink');g.font='700 13px '+cs('--body');g.textAlign='right';
     g.fillText('n = '+st.n.toLocaleString('ko-KR'),R,B+20);
   }
   return {L:L,R:R,B:B,T:T,hi:hi};
@@ -398,7 +375,7 @@ function pane2(){
   var a=logAxis(g,w,h,st.n),L=a.L,R=a.R,B=a.B,T=a.T;
   var bx=isBox(),y0=LO(),y1=HI(),mu=MU(),vr=VAR();
   function ly(r){return B-((r-y0)/(y1-y0))*(B-T);}
-  g.strokeStyle=cs('--line');g.lineWidth=1;g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='right';
+  g.strokeStyle=cs('--line');g.lineWidth=1;g.fillStyle=cs('--ink-2');g.font='13px '+cs('--body');g.textAlign='right';
   (bx?CASES[st.cs].box:[0,.25,.5,.75,1]).forEach(function(v){
     g.beginPath();g.moveTo(L,ly(v));g.lineTo(R,ly(v));g.globalAlpha=.5;g.stroke();g.globalAlpha=1;
     g.fillText(bx?String(v):v.toFixed(2),L-7,ly(v)+4);});
@@ -413,7 +390,7 @@ function pane2(){
   g.setLineDash([]);
   g.strokeStyle=cs('--rust');g.lineWidth=2.2;g.setLineDash([6,4]);
   g.beginPath();g.moveTo(L,ly(mu));g.lineTo(R,ly(mu));g.stroke();g.setLineDash([]);
-  g.fillStyle=cs('--rust');g.font='700 16px '+cs('--body');g.textAlign='left';
+  g.fillStyle=cs('--rust');g.font='700 13px '+cs('--body');g.textAlign='left';
   g.fillText(bx?('μ = '+mu+' ('+won(mu)+')'):('p = '+st.p.toFixed(2)),L+8,ly(mu)+21);
   for(var i=0;i<st.paths;i++){
     var hs=st.hist[i]; if(!hs||hs.length<2)continue;
@@ -431,18 +408,18 @@ function pane2(){
     g.beginPath();g.arc(X,Y,big?5:4.5,0,6.2832);g.fill();
     if(!big)return;
     var txt=bx?((v*CASES[st.cs].unit).toFixed(1)+'만 원'):v.toFixed(3);
-    g.font='600 14px '+cs('--body');
+    g.font='600 13px '+cs('--body');
     var l1='n = '+n.toLocaleString('ko-KR'),bw2=Math.max(g.measureText(l1).width,g.measureText(txt).width)+12;
-    var bxL=Math.min(R-bw2,Math.max(L,X-bw2/2)),up=Y-T>58,by=up?Y-50:Y+12;
+    var bxL=Math.min(R-bw2,Math.max(L,X-bw2/2)),up=Y-T>58,by=Math.max(T,Math.min(B-38,up?Y-50:Y+12));
     g.fillStyle=cs('--card');g.globalAlpha=.92;g.beginPath();g.roundRect(bxL,by,bw2,38,3);g.fill();g.globalAlpha=1;
     g.strokeStyle=cs('--blue');g.lineWidth=1;g.beginPath();g.moveTo(X,up?by+38:by);g.lineTo(X,up?Y-5:Y+5);g.stroke();
     g.fillStyle=cs('--blue');g.textAlign='center';
     g.fillText(l1,bxL+bw2/2,by+15);g.fillText(txt,bxL+bw2/2,by+32);
   });
-  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='left';
-  g.fillText(bx?'누적평균 X̄ₙ':'누적비율',L,T-1);
+  g.fillStyle=cs('--ink-2');g.font='13px '+cs('--body');g.textAlign='left';
+  g.fillText(bx?'누적평균 X̄ₙ':'누적비율',L,13);
   g.textAlign='right';g.fillStyle=cs('--dot');
-  g.fillText(bx?'점선 띠 = μ ± 1.96σ/√n':'점선 띠 = p ± 1.96√(p(1−p)/n)',R,T-1);
+  g.fillText(bx?'점선 띠 = μ ± 1.96σ/√n':'점선 띠 = p ± 1.96√(p(1−p)/n)',R,29);
   $('n2').textContent='가로축은 로그 눈금 · '+(bx?'뽑은 학생 수 ':'던진 횟수 ')+st.n.toLocaleString('ko-KR');
 }
 
@@ -454,7 +431,7 @@ function pane34(){
   function y3(d){return (B+T)/2-(d/lim)*((B-T)/2);}
   g.strokeStyle=cs('--line');g.globalAlpha=.6;g.lineWidth=1;
   g.beginPath();g.moveTo(L,y3(0));g.lineTo(R,y3(0));g.stroke();g.globalAlpha=1;
-  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='right';
+  g.fillStyle=cs('--ink-2');g.font='13px '+cs('--body');g.textAlign='right';
   g.fillText('+'+lim.toFixed(bx?1:2),L-7,y3(lim)+10);g.fillText('0',L-7,y3(0)+4);g.fillText('−'+lim.toFixed(bx?1:2),L-7,y3(-lim)-2);
   g.strokeStyle=cs('--dot');g.lineWidth=1.3;g.setLineDash([4,4]);
   [1,-1].forEach(function(sg){
@@ -473,9 +450,9 @@ function pane34(){
       j===1?g.moveTo(X,Y):g.lineTo(X,Y);}
     g.stroke();g.globalAlpha=1;
   }
-  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='left';
-  g.fillText(bx?'누적평균 − μ':'누적비율 − p',L,T-1);
-  g.textAlign='right';g.fillStyle=cs('--dot');g.fillText('점선 = ±1.96 SE (정규근사)',R,T-1);
+  g.fillStyle=cs('--ink-2');g.font='13px '+cs('--body');g.textAlign='left';
+  g.fillText(bx?'누적평균 − μ':'누적비율 − p',L,13);
+  g.textAlign='right';g.fillStyle=cs('--dot');g.fillText('점선 = ±1.96 SE (정규근사)',R,29);
 
   /* ④ 횟수의 오차 */
   o=prep('c4');g=o.g;w=o.w;h=o.h;
@@ -489,7 +466,7 @@ function pane34(){
   function y4(d){return (B+T)/2-(d/mx)*((B-T)/2);}
   g.strokeStyle=cs('--line');g.globalAlpha=.6;g.lineWidth=1;
   g.beginPath();g.moveTo(L,y4(0));g.lineTo(R,y4(0));g.stroke();g.globalAlpha=1;
-  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='right';
+  g.fillStyle=cs('--ink-2');g.font='13px '+cs('--body');g.textAlign='right';
   g.fillText('+'+Math.round(mx),L-7,y4(mx)+10);g.fillText('0',L-7,y4(0)+4);
   g.fillText('−'+Math.round(mx),L-7,y4(-mx)-2);
   /* ±√(n p(1-p)) 띠 */
@@ -510,10 +487,10 @@ function pane34(){
       j2===1?g.moveTo(X2,Y2):g.lineTo(X2,Y2);}
     g.stroke();g.globalAlpha=1;
   }
-  g.fillStyle=cs('--ink-2');g.font='15px '+cs('--body');g.textAlign='left';
-  g.fillText(bx?'합계 − nμ':CASES[st.cs].one+' 수 − 기대값',L,T-1);
+  g.fillStyle=cs('--ink-2');g.font='13px '+cs('--body');g.textAlign='left';
+  g.fillText(bx?'합계 − nμ':CASES[st.cs].one+' 수 − 기대값',L,13);
   g.textAlign='right';g.fillStyle=cs('--dot');
-  g.fillText(bx?'점선 = ± √n σ':'점선 = ± √(n p(1−p))',R,T-1);
+  g.fillText(bx?'점선 = ± √n σ':'점선 = ± √(n p(1−p))',R,29);
 }
 
 function stats(){
@@ -552,36 +529,9 @@ window.addEventListener('resize',fit);
 if(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').addEventListener)
   window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);
 fit(); flip(60);
+if(document.fonts)document.fonts.ready.then(fit);
 })();
 </script>
-
-<style id="compact-embed-refinement">@media(min-width:680px) and (max-width:900px){
-html.compact.embed #fit{padding:6px 8px}
-html.compact.embed #stage{gap:6px}
-html.compact.embed #stage header{gap:5px;padding-bottom:5px}
-html.compact.embed #stage h1{font-size:20px}
-html.compact.embed #stage .sub{font-size:12px}
-html.compact.embed #stage .htop{gap:5px;flex-wrap:wrap}
-html.compact.embed #stage .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:4px}
-html.compact.embed #stage .stat{min-width:0!important;padding:4px 6px}
-html.compact.embed #stage .stat .v{font-size:17px}
-html.compact.embed #stage main{flex-direction:row;gap:6px;align-items:start}
-html.compact.embed #stage #side,html.compact.embed #stage .side{width:230px;max-height:540px;overflow:auto;gap:5px}
-html.compact.embed #stage #panes,html.compact.embed #stage .panes{min-width:0;max-height:540px;overflow:auto;gap:5px}
-html.compact.embed #stage .pane{flex:none!important;padding:5px 6px}
-html.compact.embed #stage .pane canvas{width:100%;height:auto;object-fit:contain}
-html.compact.embed #stage #duo{flex-direction:row;flex:none;gap:5px}
-html.compact.embed #stage #duo>.pane{flex:1!important}
-html.compact.embed #stage .card{padding:6px 8px;flex:none}
-html.compact.embed #stage .card h2{margin-bottom:5px}
-html.compact.embed #stage .act{padding:5px;font-size:12px;min-width:55px}
-html.compact.embed #stage .seg button{padding:4px 5px}
-html.compact.embed #stage .tabs button,html.compact.embed #stage .vtabs button{padding:4px 6px;font-size:13px}
-html.compact.embed #stage .vtabs{height:auto;flex-wrap:wrap}
-html.compact.embed #stage .view{gap:5px}
-html.compact.embed #cred{margin-top:3px}
-}</style>
-</body></html>
 
 <!-- econviz shell (GitHub/블로그용) -->
 <style>
@@ -591,41 +541,23 @@ html.embed body, html.embed .ht{min-height:0!important}
 (function(){
   var emb = window.self !== window.top;
   if (emb) document.documentElement.classList.add('embed');
-  var NARROW = 900, done = [];
-  function own(el){ for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) return true; return false; }
-  function check(el){
-    var t = el.tagName;
-    if (t === 'SCRIPT' || t === 'STYLE' || t === 'CANVAS' || el.closest('svg,.katex,#cred,footer,.econviz-skip')) return;
-    if (!own(el) && t !== 'INPUT' && t !== 'SELECT' && t !== 'BUTTON') return;
-    if (el.dataset.fsb) return;
-    var fs = parseFloat(getComputedStyle(el).fontSize);
-    if (fs && fs < 12.95){ el.dataset.fs0 = el.style.fontSize; el.dataset.fsb = 1; el.style.fontSize = '13px'; done.push(el); }
-  }
-  function scan(root){ if (root.nodeType !== 1) root = root.parentElement; if (!root) return; check(root); var all = root.getElementsByTagName('*'); for (var i = 0; i < all.length; i++) check(all[i]); }
-  var narrowNow = null;
-  function bump(roots){
-    var narrow = window.innerWidth <= NARROW;
-    if (!narrow){ if (narrowNow !== false){ done.forEach(function(el){ el.style.fontSize = el.dataset.fs0 || ''; delete el.dataset.fsb; }); done = []; } narrowNow = false; return; }
-    if (narrowNow !== true || !roots){ narrowNow = true; scan(document.body); return; }
-    roots.forEach(scan);
-  }
   var lastH = 0;
   function post(){
     if (!emb) return;
     var b = document.body, h = Math.ceil(Math.max(b.scrollHeight, b.getBoundingClientRect().bottom + window.scrollY));
     if (Math.abs(h - lastH) > 2){ lastH = h; parent.postMessage({type:'econviz-height', h:h}, '*'); }
   }
-  var q = 0, pend = [], full = true;
-  function tick(recs){
-    if (recs && recs.length && recs[0].addedNodes){ recs.forEach(function(r){ r.addedNodes.forEach(function(n){ pend.push(n); }); }); } else full = true;
+  var q = 0;
+  function tick(){
     if (q) return;
-    q = requestAnimationFrame(function(){ q = 0; var r = full ? null : pend; pend = []; full = false; bump(r); post(); });
+    q = requestAnimationFrame(function(){ q = 0; post(); });
   }
   function start(){
     tick();
-    new MutationObserver(function(r){ tick(r); }).observe(document.body, {childList:true, subtree:true});
+    new MutationObserver(tick).observe(document.body, {childList:true, subtree:true});
     if (window.ResizeObserver) new ResizeObserver(function(){ tick(); }).observe(document.body);
     window.addEventListener('resize', function(){ tick(); });
+    window.addEventListener('message',function(e){if(emb&&e.source===parent&&e.data&&e.data.type==='econviz-ping'){lastH=0;post();}});
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ tick(); });
     setTimeout(function(){ tick(); }, 600); setTimeout(function(){ tick(); }, 2000);
   }
