@@ -566,9 +566,15 @@ try:
             def causal_ui():
                 page.click('#next')
                 assert page.locator('#extras').inner_text().count('?')==16
+                assert page.locator('#plot polygon').count()==0
                 page.click('#reveal')
                 assert '510' in page.inner_text('#stats')
+                assert page.locator('#plot polygon').count()==8 and page.locator('#plot circle').count()==8
                 page.click('#next')
+                assert page.locator('#plot polygon').count()==2
+                page.select_option('#rule','1')
+                assert '410 − 510 = −100' in page.inner_text('#note')
+                page.select_option('#rule','0')
                 page.select_option('#effect',index=1)
                 page.click('#adjust')
                 assert '170' in page.inner_text('#extras')
