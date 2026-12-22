@@ -504,6 +504,55 @@ def residual_case(page,x,y):
     r=api(page,"a.calc2()")
     for k,v in [("a",b[0]),("b",b[1]),("se",se[1]),("h",h),("z",e[-1]/math.sqrt(sse/(len(xs)-2)*(1-h))),("r2",1-sse/sum((z-statistics.mean(ys))**2 for z in ys))]:close(r[k],v,1e-7,k)
     return {"leverage":h,"standardized_residual":r["z"]}
+def influence_case(page):
+    toy=api(page,"a.ols([0,1,2],[0,4,2])")
+    assert (toy["b"],toy["a"],toy["res"])==(1,1,[-1,2,-1])
+    middle=api(page,"a.refit([0,1,2],[0,4,2],1)")
+    assert (middle["b"],middle["a"])==(1,0)
+    for x in ("[1,2]","[1,1,2]"):
+        assert api(page,f"a.refit({x},[1,2,3].slice(0,{x}.length),{x}.length-1).error")
+    page.click('[data-pt=out]')
+    original=api(page,"a.calc2()")
+    assert max(range(101),key=lambda i:abs(original["res"][i]))==100
+    slopes=[]
+    for i in [100,49]:
+        page.select_option('#id2',index=i)
+        page.click('#omit')
+        assert page.locator(f'[data-pane=t2] canvas[data-id="{i+1}"]').count()==2
+        state=api(page,"a.S2")
+        xs,ys=[state[k][:i]+state[k][i+1:] for k in ("xs","ys")]
+        b,e,_,_=ols_ref([[1,z] for z in xs],ys)
+        fit=api(page,"a.calc2()")
+        for u,v in zip([fit["a"],fit["b"]]+fit["res"],[*b,*e],strict=True):
+            close(u,v,1e-7,"exclusion")
+        slopes.append(fit["b"])
+        page.click('#restore')
+        assert api(page,"a.calc2()")==original
+    page.click('[data-pt=lev]')
+    page.fill('#ny','1700')
+    close(api(page,"a.calc2().b"),9.8936170212766,1e-7,"move")
+    page.click('#omit')
+    close(api(page,"a.calc2().b"),15,1e-7,"omit")
+    page.click('#omit')
+    close(api(page,"a.calc2().b"),9.8936170212766,1e-7,"include")
+    return {"omitted_slopes":slopes}
+
+def estimator_case(page):
+    page.click('[data-tab=t4]')
+    page.click('[data-run4="100"]')
+    c=api(page,"a.S4.cur")
+    x,y=c["xs"],c["ys"]
+    points=sorted(zip(x,y),key=lambda p:p[0])
+    def slope(p,q):
+        return (q[1]-p[1])/(q[0]-p[0])
+    means=[list(map(statistics.mean,zip(*group))) for group in (points[:50],points[50:])]
+    for alt,v in [('mean',slope(*means)),('ends',slope(points[0],points[-1]))]:
+        page.click(f'[data-seg="4alt"] [data-v="{alt}"]')
+        close(c['bm' if alt=='mean' else 'be'],v,1e-7,alt)
+        close(float(page.inner_text('[data-o="4b2"]').replace('−','-')),v,.005001,alt)
+    close(c["f"]["b"],stats.linregress(x,y).slope,1e-7,"OLS")
+    return {"ols":c["f"]["b"],"means":c["bm"],"ends":c["be"]}
+
 def collinear_case(page,rho):
     api(page,f"a.setRho({rho})");api(page,"a.run3(1)")
     c=api(page,"a.S3.cur")
@@ -980,7 +1029,10 @@ try:
         if wanted(file):
             page,errors=load(browser,file,"!!document.getElementById('app').__sim")
             for x,y in [(20,3200),(120,3500),(120,1700)]:check(file,f"residual {x}/{y}",lambda x=x,y=y:residual_case(page,x,y))
-            for rho in [0,.8,.95]:check(file,f"VIF {rho}",lambda rho=rho:collinear_case(page,rho))
+            check(file,"influence",lambda:influence_case(page))
+            check(file,"estimators",lambda:estimator_case(page))
+            page.click('[data-tab=t3]')
+            for rho in [0,.8,.95,.99]:check(file,f"VIF {rho}",lambda rho=rho:collinear_case(page,rho))
             check(file,"browser errors",lambda:no_errors(errors))
             page.close()
         file="validation-classification.html"
@@ -1003,4 +1055,4 @@ finally:
 actual_files={r["file"] for r in results}
 if actual_files!=expected_files:
     print("MODEL COVERAGE MISMATCH", sorted(expected_files-actual_files), sorted(actual_files-expected_files))
-raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=156))
+raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=159))
