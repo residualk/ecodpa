@@ -585,6 +585,55 @@ def threshold_cost(page,fp,fn):
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
+        file="difference-in-differences.html"
+        if wanted(file):
+            page,errors=load(browser,file,"typeof model==='function' && !!document.querySelector('#g')")
+            def did_checks():
+                # Independent reference from the change in the between-group gap.
+                cases=[[a,b,c,d,g] for a,c in [(300,260),(100,80)]
+                       for b in [a-40,a+11,a+40,a+80] for d in [c-20,c+20,c+60]
+                       for g in [-40,-13,0,10,40]]
+                rows=page.evaluate("cases=>cases.map(args=>model(...args))",cases)
+                for (a,b,c,d,g),row in zip(cases,rows):
+                    diff=(b-d)-(a-c)
+                    assert row==dict(train=b-a,other=d-c,post=b-d,estimate=d+a-c,did=diff,
+                                     untrained=d+a-c+g,effect=diff-g,bias=g),row
+                return {"exact":len(rows)}
+            check(file,"DID gap identity and bias",did_checks)
+            def did_ui():
+                def enter(k,v):
+                    field=page.locator('#'+k+'n')
+                    field.fill(str(v))
+                    field.press("Enter")
+                    assert page.input_value('#'+k)==str(v)
+                def values():
+                    return page.locator('#stats b').all_text_contents()
+                page.click('#next')
+                assert values()==['+60','+20','+80']
+                page.click('#next')
+                assert values()==['+80','320','+40']
+                for v,expected in [(320,'0'),(310,'−10'),(360,'+40')]:
+                    enter('t',v)
+                    assert values()[-1]==expected
+                page.click('#next')
+                assert page.is_disabled('#t') and page.is_disabled('#cn')
+                for g,e in [(0,'+40'),(10,'+30'),(-10,'+50')]:
+                    enter('g',g)
+                    assert values()==['+40',e,('+' if g>0 else '')+str(g).replace('-','−')]
+                page.click('[data-ui=reset]')
+                page.select_option('#sample',index=1)
+                page.click('#next')
+                assert values()==['+40','+20','+40']
+                page.click('#next')
+                assert values()==['+40','120','+20']
+                page.click('#next')
+                enter('g',10)
+                assert values()==['+20','+10','+10']
+                page.click('[data-ui=reset]')
+                assert values()==['+60'] and page.input_value('#g')=='0'
+                return no_errors(errors)
+            check(file,"DID lesson, controls and reset",did_ui)
+            page.close()
         file="causal-inference.html"
         if wanted(file):
             page,errors=load(browser,file,"typeof evaluate==='function' && !!document.querySelector('#extras table')")
@@ -954,4 +1003,4 @@ finally:
 actual_files={r["file"] for r in results}
 if actual_files!=expected_files:
     print("MODEL COVERAGE MISMATCH", sorted(expected_files-actual_files), sorted(actual_files-expected_files))
-raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=154))
+raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=156))
