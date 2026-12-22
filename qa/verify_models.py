@@ -538,7 +538,7 @@ try:
         browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
         file="causal-inference.html"
         if wanted(file):
-            page,errors=load(browser,file,"typeof evaluate==='function' && !!document.querySelector('#plot')")
+            page,errors=load(browser,file,"typeof evaluate==='function' && !!document.querySelector('#extras table')")
             def causal_checks():
                 from itertools import combinations
                 names="ABCDEFGH"
@@ -566,13 +566,15 @@ try:
             def causal_ui():
                 page.click('#next')
                 assert page.locator('#extras').inner_text().count('?')==16
-                assert page.locator('#plot polygon').count()==0
+                assert page.locator('#extras .data .seen').count()==8
                 page.click('#reveal')
                 assert '510' in page.inner_text('#stats')
-                assert page.locator('#plot polygon').count()==8 and page.locator('#plot circle').count()==8
+                assert page.locator('#extras .data .hiddenVal').count()==8 and '△ 360' in page.inner_text('#extras')
                 page.click('#next')
-                assert page.locator('#plot polygon').count()==2
+                assert '△ 510' in page.inner_text('#extras')
+                assert page.evaluate("()=>people.every(r=>propensity(r,0)===-propensity(r,1))")
                 page.select_option('#rule','1')
+                assert '△ 330' in page.inner_text('#extras') and '● 510' in page.inner_text('#extras')
                 assert '410 − 510 = −100' in page.inner_text('#note')
                 page.select_option('#rule','0')
                 page.select_option('#effect',index=1)
