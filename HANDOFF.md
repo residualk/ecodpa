@@ -1,3 +1,10 @@
+## 표준화와 비정규분포 · feature/standardization-shape
+
+- main 5b72fc9 (#11 병합, 원 브랜치 fc70948 push QA 성공). standardization.html 독립본 직접 수정, 빌드 없음. templates/tistory-posts.html의 해당 DATA·PILOT_V12, qa/verify_models.py, HANDOFF.md만 함께 변경. 기존 두 탭과 기본값·URL 유지. 사용자가 요청한 세 번째 탭은 동일 관측점을 원점수와 변환 눈금에 표시. 12개 등확률 값, 분모 12, 동점은 공동 순위, 비교는 엄격한 초과. 밀도 대신 개수 점도표. 상수는 나눗셈 차단.
+- Python statistics·SciPy 독립 대조 오차 한도 1e−12. [0,0,0,4]는 μ=1, σ=√3 → 0, 1이며 중복과 왜도 유지. 오른쪽 치우침 사례 50점은 실제 초과 2/12, 정규모형 32.07%. 기존 78·88점의 z=1.60·1.32, 표본평균 SE와 가운데 면적 회귀. 원값 1e−9, z 표시 0.0051, 면적 0.000051.
+- 로컬 Chromium 대상 모형 12, UI 4, 게시물 6 통과. 1366×768·1440×900·760 iframe·390에서 탭, 점수 역전, n 변경, 90·95·99%, 변환 단계, 상수, 상세·큰 글자·밝기, 터치·Enter·초기화 조작 및 대표 화면 검토. 새 탭 높이 696·741·616·1059px. 휴대폰 한 열 스크롤. 타이머 없음. 전체 CI·충돌은 PR 확인. 실제 기기·티스토리 미검사. 병합·공개 제외.
+- PR #12 첫 CI에서 전체 모형 151건 실패 0이나 기존 건수 검증 150으로 종료 오류. 추가한 회귀 1건을 포함해 기대 건수 151로 갱신. 전체 화면 진입·복귀, Home·End·방향키로 강조점 이동과 동점 12개 표시 확인.
+
 ## 중심극한정리 · feature/clt-n-k
 
 - 기준 main 92f9eda, #10 병합과 작업 HEAD 7e3cb71의 push QA 성공 확인. central-limit-theorem.html 독립본 직접 수정. 별도 빌드 없음. templates/tistory-posts.html의 해당 DATA·PILOT_V12, 같은 주제인 templates/tistory-post-example.html, qa/verify_models.py, HANDOFF.md 갱신. 연계 실습·공통 파일·공개 주소 유지.
