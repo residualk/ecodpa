@@ -509,6 +509,39 @@ def validation_case(page,k):
     tr=s["tr"];va=s["va"];b=np.linalg.lstsq(X[tr],y[tr],rcond=None)[0]
     for key,idx in [("tr",tr),("va",va)]:close(r[key],np.sqrt(np.mean((X[idx]@b-y[idx])**2)),1e-5,key)
     return {"train":r["tr"],"validation":r["va"]}
+def validation_edges(page):
+    close(api(page,"a.rmse([[1],[1]],[3,4],[0])"),math.sqrt(12.5),1e-12,"RMSE")
+    assert api(page,"a.pct(0,0)")=="해당 없음"
+    for scores,t in [([.2,.4,.6,.8],.5),([.2,.4,.6,.8],.4),([.4]*4,.4),([.4]*4,.41)]:
+        actual=[0,1,0,1]
+        flags=list(zip(actual,[int(x>=t) for x in scores]))
+        expected={key:flags.count(pair) for key,pair in zip(["TP","TN","FP","FN"],[(1,1),(0,0),(0,1),(1,0)])}
+        expr=f"a.counts([0,1,2,3],{scores},{t},[0,1,0,1].map(c=>({{c}})))"
+        assert api(page,expr)==expected
+        assert api(page,f"a.loss({expr},1,5)")==sum(5 if y else 1 for y,z in flags if y!=z)
+    snapshot="[a.S1.xt,a.S1.yt,a.S1.xv,a.S1.yv,a.S2.tr,a.S2.va,a.S2.J,a.data()]"
+    original=api(page,snapshot)
+    for i in range(1,5):
+        page.locator(f'[data-tab="t{i}"]').click()
+        page.locator('input[type=range]:visible').last.press("End")
+        assert api(page,snapshot)==original
+    assert "해당 없음" in page.locator('[data-o="4pr"]').inner_text()
+    page.locator("#reset").click()
+    assert api(page,"[a.S1.d,a.S2.k,a.S3.dep,a.S4.thr,a.S4.fp,a.S4.fn]")==[1,0,1,.5,3,50]
+    assert api(page,snapshot)==original
+    for depth in range(1,7):
+        for split,key in [("train","tr"),("valid","va")]:
+            d=original[-1]
+            tree=api(page,f"a.S3.res[{depth-1}].tree")
+            def correct(i):
+                node=tree
+                while not node["leaf"]:
+                    x=d["raw"][i]["xy"[node["f"]]]
+                    node=node["left" if x<=node["thr"] else "right"]
+                return (2*node["pos"]>=node["n"])==d["raw"][i]["c"]
+            close(api(page,f"a.S3.res[{depth-1}].{key}"),sum(map(correct,d[split]))/len(d[split]),1e-12,key)
+    return "RMSE, ties, loss, sample stability, reset and six tree depths"
+
 def classification_case(page,t):
     d=api(page,"a.data()");c=dict(TP=0,FP=0,FN=0,TN=0)
     for i in d["valid"]:
@@ -888,6 +921,7 @@ try:
         file="validation-classification.html"
         if wanted(file):
             page,errors=load(browser,file,"!!document.getElementById('app').__sim")
+            check(file,"validation edges",lambda:validation_edges(page))
             for d in [1,2,5,9]:check(file,f"polynomial {d}",lambda d=d:polynomial_case(page,d))
             for k in [0,10,30]:check(file,f"validation {k}",lambda k=k:validation_case(page,k))
             for t in [.01,.2,.5,.8,.99]:check(file,f"confusion {t}",lambda t=t:classification_case(page,t))
@@ -904,4 +938,4 @@ finally:
 actual_files={r["file"] for r in results}
 if actual_files!=expected_files:
     print("MODEL COVERAGE MISMATCH", sorted(expected_files-actual_files), sorted(actual_files-expected_files))
-raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=153))
+raise SystemExit(bool(failed) or not results or actual_files!=expected_files or (topics is None and len(results)!=154))
