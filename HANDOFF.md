@@ -1,3 +1,8 @@
+## 2026-12-24 · 티스토리 본문 중복 제목 제거
+- templates/tistory-posts.html 및 templates/tistory-post-example.html에서 본문 첫 제목을 제거했다. 글 제목은 티스토리 제목 칸에 입력한다. 주제 선택, iframe 제목과 강의 소제목은 유지했다.
+- qa/verify_tistory.py에서 미리보기와 생성 HTML의 첫 내용 및 iframe 제목을 검사한다. Windows 클립보드는 CRLF를 LF로 통일해 비교한다.
+- 로컬 Chrome에서 17개 주제 포함 22/22 통과. 첫 주제 미리보기 육안 확인. 기존 티스토리 게시물 및 스킨 변경 없음. 병합·배포 후 공개 제작기 확인 예정.
+
 ## 07 · 증가율·복리·산술평균과 기하평균 · feature/growth-compounding
 - main 318f88b (PR #19 병합, Pages 51079382526 성공). 열린 PR 및 브랜치, 루트 중복 없음. 신규 growth-compounding.html, README.md 목차, templates/tistory-posts.html DATA·PILOT_V12, qa/verify_models.py(160→161), HANDOFF.md. 루트 HTML 자동 분류, 검사 코드 변경으로 전체 CI 대상. 공통 파일 및 연계 자료 변경 없음.
 - 사용자 지정 가상 일별 재조정 모형. 구현 기본값 100, +10%, −10%, 수익률 1~6일(−100~100%), ①·③ 입력 공유, ② 평균 0% 고정, ④ A와 B 및 순서 반전. 자동 실행 타이머 없음.

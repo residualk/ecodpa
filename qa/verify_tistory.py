@@ -38,11 +38,14 @@ try:
             def generate():
                 page.locator("#topic").select_option(str(i))
                 html=page.locator("#code").input_value()
-                parsed=page.evaluate("""html=>{const d=new DOMParser().parseFromString(html,'text/html');return {title:d.querySelector('h2')?.textContent,headings:[...d.querySelectorAll('h3')].map(e=>e.textContent),src:d.querySelector('iframe')?.src,link:d.querySelector('a')?.href,experiments:d.querySelectorAll('ol li').length,core:d.querySelectorAll('section > article').length,answers:d.querySelectorAll('article details:not([open])').length,extra:[...d.querySelectorAll('section > details > summary')].map(e=>e.textContent),script:d.querySelectorAll('script').length,body:d.querySelector('section')?.textContent}}""",html)
+                parsed=page.evaluate("""html=>{const d=new DOMParser().parseFromString(html,'text/html');return {frameTitle:d.querySelector('iframe')?.title,duplicate:!!d.querySelector('section > h2'),headings:[...d.querySelectorAll('h3')].map(e=>e.textContent),src:d.querySelector('iframe')?.src,link:d.querySelector('a')?.href,experiments:d.querySelectorAll('ol li').length,core:d.querySelectorAll('section > article').length,answers:d.querySelectorAll('article details:not([open])').length,extra:[...d.querySelectorAll('section > details > summary')].map(e=>e.textContent),script:d.querySelectorAll('script').length,body:d.querySelector('section')?.textContent}}""",html)
                 guide=page.evaluate("""html=>{const d=new DOMParser().parseFromString(html,'text/html');return [...d.querySelectorAll('aside a,aside iframe')].map(e=>e.href||e.src)}""",html)
                 base=f"{origin}/{repo}/guides/causal-inference"
                 assert guide==([base+"-guide.pdf",base+".html",base+".html"] if slug=="causal-inference" else [])
-                assert parsed["title"]==page.locator("#preview h2").inner_text()
+                assert not parsed["duplicate"] and page.locator("#preview section > h2").count()==0
+                assert parsed["frameTitle"]==page.evaluate("i=>DATA[i][1]",i)+" 시뮬레이터"
+                assert page.locator("#preview").inner_text().strip().startswith(parsed["headings"][0])
+                assert parsed["body"].strip().startswith(parsed["headings"][0])
                 if slug in pilot:
                     assert parsed["headings"]==["핵심 질문","강의 중 핵심 실험","다음 질문"]
                     assert parsed["core"]==2 and parsed["answers"]>=3 and parsed["extra"]==["학생 자율 실험"]
@@ -62,8 +65,8 @@ try:
             page.locator("#copy").click()
             page.wait_for_function("document.getElementById('status').textContent.length>0")
             assert page.locator("#status").inner_text()=="복사 완료"
-            assert page.evaluate("navigator.clipboard.readText()")==page.locator("#code").input_value()
-            return "exact match"
+            assert page.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n")==page.locator("#code").input_value()
+            return "exact match after Windows newline normalization"
         check("copy HTML",clipboard)
         def download():
             with page.expect_download() as info:page.locator("#download").click()
