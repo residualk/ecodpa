@@ -1,3 +1,9 @@
+## 2026-12-28 · 조작 매뉴얼 일괄 확대
+- 엥겔곡선 시범 2쪽을 사용자 검토·동의 후 확대. 16개 간단 매뉴얼과 기존 상관관계·인과관계 12쪽 상세 설명서 및 뷰어 유지. 1쪽 3개, 2쪽 13개. 기존 템플릿 자체와 URL·iframe 및 워크북 시범은 변경하지 않음.
+- 최신 main(edb7b292)의 기존 Tistory PILOT_V12와 실제 공개용 HTML을 대조. 실험 결과를 신규로 강제하는 워크북 대신 실제 버튼·시작값·관찰 및 자유 탐색으로 작성. 통계 실험은 기존 이론·난수의 구분 및 단측/양측 해석 유지.
+- 소스는 templates/tistory-posts.html 주제별 데이터. guides/build-operation-guides.py로 인쇄 HTML 생성, PDF 1~2쪽, OPERATION-GUIDE-STANDARD.md 및 OPERATION-GUIDES.md 목록, README·DESIGN-GUIDE·게시물 QA 갱신.
+- 로컬 Chromium 해당 과목 신규 대상 16개 모두 대표 조작 경로 69회 확인(오류 0), 게시물 17개 생성·복사·HTML 저장·모바일 390px·두 iframe 브리지 격리 검수 통과(기존 인과관계 안내 출력 완전 일치), PDF 전체 페이지 렌더링·쪽 수 및 텍스트 검수(두 과목 총 58쪽, 엥겔곡선 포함). 기존 안내에 있던 모든 수식·숫자의 독립 재검산 및 전체 원격 CI는 별도 검수 필요. 시뮬레이터 변경 없이 안내만 갱신했으며 main 병합·배포·실제 티스토리 게시 미실시.
+
 ## 2026-12-24 · 티스토리 본문 중복 제목 제거
 - templates/tistory-posts.html 및 templates/tistory-post-example.html에서 본문 첫 제목을 제거했다. 글 제목은 티스토리 제목 칸에 입력한다. 주제 선택, iframe 제목과 강의 소제목은 유지했다.
 - qa/verify_tistory.py에서 미리보기와 생성 HTML의 첫 내용 및 iframe 제목을 검사한다. Windows 클립보드는 CRLF를 LF로 통일해 비교한다.
