@@ -1,3 +1,9 @@
+## 2026-12-31 · 최소제곱 후보 탐색과 RMSE · feature/least-squares-rmse
+
+- PR #24 병합 main 1782eb99, Pages 52759093206 성공 확인. least-squares.html의 기존 ①·②를 통합하고 평균점과 잔차, 잔차제곱, 선택적 SSE 곡선을 유지했다. 절편 공식은 상세 설명으로 이동했다. 직접 저장한 서로 다른 직선만 SSE 오름차순 3개까지 남긴다. 동률은 먼저 저장한 순서다. 평균선 복귀는 후보 유지, 초기화는 삭제. 공개 시 1위를 복원하고 후보가 없으면 현재 직선을 비교한다. 직접 입력에서는 현재 절편의 조건부 최소도 비교한다.
+- ②에서 같은 축의 평균선·OLS와 같은 매장의 잔차 및 제곱을 대조한다. 표본 내 SSE → MSE(분모 8) → RMSE. ③에서 절편 포함 OLS의 변동 분해, 단위 변환, R² 55.33%와 RMSE 감소율 33.17% 비교. 기존 URL과 공통 파일 유지. 제출·채점 없음.
+- README.md, templates/tistory-posts.html, guides/OPERATION-GUIDES.md, guides/least-squares-guide.html 및 PDF(2쪽), qa/verify_models.py 갱신. Chromium 모형 161건(LLN 비교 원본만 GitHub f4e38a79의 동일 blob을 로컬에서 읽음), 게시물 22건, 대상 UI 4건 통과. 매장별 오차, 상수·경계, 기록과 복원, 공개·취소·초기화 확인. 1366×768, 1440×900, 760 iframe, 390 모바일 조작, 인쇄 HTML 동기화 및 PDF 두 쪽 렌더 확인. 원격 CI 별도 확인. 병합·공개는 사용자 승인 대기. 티스토리 기존 본문 교체는 별도 작업.
+
 ## 2026-12-30 · 최소제곱법과 회귀직선 · feature/least-squares-explore
 
 - main 2d7fd2d5에서 시작. least-squares.html의 가상 매장 8곳과 세 탭, 기존 모형 및 단위 변환 유지. 평균점 M, ① 현재 SSE, ①·② 공통 최소 기록과 ② 복원, 기본 꺼짐인 SSE 곡선, ③ 진입 시 미공개 결과 확인을 추가했다. 기록은 슬라이더 이동 중 값도 포함한다. 평균선 복귀 시 보존하고 초기화하면 지운다. 채점·제출 없음.

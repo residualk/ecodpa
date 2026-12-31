@@ -979,64 +979,76 @@ try:
                     page.fill("#"+key,str(value))
                     page.press("#"+key,"Enter")
                 tabs=page.locator("nav button")
-                assert "359,400" in page.inner_text("#metrics")
-                assert "M" in page.text_content("#scatter")
-                tabs.nth(2).click()
-                assert page.is_visible("#gate") and not page.is_visible("#split")
-                page.click("#gate button[value=back]")
-                assert "13.761905" not in page.inner_text("body")
+                def metrics():return page.inner_text("#metrics")
+                def saved():return page.locator("#list button:enabled").all_inner_texts()
+                assert "359,400" in metrics() and "M" in page.text_content("#scatter")
+                for i in (1,2):
+                    tabs.nth(i).click()
+                    assert page.is_visible("#gate") and not page.is_visible("#split")
+                    page.click("#gate button[value=back]")
+                    assert "13.761905" not in page.inner_text("body")
+                assert not saved() and not page.is_visible("#curve")
+                page.uncheck("#boxes")
+                assert not page.is_visible("#squares")
+                page.check("#boxes")
+                page.uncheck("#lines")
+                assert page.locator('#scatter line[stroke="#b64c08"]').count()==0
+                page.check("#lines")
                 enter("bn",10)
-                assert "175,400" in page.inner_text("#metrics")
-                tabs.nth(1).click()
-                page.click("#mean")
-                assert "175,400" in page.inner_text("#metrics")
-                assert not page.is_visible("#curve")
+                assert not saved() and page.input_value("#an")=="1775"
+                assert "175,400" in metrics() and "15,625" in page.inner_text("#example")
                 page.check("#showCurve")
                 assert page.locator("#curve circle").count()==1
-                assert "359,400" in page.inner_text("#metrics")
-                enter("bn",10)
-                assert page.input_value("#an")=="1775"
-                assert "175,400" in page.inner_text("#metrics") and "15,625" in page.inner_text("#example")
-                enter("bn",14)
-                enter("bn",16)
-                assert "165,800" in page.inner_text("#metrics") and "160,600" in page.inner_text("#metrics")
-                page.click("#restore")
-                assert page.input_value("#bn")=="14"
+                for b in (10,10,14,16,13.8,-6):
+                    enter("bn",b)
+                    page.click("#save")
+                    if b==10: assert len(saved())==1
+                assert len(saved())==3 and all(v in row for v,row in zip(["160,542","160,600","165,800"],saved()))
+                page.click("#mean")
+                page.locator("#list button").nth(2).click()
+                assert page.input_value("#bn")=="16"
                 page.click("#reveal")
+                assert page.input_value("#bn")=="13.8" and "1위 후보" in page.inner_text("#note")
                 assert page.locator("#curve circle").count()==2
-                assert "160,600" in page.inner_text("#metrics")
                 assert "13.761905" in page.inner_text("#note") and "160,540.4762" in page.inner_text("#note")
+                tabs.nth(1).click()
+                assert "211.96" in metrics() and "141.66" in metrics() and "70.3" in metrics()
+                for val in ("359,400","160,540.48","44,925","20,067.56","55.33%","33.17%"):
+                    assert val in page.inner_text("#stats")
+                for i,y in enumerate([1700,1960,1710,2140,1900,2300,2040,2250]):
+                    page.locator("#shops button").nth(i).click()
+                    err=y-(1690.357142857143+(i+1)*5*289/21)
+                    assert f"{err:.2f}".rstrip("0").rstrip(".") in page.inner_text("#errors")
+                    assert page.locator('#scatter circle[fill="#b64c08"],#olsPlot circle[fill="#b64c08"]').count()==2
+                tabs.nth(2).click()
+                for unit in ("1","10000"):
+                    page.select_option("#scale",unit)
+                    assert "1,965.6만 원" in metrics() and "0.5533" in metrics()
+                assert "0.00137619" in metrics()
+                page.click('[data-ui="reset"]')
+                assert not saved() and not page.is_checked("#showCurve")
+                assert page.input_value("#bn")=="0" and page.input_value("#mode")=="auto"
                 page.select_option("#mode","fixed")
                 enter("an",2000)
                 page.click("#reveal")
                 assert "318,458.3333" in page.inner_text("#note") and "160,540.4762" in page.inner_text("#note")
-                assert page.locator("#curve circle").count()==2
                 close(page.evaluate("minimum().b"),17/6,1e-12,"fixed minimum")
                 for a,b in [(1400,-6),(2150,26)]:
                     enter("an",a)
                     enter("bn",b)
                     truth=sum((v-a-b*u)**2 for u,v in zip(range(5,41,5),[1700,1960,1710,2140,1900,2300,2040,2250]))
-                    assert f"{truth:,}" in page.inner_text("#metrics")
-                tabs.nth(2).click()
-                for unit in ("1","10000"):
-                    page.select_option("#scale",unit)
-                    assert "1,965.6만 원" in page.inner_text("#metrics") and "0.5533" in page.inner_text("#metrics")
-                assert "0.00137619" in page.inner_text("#metrics")
-                page.click('[data-ui="reset"]')
-                assert page.input_value("#bn")=="0" and page.input_value("#mode")=="auto"
-                assert not page.is_checked("#showCurve")
-                tabs.nth(1).click()
-                assert page.inner_text("#metrics").count("359,400")==3
-                page.select_option("#mode","fixed")
+                    assert f"{truth:,}" in metrics()
                 enter("an",1690)
                 enter("bn",13.8)
+                page.click("#save")
                 page.click("#mean")
-                page.click("#restore")
+                page.locator("#list button").first.click()
                 assert page.input_value("#mode")=="fixed" and float(page.input_value("#an"))==1690
                 assert page.input_value("#bn")=="13.8" and "13.761905" not in page.inner_text("body")
-                tabs.nth(2).click()
+                tabs.nth(1).click()
                 page.click("#confirmOLS")
-                page.wait_for_selector("#split")
+                page.wait_for_selector("#stats")
+                tabs.nth(2).click()
                 assert "160,540.48" in page.inner_text("#split")
                 return no_errors(errors)
             check(file,"exploration, fixed minimum, boundaries, units and reset",explore_lines)

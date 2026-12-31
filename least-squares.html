@@ -67,10 +67,25 @@ main .lab-panel{padding:10px}
 }
 dialog{border:1px solid #aec6c6;border-radius:10px;color:inherit;max-width:min(92vw,390px)}
 dialog::backdrop{background:#153b4555}
-#confirmOLS,#restore{background:#e8f5f3;font-weight:bold;color:#066a6c}
-#toggle{display:block;margin:5px 0}
-#toggle input{accent-color:var(--accent);vertical-align:middle}
-#restore{width:100%;margin-bottom:6px}
+#confirmOLS,#save{background:#e8f5f3;font-weight:bold;color:#066a6c}
+#shops{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0}
+#errors div{display:flex;align-items:center;gap:6px;margin:6px 0}
+#errors i{display:grid;place-items:center;width:42px;height:42px;flex:none}
+#errors em{background:#f6c29a;box-shadow:inset 0 0 0 1px #b65415}
+#stats{margin-top:8px}
+#stats tr:last-child{background:#e8f5f3;color:#08696b;font-weight:bold}
+#stats th:first-child,#stats td:first-child{text-align:left}
+#save,#reveal{flex:1;width:auto;margin:6px 0}
+.checks{gap:5px;accent-color:var(--accent)}
+.checks input{vertical-align:middle;margin:2px}
+#ranks{align-self:stretch}
+.rank{display:grid;grid-template-columns:1fr 1.3fr 1.6fr 2.2fr;width:100%;text-align:right;gap:3px;padding:9px 4px;white-space:nowrap}
+.rank>:first-child{text-align:left}
+#list button{margin-bottom:5px;border-color:#d3e3e1}
+#list button:first-child{background:#e8f5f3;color:#066a6c;font-weight:bold}
+#list button:hover{border-color:#087b7f}
+#list button:disabled{background:#f5f7f8;color:#779097;cursor:default}
+#feedback{color:#52666d}
 #rule,#guide,#note{line-height:1.4}
 #legend{font-size:1rem;line-height:1.5}
 .violet{color:#6840a1}
@@ -90,15 +105,56 @@ dialog::backdrop{background:#153b4555}
  .embed .lab-input{margin-bottom:4px}
  .lab-panel #legend{font-size:.92rem}
 }
+.plots.second{grid-template-columns:1fr 1fr}
+.plots.experiment{grid-template-columns:minmax(0,1fr) 30%}
+.plots.hint{grid-template-columns:minmax(0,1fr) minmax(0,.87fr) 29%}
+#plots.experiment svg{height:clamp(250px,37vh,345px)}
+#plots.experiment h2{font-size:1rem}
+#areas span{height:40px}
+@media(min-width:1000px) and (max-height:800px){
+ #plots.experiment svg{height:260px}
+ #plots.experiment .lab-panel,#squares{padding:7px}
+ #areas span{height:34px}
+}
+@media(max-width:1199px){
+ .plots.experiment{grid-template-columns:minmax(0,1fr) 264px}
+ .plots.hint{grid-template-columns:1fr 1fr}
+ .plots.hint #ranks{grid-column:1/-1}
+}
+@media(max-width:999px){
+ .plots.experiment{grid-template-columns:1fr}
+ .plots.hint{grid-template-columns:1fr 1fr}
+ .rank{padding:4px}
+ #stats{overflow-x:auto}
+}
+@media(max-width:739px){
+ .plots.hint,.plots.second{grid-template-columns:1fr}
+ #stats table{font-size:12px}
+ #ranks{grid-row:2}
+}
+@media(min-width:740px) and (max-width:999px){
+ #plots.experiment svg{height:217px}
+ #ranks h2,#ranks>.rank{display:none}
+ #list{display:flex;gap:4px}
+ #list .rank{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;font-size:12px;margin:0}
+ #list .rank span:nth-child(2)::before{content:"b "}
+ #list .rank span:nth-child(3){text-align:left}
+ #list .rank span:nth-child(3)::before{content:"a "}
+ #list .rank span:last-child::before{content:"SSE "}
+ #feedback{margin:2px 0}
+ #squares{padding:5px}
+ #areas span{height:32px}
+ .embed .lab-panel #guide{padding:5px}
+}
 </style></head><body>
 <header class="lab-header"><h1>경제자료 처리 및 분석 · 최소제곱법과 회귀직선</h1>
 <div class="lab-actions"><button data-ui="detail" aria-pressed="false">상세 보기</button><button data-ui="large" aria-pressed="false">큰 글자</button><button data-ui="reset">초기화</button><button data-ui="full">전체 화면</button></div></header>
 <main class="lab">
 <div id="question">수많은 직선 중 어떤 직선이 관측값을 가장 잘 예측하는가?</div>
-<nav aria-label="실험 단계"><button>① 평균선과 잔차</button><button>② 잔차제곱과 SSE</button><button>③ 변동 분해와 단위</button></nav>
+<nav aria-label="실험 단계"><button>① 최소제곱 회귀직선 찾기</button><button>② 평균과 회귀직선의 예측력 비교</button><button>③ 변동 분해와 결정계수</button></nav>
 <dialog id="gate" aria-labelledby="gateTitle">
 <h2 id="gateTitle">OLS 결과를 확인할까요?</h2>
-<p>③에서는 최소제곱 회귀식과 최소 SSE가 공개됩니다. 내 직선과 탐색 기록은 유지됩니다.</p>
+<p>②·③에서는 최소제곱 회귀식과 최소 SSE가 공개됩니다. 내 직선과 탐색 기록은 유지됩니다.</p>
 <form method="dialog" class="row"><button value="back" autofocus>계속 탐색하기</button><button id="confirmOLS" value="open">OLS 결과 보기</button></form>
 </dialog>
 <div class="layout">
@@ -108,17 +164,28 @@ dialog::backdrop{background:#153b4555}
 <div id="explore">
 <hr>
 <label for="mode">절편 a의 결정 방법</label>
-<select id="mode"><option value="auto">자동 조정 · 기울기별 최적화</option><option value="fixed">절편 고정 · 직접 입력</option></select>
+<select id="mode"><option value="auto">자동 조정 · 평균점 통과</option><option value="fixed">절편 고정 · 직접 입력</option></select>
 <div class="lab-input"><label for="br">기울기 b (−6 ~ 26)</label><input type="range" min="-6" max="26" step=".1" id="br" value="0"><input type="number" aria-label="기울기 직접 입력" id="bn"></div>
 <div class="lab-input"><label for="ar">절편 a (1,400 ~ 2,150)</label><input type="range" min="1400" max="2150" step=".01" id="ar" value="2000"><input type="number" aria-label="절편 직접 입력" id="an"></div>
 <p id="rule"></p>
 <hr>
-<div id="tools" hidden>
-<label id="toggle"><input type="checkbox" id="showCurve"> SSE 곡선 표시</label>
-<button id="reveal">OLS 정답 보기</button>
-<button id="restore">내 최소 SSE 직선으로 돌아가기</button>
+<div class="row checks">
+<label><input type="checkbox" checked id="lines"> 잔차</label>
+<label><input type="checkbox" checked id="boxes"> 잔차제곱</label>
+<label><input type="checkbox" id="showCurve"> SSE 곡선 표시</label>
 </div>
+<div class="row"><button id="save">후보 저장</button><button id="reveal">OLS 정답 보기</button></div>
+<button id="conditional" hidden>현재 절편에서 비교</button>
 <button id="mean">평균선으로 돌아가기</button>
+</div>
+<div id="compareControls" hidden>
+<hr><h2>매장별 예측오차</h2><div id="shops"></div>
+<div id="errors"></div>
+<hr><h2>오차의 크기 계산하기</h2>
+<p>① 잔차를 제곱해 더하면 SSE입니다.</p>
+<p>② 매장 수 8로 나누면 평균제곱오차(MSE)가 됩니다.</p>
+<p>③ 제곱근을 취하면 매출과 같은 만 원 단위로 돌아옵니다.</p>
+<b>RMSE = √(SSE / 8)</b>
 </div>
 <div id="units" hidden>
 <hr><h2>같은 광고비로 예측하기</h2>
@@ -133,8 +200,15 @@ dialog::backdrop{background:#153b4555}
 <div class="metrics" id="metrics"></div>
 <div class="plots" id="plots">
 <div class="lab-panel"><h2 id="legend"></h2><svg id="scatter" role="img" aria-label="광고비와 월 매출 산점도 및 예측 직선"></svg></div>
+<div class="lab-panel" id="olsPanel" hidden><h2>회귀직선 · 광고비에 따라 예측</h2><svg id="olsPlot" role="img" aria-label="OLS 회귀직선과 매장별 잔차"></svg></div>
 <div class="lab-panel" id="right"><h2 id="curveTitle"></h2><svg id="curve" role="img" aria-label="기울기에 따른 잔차제곱합"></svg></div>
+<div class="lab-panel" id="ranks">
+<h2>저장한 후보 · SSE가 작은 순</h2>
+<div class="rank"><b>순위</b><b>기울기</b><b>절편</b><b>SSE</b></div>
+<div id="list"></div><p id="feedback" role="status"></p>
 </div>
+</div>
+<div id="stats" class="lab-panel" hidden></div>
 <div class="lab-panel" id="squares" hidden style="margin-top:8px">
 <b>잔차 e → 정사각형 넓이 e² → 합계 SSE</b> · 매장을 선택하세요
 <div id="areas"></div><div id="example"></div>
@@ -144,9 +218,9 @@ dialog::backdrop{background:#153b4555}
 </section></div>
 <details class="lab-panel lab-details"><summary>원자료와 계산 과정 · 잔차, 최소제곱법, 결정계수</summary>
 <p>같은 광고비에서 실제 월 매출과 예측값의 차이가 잔차입니다. eᵢ = yᵢ − (a + bxᵢ). 직선 위쪽은 양수, 아래쪽은 음수입니다. 서로 상쇄되지 않도록 제곱해 더합니다. SSE = Σeᵢ²의 단위는 (만 원)²입니다.</p>
-<p>아래 표는 원래 단위(만 원)로 계산합니다. 화면 표시만 반올림합니다.</p>
+<p>②와 ③의 표는 OLS 회귀직선 기준입니다. 아래 표는 원래 단위(만 원)로 계산합니다. 화면 표시만 반올림합니다.</p>
 <table><thead><tr><th>매장</th><th>x</th><th>y</th><th>ŷ</th><th>e</th><th>e²</th></tr></thead><tbody id="rows"></tbody></table>
-<p>각 b에서 yᵢ − bxᵢ의 평균을 a로 택하면 SSE가 가장 작습니다. 따라서 a = ȳ − bx̄ = 2,000 − 22.5b입니다. 반면 a를 고정하면 b = Σxᵢ(yᵢ − a) / Σxᵢ²에서 그 조건의 최소가 됩니다.</p>
+<p>기울기를 고정하면 절편을 바꿀 때 직선은 위아래로만 이동합니다. 이 평행선들 중 평균점 M을 지나는 직선의 SSE가 가장 작습니다. 각 b에서 yᵢ − bxᵢ의 평균을 a로 택하면 SSE가 가장 작습니다. 따라서 a = ȳ − bx̄ = 2,000 − 22.5b입니다. 반면 a를 고정하면 b = Σxᵢ(yᵢ − a) / Σxᵢ²에서 그 조건의 최소가 됩니다.</p>
 <p>절편을 포함한 단순회귀에서 최소제곱 추정량 b̂ = 표본공분산(x,y) / 표본분산(x) = Σ(xᵢ − x̄)(yᵢ − ȳ) / Σ(xᵢ − x̄)²입니다. x가 모두 같으면 기울기를 구별할 수 없습니다. 최적 직선에서는 Σeᵢ = Σxᵢeᵢ = 0입니다.</p>
 <p id="sums"></p>
 <p>절편 포함 OLS에서 Σ(ŷᵢ − ȳ)eᵢ = 0이므로 SST = Σ(yᵢ − ȳ)² = Σ(ŷᵢ − ȳ)² + SSE입니다. R² = 1 − SSE/SST이며 y가 모두 같으면 SST가 0이어서 정의되지 않습니다. 기울기는 예측값의 차이를 나타내며 인과효과를 보장하지 않습니다.</p>
@@ -180,8 +254,49 @@ function minimum(){
   return candidate(sum(x.map((v,i)=>v*(y[i]-intercept(0))))/sum(x.map(v=>v*v)));
 }
 let tab=0,show=false,pick=0;
-let record=null;
-const curveVisible=()=>tab===1&&$('showCurve').checked;
+const meanLine=line(x,y,best.my,0);
+const records=[];
+let targetTab=0;
+function saveCandidate(){
+  const m=candidate(+$('br').value);
+  if(records.some(r=>Math.abs(r.a-m.a)<1e-8&&r.b===m.b)){
+    $('feedback').textContent='이미 저장한 직선입니다.';return;
+  }
+  const item={...m,mode:$('mode').value};
+  records.push(item);
+  records.sort((a,b)=>a.sse-b.sse);
+  const dropped=records.length>3?records.pop():null;
+  $('feedback').textContent=dropped===item?'기존 세 후보의 SSE가 더 작거나 같습니다.':(records.indexOf(item)+1)+'순위로 저장했습니다. 행을 누르면 복원됩니다.';
+  show=false;render();
+}
+function restore(r){
+  $('mode').value=r.mode;
+  $('an').value=$('ar').value=+r.a.toFixed(2);
+  $('bn').value=$('br').value=r.b;
+}
+function ranking(){
+  [...$('list').children].forEach((btn,i)=>{
+    const r=records[i];
+    btn.disabled=!r;
+    btn.setAttribute('aria-label',r?(i+1)+'위 복원 · 기울기 '+fmt(r.b)+' 절편 '+fmt(r.a)+' SSE '+fmt(r.sse):(i+1)+'위 미저장');
+    btn.innerHTML=[(i+1)+'위',...(r?[fmt(r.b),fmt(r.a),fmt(r.sse)]:['—','—','—'])].map(t=>'<span>'+t+'</span>').join('');
+  });
+}
+function compareErrors(){
+  const values=[meanLine,best].map(l=>[l.sse,l.sse/x.length,Math.sqrt(l.sse/x.length)]);
+  const rows=['SSE (만 원)²','MSE (만 원)²','RMSE (만 원)'].map((label,i)=>{
+    const a=values[0][i],b=values[1][i];
+    return '<tr>'+[label,fmt(a),fmt(b),fmt(100*(1-b/a))+'%'].map(t=>'<td>'+t+'</td>').join('')+'</tr>';
+  });
+  $('stats').innerHTML='<table><thead><tr><th>지표</th><th>평균선</th><th>회귀직선</th><th>감소율</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+  [...$('shops').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===pick));
+  $('errors').innerHTML=[meanLine,best].map((l,i)=>{
+    const e=l.e[pick],side=Math.abs(e)*40/320;
+    return '<div><i><em style="width:'+side+'px;height:'+side+'px"></em></i><span><b>'+(i?'회귀직선':'평균선')+'</b> · 잔차 '+fmt(e)+'만 원<br>잔차제곱 '+fmt(e*e)+'</span></div>';
+  }).join('')+'<small>넓이는 잔차제곱 (만 원)²</small>';
+  return values.map(row=>row[2]);
+}
+const curveVisible=()=>tab===0&&$('showCurve').checked;
 const violet='#6840a1';
 const teal='#087b7f',rust='#b64c08',gray='#718693';
 function graph(id,xmax,xmin,ymin,ymax,ticks,xtitle,ytitle,formatX=fmt){
@@ -207,23 +322,23 @@ function graph(id,xmax,xmin,ymin,ymax,ticks,xtitle,ytitle,formatX=fmt){
     finish(){svg.innerHTML=out}
   };
 }
-function draw(m,opt,k){
-  const final=tab===2, reveal=tab===1&&show;
+function draw(m,opt,k,id='scatter'){
+  const final=tab===2, reveal=tab===0&&show;
   const low=Math.min(1200,Math.floor((Math.min(m.a,m.a+42*m.b)-50)/100)*100);
   const high=Math.max(2800,Math.ceil((Math.max(m.a,m.a+42*m.b)+80)/100)*100);
-  const narrow=$('scatter').clientWidth<380;
-  const g=graph('scatter',43,0,low,high,narrow?[0,20,40]:[0,10,20,30,40],
+  const narrow=$(id).clientWidth<380;
+  const g=graph(id,43,0,low,high,narrow?[0,20,40]:[0,10,20,30,40],
     '광고비 ('+(k===1?'만 원':'원')+')','월 매출 (만 원)',v=>fmt(v*k));
   const trend=(l,c,d)=>g.segment(0,l.a,42,l.a+42*l.b,c,2,d);
   g.segment(best.mx,low,best.mx,best.my,gray,1.2,'3 4');
   g.segment(0,best.my,43,best.my,gray,1.5,'4 5');
-  if(!final)x.forEach((v,i)=>g.segment(v,y[i],v,m.pred[i],rust,tab===1&&i===pick?4:2));
-  trend(m,teal);
+  if(!final&&(tab===1||$("lines").checked))x.forEach((v,i)=>g.segment(v,y[i],v,m.pred[i],rust,i===pick?2:1.2));
+  if(tab!==1||id==='olsPlot')trend(m,teal);
   if(reveal){
     if(!auto())trend(opt,rust,'3 4');
     trend(best,violet,'9 5');
   }
-  x.forEach((v,i)=>g.dot(v,y[i],tab===1&&i===pick?rust:'#183d4a',5,narrow&&i!==pick&&tab===1?'':letter(i)));
+  x.forEach((v,i)=>g.dot(v,y[i],!final&&i===pick?rust:'#183d4a',5,narrow&&i!==pick&&!final?'':letter(i)));
   if(final){
     const v=+$('xr').value,p=m.a+m.b*v;
     g.segment(v,low,v,p,rust,2,'5 4');g.dot(v,p,rust,6);
@@ -252,50 +367,53 @@ function equation(m,d=2,ad=d){
 }
 function render(){
   const final=tab===2, second=tab===1;
-  const m=final?best:candidate(+$('br').value),opt=minimum();
+  const m=tab?best:candidate(+$('br').value),opt=minimum();
   const k=final?+$('scale').value:1, v=+$('xr').value, p=best.a+best.b*v;
-  if(!final&&(!record||m.sse<record.sse)){
-    record={mode:$('mode').value,a:m.a,b:m.b,sse:m.sse};
-  }
+  const first=tab===0;
   tabs.forEach((el,i)=>el.setAttribute('aria-pressed',i===tab));
-  $('explore').hidden=final;
+  $('explore').hidden=!first;
+  $('compareControls').hidden=$('olsPanel').hidden=$('stats').hidden=!second;
+  $('ranks').hidden=!first;
+  ranking();
   $('units').hidden=$('split').hidden=!final;
   $('right').hidden=!curveVisible();
-  $('squares').hidden=$('tools').hidden=!second;
-  $('plots').classList.toggle('single',!curveVisible());
-  $('plots').classList.toggle('second',second);
+  $('squares').hidden=!first||!$('boxes').checked;
+  $('plots').className='plots '+(final?'single':second?'second':curveVisible()?'experiment hint':'experiment');
   $('ar').disabled=$('an').disabled=auto();
   if(auto())$('an').value=$('ar').value=+intercept(+$('br').value).toFixed(2);
   $('rule').textContent=auto()
-    ?'a = 2,000 − 22.5b로 맞추면 주어진 기울기에서 SSE가 가장 작습니다. 직선은 두 평균의 교점 M(22.5, 2,000)을 중심으로 회전합니다.'
-    :'a를 직접 정하면 직선은 평균점 M을 벗어날 수 있습니다. b만 바꾸면 세로축과의 교점은 그대로입니다.';
-  $('reveal').textContent=show?'정답 숨기기':auto()?'OLS 정답 보기':'현재 절편의 최소점과 OLS 비교';
+    ?'기울기를 바꾸면 직선이 두 평균의 교점 M을 중심으로 회전합니다.'
+    :'절편을 직접 정한 뒤 기울기를 바꿔 보세요. SSE 곡선은 현재 절편에서만 비교합니다.';
+  $('reveal').textContent=show?'정답 숨기기':records.length?'1위와 OLS 비교':'OLS 정답 보기';
+  $('conditional').hidden=auto()||!records.length||show;
   $('reveal').setAttribute('aria-pressed',show);
-  const base=final?'━ OLS 직선　<span class="orange">● 예측점</span>':'━ 내 직선　<span class="orange">│ 잔차</span>';
-  const compare=second&&show?((auto()?'':'　<span class="orange">┈ 절편 고정</span>')+'　<span class="violet">┅ OLS</span>'):'';
+  const base=final?'━ OLS 직선　<span class="orange">● 예측점</span>':'━ 내 직선'+($('lines').checked?'　<span class="orange">│ 잔차</span>':'');
+  const compare=first&&show?((auto()?'':'　<span class="orange">┈ 절편 고정</span>')+'　<span class="violet">┅ OLS</span>'):'';
   $('legend').innerHTML=base+compare+'　<span style="color:#576d79">┄ 평균선</span>　<span class="violet">M ('+fmt(best.mx*k)+', 2,000)</span>';
   $('curveTitle').textContent=auto()?'기울기별 최소 SSE':'절편 '+fmt(m.a)+' 고정 · SSE';
+  if(second)$('legend').textContent='평균선 · 모든 매장에 2,000만 원 예측';
   const gain=best.sst-m.sse;
+  const rms=second?compareErrors():null;
   const cards=final?[
     ['OLS 회귀식',equation({...best,b:best.b/k},k===1?6:10,4)],['결정계수 R²',fmt(best.r2,4)],['월 매출 예측',fmt(p)+'만 원']
+  ]:second?[
+    ['평균선 RMSE',fmt(rms[0])+'만 원'],['회귀직선 RMSE',fmt(rms[1])+'만 원'],['RMSE 감소액',fmt(rms[0]-rms[1])+'만 원']
   ]:[
-    ['평균선 SSE',fmt(best.sst)],['현재 SSE',fmt(m.sse)],
-    second?['내가 찾은 최소 SSE',fmt(record.sse)]:['A의 잔차',fmt(m.e[0])+'만 원']
+    ['평균선 SSE',fmt(best.sst)],['현재 SSE',fmt(m.sse)],[letter(pick)+'의 잔차',fmt(m.e[pick])+'만 원']
   ];
+  $('question').textContent=['어떤 직선에서 여덟 매장의 잔차제곱합이 가장 작을까요?','광고비로 월 매출을 예측하면 평균만 사용할 때보다 오차가 얼마나 줄어들까요?','월 매출의 전체 변동 중 회귀직선이 설명하는 비율은 얼마일까요?'][tab];
   $('metrics').innerHTML=cards.map(([name,val])=>'<div>'+name+'<b>'+val+'</b></div>').join('');
-  let note='매장 A의 잔차는 1,700 − '+fmt(m.pred[0])+' = '+fmt(m.e[0])+'만 원입니다. 같은 광고비에서 관측점과 직선 사이의 세로 간격을 보세요.';
+  let note='';
   $('guide').textContent=[
-    '평균선에서 출발합니다. 기울기를 10으로 올리면 어느 매장의 잔차가 작아질까요?',
-    auto()?'SSE를 줄여 보세요. 곡선을 켜서 확인한 뒤 절편을 직접 바꿔 보세요.':'a를 바꾼 뒤 b를 조정해 보세요. 곡선의 바닥은 현재 a에서만 최소입니다.',
+    'SSE를 줄여 보고 마음에 드는 직선을 저장하세요. 순위는 저장할 때만 바뀝니다.',
+    '매장 A와 B를 비교해 보세요. 전체 오차가 줄면 모든 매장의 오차도 줄어들까요?',
     '광고비를 원으로 바꾸면 기울기와 예측 매출은 각각 어떻게 달라질까요?'
   ][tab];
-  if(!final){
-    const eq=document.createElement("strong");
-    eq.textContent=equation(m).replace("≈","=");
-    $("guide").prepend(eq,document.createElement("br"));
-  }
-  if(second){
-    const scale=Math.min(40,($('areas').clientWidth||350)/8-6)/Math.max(320,...m.e.map(Math.abs));
+  if(first){
+    const eq=document.createElement('strong');
+    eq.textContent=equation(m).replace('≈','=');
+    $('guide').prepend(eq,document.createElement('br'));
+    const scale=Math.min(40,$("areas").querySelector("span")?.clientHeight||40,($('areas').clientWidth||350)/8-6)/Math.max(320,...m.e.map(Math.abs));
     [...$('areas').children].forEach((el,i)=>{
       el.setAttribute('aria-pressed',i===pick);
       const size=scale*Math.abs(m.e[i]);
@@ -305,62 +423,73 @@ function render(){
     note=gain===0?'평균선과 SSE가 같습니다.':'평균선보다 SSE가 '+fmt(Math.abs(gain))+(gain>0?' 작습니다.':' 큽니다.');
     if(show){
       const comparison=(name,l,css)=>'<span class="'+css+'"><b>'+name+'</b> '+equation(l,6)+' · SSE ≈ '+fmt(l.sse,4)+'</span>';
-      note='<span><b>내 직선</b> '+equation(m).replace('≈','=')+' · SSE '+fmt(m.sse)+'</span>'+
+      note='<span><b>'+(records.length&&records[0].b===m.b&&Math.abs(records[0].a-m.a)<1e-8?'1위 후보':'내 직선')+'</b> '+equation(m).replace('≈','=')+' · SSE '+fmt(m.sse)+'</span>'+
         (auto()?'':comparison('현재 절편에서 최소',opt,'orange'))+comparison('OLS 최소',best,'violet');
     }
   }
+  if(second){
+    const delta=Math.abs(meanLine.e[pick])-Math.abs(best.e[pick]);
+    note='매장 '+letter(pick)+'의 실제 매출은 '+fmt(y[pick])+'만 원입니다. 회귀직선으로 예측하면 절대오차가 '+fmt(Math.abs(delta))+'만 원 '+(delta>0?'줄어듭니다.':'늘어납니다.')+' 전체 RMSE는 이 8개 매장에서 계산한 값입니다.';
+  }
   if(final){
     $('conversion').innerHTML='광고비 '+v+'만 원 = '+fmt(v*10000)+'원<br>기울기 '+fmt(best.b,6)+' (만 원/만 원)<br>→ '+fmt(best.b/10000,10)+' (만 원/원)';
-    $('split').innerHTML='<b>전체 변동 SST '+fmt(best.sst)+' = 설명된 변동 '+fmt(best.explained)+' + 잔차 변동 SSE '+fmt(best.sse)+'</b>　(만 원)²<div id="bar"><b style="width:'+best.r2*100+'%">설명 '+fmt(best.r2*100,1)+'%</b><b style="flex:1">잔차 '+fmt((1-best.r2)*100,1)+'%</b></div>절편을 포함한 최소제곱 직선으로 계산합니다. ①·②에서 고른 임의의 직선에는 이 분해를 적용할 수 없습니다.';
-    note='광고비 '+v+'만 원과 '+fmt(v*10000)+'원은 모두 월 매출 '+fmt(p)+'만 원으로 예측됩니다. 이 표본에서 평균선 대비 제곱오차가 '+fmt(best.r2*100,1)+'% 줄었습니다. 새 매장에서도 그만큼 줄어들까요?';
+    $('split').innerHTML='<b>전체 변동 SST '+fmt(best.sst)+' = 설명된 변동 '+fmt(best.explained)+' + 잔차 변동 SSE '+fmt(best.sse)+'</b>　(만 원)²<div id="bar"><b style="width:'+best.r2*100+'%">설명 '+fmt(best.r2*100,1)+'%</b><b style="flex:1">잔차 '+fmt((1-best.r2)*100,1)+'%</b></div>절편을 포함한 최소제곱 직선으로 계산합니다. ①에서 고른 임의의 직선에는 이 분해를 적용할 수 없습니다.';
+    note='광고비 '+v+'만 원과 '+fmt(v*10000)+'원은 모두 월 매출 '+fmt(p)+'만 원으로 예측됩니다. R²는 SSE 감소율 '+fmt(best.r2*100)+'%입니다. RMSE 감소율은 '+fmt((1-Math.sqrt(1-best.r2))*100)+'%입니다. 새 매장에서도 그만큼 줄어들까요?';
   }
   $('note').innerHTML=note;
   $('rows').innerHTML=x.map((v,i)=>'<tr>'+[letter(i),v,y[i],m.pred[i],m.e[i],m.e[i]**2].map(t=>'<td>'+fmt(t,1)+'</td>').join('')+'</tr>').join('');
   $('sums').textContent='현재 직선의 Σeᵢ = '+fmt(sum(m.e),6)+', Σxᵢeᵢ = '+fmt(sum(x.map((v,i)=>v*m.e[i])),6)+'.';
-  draw(m,opt,k);
+  draw(second?meanLine:m,opt,k);
+  if(second)draw(best,opt,k,'olsPlot');
 }
 x.forEach((v,i)=>{
   const button=document.createElement('button');
   button.onclick=()=>{pick=i;render()};
   $('areas').append(button);
+  const shop=document.createElement('button');
+  shop.textContent=letter(i);shop.onclick=button.onclick;$('shops').append(shop);
 });
 for(const key of ['a','b','x']){
   const r=$(key+'r'),n=$(key+'n');
   n.min=r.min;n.max=r.max;n.step=r.step;n.value=r.value;
-  bindLabNumber(r.id,n.id,render);
+  bindLabNumber(r.id,n.id,()=>{if(key!=='x'){show=false;$('feedback').textContent='저장한 후보를 누르면 해당 직선이 복원됩니다.'}render()});
+}
+for(let i=0;i<3;i++){
+  const btn=document.createElement('button');btn.className='rank';
+  btn.onclick=()=>{restore(records[i]);show=false;$('feedback').textContent=(i+1)+'위 후보를 복원했습니다.';render()};
+  $('list').append(btn);
 }
 tabs.forEach((el,i)=>el.onclick=()=>{
-  if(i===2&&!show){
-    $('gate').returnValue='';
-    $('gate').showModal();
-    return;
+  if(tab===0&&i>0&&!show){
+    targetTab=i;$('gate').returnValue='';$('gate').showModal();return;
   }
   tab=i;render();
 });
 $('gate').onclose=()=>{
-  if($('gate').returnValue==='open'){show=true;tab=2;render()}
+  if($('gate').returnValue==='open'){tab=targetTab;render()}
 };
-$('showCurve').onchange=render;
-$('restore').onclick=()=>{
-  $('mode').value=record.mode;
-  $('an').value=$('ar').value=record.a.toFixed(2);
-  $('bn').value=$('br').value=record.b;
-  show=false;render();
-};
+for(const id of ['lines','boxes','showCurve','scale'])$(id).onchange=render;
+$('save').onclick=saveCandidate;
+$('conditional').onclick=()=>{show=true;render()};
 $('mode').onchange=()=>{show=false;render()};
-$('scale').onchange=render;
-$('reveal').onclick=()=>{show=!show;render()};
+$('reveal').onclick=()=>{
+  if(!show&&records.length){restore(records[0]);$('feedback').textContent='1위 후보를 복원했습니다.'}
+  show=!show;render();
+};
 function resetLine(){
   $('mode').value='auto';
   $('bn').value=$('br').value=0;
+  $('feedback').textContent='저장한 후보를 누르면 해당 직선이 복원됩니다.';
   show=false;pick=0;render();
 }
 $('mean').onclick=resetLine;
 document.addEventListener('lab-reset',()=>{
-  record=null;$('showCurve').checked=false;
+  records.length=0;$('feedback').textContent='행을 누르면 해당 직선이 복원됩니다.';
+  $('lines').checked=$('boxes').checked=true;$('showCurve').checked=false;
   tab=0;$('scale').value=1;$('xn').value=$('xr').value=20;resetLine();
 });
 new ResizeObserver(render).observe($('scatter'));
 document.querySelector('[data-ui="large"]').addEventListener('click',()=>requestAnimationFrame(render));
+$('feedback').textContent='행을 누르면 해당 직선이 복원됩니다.';
 render();
 </script></body></html>

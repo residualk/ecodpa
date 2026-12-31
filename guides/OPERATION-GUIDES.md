@@ -7,7 +7,7 @@
 | 평균은 왜 중요한가? | [실행](../mean-variability.html) | [PDF 2쪽](mean-variability-guide.pdf) · [인쇄용 HTML](mean-variability-guide.html) |
 | 자료의 분포와 히스토그램 | [실행](../data-distribution.html) | [PDF 2쪽](data-distribution-guide.pdf) · [인쇄용 HTML](data-distribution-guide.html) |
 | 산점도·공분산·상관계수 | [실행](../correlation.html) | [PDF 2쪽](correlation-guide.pdf) · [인쇄용 HTML](correlation-guide.html) |
-| 최소제곱법과 회귀직선 | [실행](../least-squares.html) | [PDF 1쪽](least-squares-guide.pdf) · [인쇄용 HTML](least-squares-guide.html) |
+| 최소제곱법과 회귀직선 | [실행](../least-squares.html) | [PDF 2쪽](least-squares-guide.pdf) · [인쇄용 HTML](least-squares-guide.html) |
 | 증가율·복리·산술평균과 기하평균 | [실행](../growth-compounding.html) | [PDF 2쪽](growth-compounding-guide.pdf) · [인쇄용 HTML](growth-compounding-guide.html) |
 | 확률분포 탐색기 | [실행](../probability-distributions.html) | [PDF 2쪽](probability-distributions-guide.pdf) · [인쇄용 HTML](probability-distributions-guide.html) |
 | 표본추출과 선택편향 | [실행](../sampling-bias.html) | [PDF 1쪽](sampling-bias-guide.pdf) · [인쇄용 HTML](sampling-bias-guide.html) |

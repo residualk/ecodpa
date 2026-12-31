@@ -29,18 +29,22 @@ body.compact { line-height:1.43; }
 .compact p {margin-bottom:.8mm;} .compact article {margin-top:1.4mm;padding-top:.8mm;padding-bottom:.8mm;}
 .compact .start,.compact .result {padding:1.3mm 2mm;}
 </style>
-</head><body class="compact">
+</head><body class="">
 <section class="sheet"><header><span>경제자료 처리 및 분석 · Interactive Lab</span><span>조작 매뉴얼</span></header>
-    <h1>최소제곱법과 회귀직선</h1><p class="lead">수많은 직선 중 어떤 직선이 관측값을 가장 잘 예측하는가?</p>
+    <h1>최소제곱법과 회귀직선</h1><p class="lead">직선을 직접 찾아보고, 광고비를 활용하면 월 매출 예측오차가 얼마나 줄어드는지 비교합니다.</p>
     <p class="link"><a href="https://residualk.github.io/ecodpa/least-squares.html">시뮬레이터 열기</a>　<span>residualk.github.io/ecodpa/least-squares.html</span></p>
-    <h2>화면 조작 방법</h2><ul class="controls"><li>b를 입력하고 Enter를 누르거나 슬라이더를 움직입니다. 자동 조정 시 직선이 M을 중심으로 회전합니다.</li><li>①·②에서 찾은 최소 SSE는 평균선으로 돌아가도 남습니다. 초기화하면 기록도 지워집니다.</li></ul>
-    <h2>강의 예제 다시 보기</h2><p class="start"><b>시작 조건</b>　① 가상 매장 8곳의 평균선(a = 2,000, b = 0). 광고비와 월 매출은 만 원 단위입니다.</p><article><h3>평균선에서 출발하기</h3><p class="purpose">매장 A의 오차와 전체 오차를 비교합니다.</p>
-    <p><b>조작</b>　①에서 b에 10을 입력한 뒤 ②에서 A를 선택합니다.</p><p><b>관찰</b>　A의 세로 간격과 정사각형의 넓이, 현재 SSE를 봅니다.</p>
-    <p class="result"><b>확인</b>　a = 1,775. A의 잔차는 −300 → −125, 잔차제곱은 90,000 → 15,625, SSE는 359,400 → 175,400입니다.</p></article><article><h3>내 직선과 회귀직선 비교</h3><p class="purpose">기울기를 더 높여 봅니다.</p>
-    <p><b>조작</b>　b에 14, 16을 차례로 입력하고 ‘내 최소 SSE 직선으로 돌아가기’를 누릅니다. ‘SSE 곡선 표시’를 켜고 ‘OLS 정답 보기’를 누릅니다.</p><p><b>관찰</b>　복원된 직선과 OLS 직선의 SSE를 비교합니다.</p>
-    <p class="result"><b>확인</b>　SSE는 160,600 → 165,800으로 증가합니다. b = 14로 복원하면 OLS 직선과 거의 겹칩니다.</p></article><h2>더 살펴보기</h2><article><h3>절편을 직접 정하기</h3><p class="purpose">같은 절편에서 기울기를 바꿉니다.</p>
-    <p><b>조작</b>　② ‘절편 고정 · 직접 입력’에서 a = 2,000으로 두고 b를 바꿉니다. 곡선을 켜고 OLS와 비교합니다.</p><p><b>관찰</b>　주황색 최소점과 보라색 OLS 직선을 구별합니다.</p>
-    <p class="result"><b>확인</b>　곡선은 a = 2,000인 직선만 비교합니다. 절편까지 조정하면 SSE를 더 줄일 수 있습니다.</p></article><article><h3>광고비 단위 바꾸기</h3><p class="purpose">같은 금액을 두 단위로 비교합니다.</p>
-    <p><b>조작</b>　③을 선택합니다. 확인 창이 뜨면 ‘OLS 결과 보기’를 누릅니다. 광고비 20만 원에서 단위를 원으로 바꿉니다.</p><p><b>관찰</b>　기울기와 예측값을 비교합니다.</p>
-    <p class="result"><b>확인</b>　기울기는 1만 분의 1이 되지만 예측 매출은 약 1,965.60만 원으로 같습니다.</p></article><h2>자유 탐색</h2><p class="start">같은 기울기에서 절편을 직접 바꾼 뒤 자동 조정으로 돌아가 SSE를 비교해 보세요.</p><footer><span>최소제곱법과 회귀직선 · 기본 조작과 실험</span><span>1 / 1</span></footer></section>
+    <h2>화면 조작 방법</h2><ul class="controls"><li>기울기 b를 슬라이더로 바꾸거나 숫자를 입력하고 Enter를 누릅니다. 자동 조정에서는 직선이 평균점 M을 중심으로 회전합니다.</li><li>‘후보 저장’을 누른 직선 중 SSE가 작은 세 개를 남깁니다. 저장한 행을 누르면 당시의 절편 결정 방식과 직선을 복원합니다.</li><li>‘평균선으로 돌아가기’는 후보를 유지합니다. ‘초기화’는 후보도 지웁니다. ②·③에서 확인 창이 뜨면 ‘OLS 결과 보기’를 눌러 진행합니다.</li></ul>
+    <h2>강의 예제 다시 보기</h2><p class="start"><b>시작 조건</b>　①에서 매장 8곳의 월 매출을 모두 평균인 2,000만 원으로 예측합니다. 기울기 b는 0이고 SSE는 359,400입니다.</p><article><h3>기울기와 잔차제곱합</h3><p class="purpose">한 매장의 오차와 전체 오차를 함께 살펴봅니다.</p>
+    <p><b>조작</b>　b에 10을 입력하고 ‘후보 저장’을 누릅니다. 잔차제곱에서 매장 A를 선택합니다.</p><p><b>관찰</b>　관측점과 직선의 세로 간격, 정사각형의 넓이, 현재 SSE를 봅니다.</p>
+    <p class="result"><b>확인</b>　A의 잔차는 −300에서 −125만 원으로 바뀝니다. 잔차제곱은 90,000에서 15,625로 줄고 전체 SSE는 175,400이 됩니다.</p></article><article><h3>세 후보와 최소제곱 회귀직선</h3><p class="purpose">SSE가 가장 작은 후보를 찾습니다.</p>
+    <p><b>조작</b>　b를 14, 16, 13.8로 바꿀 때마다 ‘후보 저장’을 누릅니다. 3위 행을 누른 뒤 ‘SSE 곡선 표시’를 켜고 ‘1위와 OLS 비교’를 누릅니다.</p><p><b>관찰</b>　선택한 3위 직선이 1위로 바뀌는지, 보라색 OLS 직선과 얼마나 가까운지 봅니다.</p>
+    <p class="result"><b>확인</b>　네 후보 중 b = 13.8, 14, 16이 남습니다. 1위의 SSE는 160,542입니다. 거의 겹치는 두 직선의 차이는 그래프 아래 수치로 확인합니다.</p></article><footer><span>최소제곱법과 회귀직선 · 기본 조작과 강의 예제</span><span>1 / 2</span></footer></section>
+<section class="sheet"><header><span>경제자료 처리 및 분석 · Interactive Lab</span><span>조작 매뉴얼</span></header>
+    <h1>더 살펴보기</h1><p class="lead">관심 있는 사례만 선택해서 확인한다.</p><article><h3>평균과 회귀직선의 예측력 비교</h3><p class="purpose">②에서 같은 매장의 잔차를 두 그래프에서 비교합니다.</p>
+    <p><b>조작</b>　매장 A와 B를 차례로 누릅니다. 표에서 SSE를 8로 나눈 MSE와 그 제곱근인 RMSE를 봅니다.</p><p><b>관찰</b>　두 예측 방법의 오차를 월 매출과 같은 만 원 단위로 비교합니다.</p>
+    <p class="result"><b>확인</b>　이 8개 매장에서 RMSE는 211.96만 원에서 141.66만 원으로 줄어듭니다. B의 절대오차는 오히려 약 92.02만 원 늘어납니다.</p></article><article><h3>변동 분해와 단위 변환</h3><p class="purpose">③에서 결정계수와 예측값을 확인합니다.</p>
+    <p><b>조작</b>　광고비 20만 원에서 표시 단위를 원으로 바꿉니다.</p><p><b>관찰</b>　결정계수와 ②의 SSE 감소율, RMSE 감소율을 비교합니다.</p>
+    <p class="result"><b>확인</b>　R²는 약 55.33%로 SSE 감소율과 같습니다. RMSE 감소율은 약 33.17%입니다. 단위를 바꿔도 예측값은 약 1,965.60만 원입니다.</p></article><article><h3>절편을 직접 정하기</h3><p class="purpose">①에서 기울기가 같은 평행선들을 비교합니다.</p>
+    <p><b>조작</b>　초기화한 뒤 ‘절편 고정 · 직접 입력’을 고르고 a = 2,000을 유지합니다. b를 바꾼 뒤 ‘SSE 곡선 표시’와 ‘OLS 정답 보기’를 선택합니다.</p><p><b>관찰</b>　주황색 점은 현재 절편에서만 SSE가 가장 작은 곳입니다.</p>
+    <p class="result"><b>확인</b>　절편이 2,000일 때는 b가 약 2.83인 직선이 가장 좋습니다. 보라색 OLS 직선은 절편과 기울기를 함께 조정합니다.</p></article><h2>자유 탐색</h2><p class="start">다른 절편으로 바꾼 뒤 ‘현재 절편에서 비교’ 또는 ‘OLS 정답 보기’를 눌러 보세요. SSE 곡선의 바닥은 어떻게 달라지나요?</p><footer><span>최소제곱법과 회귀직선 · 추가 실험</span><span>2 / 2</span></footer></section>
 </body></html>
