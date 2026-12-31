@@ -146,21 +146,42 @@ dialog::backdrop{background:#153b4555}
  #areas span{height:32px}
  .embed .lab-panel #guide{padding:5px}
 }
+#unitTable{margin-top:8px;padding:6px 10px}
+#unitTable tr>*:first-child{text-align:left}
+#unitTable .changed{color:#a54105;background:#fff2e7;font-weight:700}
+#unitTable tr:last-child>*{border:0}
+#metrics.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#metrics.pair>div{background:#e8f5f3;grid-column:auto}
+#metrics.pair b{color:#076c70}
+#metrics.pair .orange{color:#a54105}
+#unitDetail{margin-top:10px}
+#plots.unitsView svg{height:clamp(230px,30vh,335px)}
+@media(max-width:999px){
+ #metrics.pair b{font-size:1rem}
+ #plots.unitsView svg{height:237px}
+ #unitTable{padding:5px}
+}
+@media(max-width:600px){
+ #metrics.pair{grid-template-columns:1fr}
+ #unitTable table{table-layout:fixed}
+ #unitTable th:first-child{width:23%}
+ #unitTable td{overflow-wrap:anywhere}
+}
 </style></head><body>
 <header class="lab-header"><h1>경제자료 처리 및 분석 · 최소제곱법과 회귀직선</h1>
 <div class="lab-actions"><button data-ui="detail" aria-pressed="false">상세 보기</button><button data-ui="large" aria-pressed="false">큰 글자</button><button data-ui="reset">초기화</button><button data-ui="full">전체 화면</button></div></header>
 <main class="lab">
 <div id="question">수많은 직선 중 어떤 직선이 관측값을 가장 잘 예측하는가?</div>
-<nav aria-label="실험 단계"><button>① 최소제곱 회귀직선 찾기</button><button>② 평균과 회귀직선의 예측력 비교</button><button>③ 변동 분해와 결정계수</button></nav>
+<nav aria-label="실험 단계"><button>① 최소제곱 회귀직선 찾기</button><button>② 평균과 회귀직선의 예측력 비교</button><button>③ 변동 분해와 결정계수</button><button>④ 측정 단위와 회귀계수의 해석</button></nav>
 <dialog id="gate" aria-labelledby="gateTitle">
 <h2 id="gateTitle">OLS 결과를 확인할까요?</h2>
-<p>②·③에서는 최소제곱 회귀식과 최소 SSE가 공개됩니다. 내 직선과 탐색 기록은 유지됩니다.</p>
+<p>②~④에서는 최소제곱 회귀직선의 결과가 공개됩니다. 내 직선과 탐색 기록은 유지됩니다.</p>
 <form method="dialog" class="row"><button value="back" autofocus>계속 탐색하기</button><button id="confirmOLS" value="open">OLS 결과 보기</button></form>
 </dialog>
 <div class="layout">
 <aside class="lab-panel">
 <h2>가상 매장 8곳</h2>
-<p>광고비 x와 월 매출 y의 단위는 만 원입니다.</p>
+<p>원자료의 광고비 x와 월 매출 y는 만 원 단위입니다.</p>
 <div id="explore">
 <hr>
 <label for="mode">절편 a의 결정 방법</label>
@@ -190,9 +211,13 @@ dialog::backdrop{background:#153b4555}
 <div id="units" hidden>
 <hr><h2>같은 광고비로 예측하기</h2>
 <div class="lab-input"><label for="xr">광고비 (5 ~ 40만 원)</label><input type="range" min="5" max="40" id="xr" value="20"><input type="number" aria-label="광고비 직접 입력" id="xn"></div>
-<label for="scale">그래프의 광고비 단위</label>
-<select id="scale"><option value="1">만 원</option><option value="10000">원</option></select>
-<p id="conversion"></p>
+<div id="selectors" hidden>
+<hr><h2>표시 단위 선택</h2>
+<label for="scale">광고비 X · 독립변수</label>
+<select id="scale"><option value="10">천 원</option><option value="1" selected>만 원</option><option value="0.01">백만 원</option></select>
+<label for="yscale">월 매출 Y · 종속변수</label>
+<select id="yscale"><option value="10">천 원</option><option value="1" selected>만 원</option><option value="0.01">백만 원</option></select>
+<p id="conversion"></p></div>
 </div>
 <div id="guide"></div>
 </aside>
@@ -214,17 +239,18 @@ dialog::backdrop{background:#153b4555}
 <div id="areas"></div><div id="example"></div>
 </div>
 <div class="lab-panel" id="split" hidden style="margin-top:8px"></div>
+<div id="unitTable" class="lab-panel" hidden></div>
 <div id="note" role="status"></div>
 </section></div>
 <details class="lab-panel lab-details"><summary>원자료와 계산 과정 · 잔차, 최소제곱법, 결정계수</summary>
 <p>같은 광고비에서 실제 월 매출과 예측값의 차이가 잔차입니다. eᵢ = yᵢ − (a + bxᵢ). 직선 위쪽은 양수, 아래쪽은 음수입니다. 서로 상쇄되지 않도록 제곱해 더합니다. SSE = Σeᵢ²의 단위는 (만 원)²입니다.</p>
-<p>②와 ③의 표는 OLS 회귀직선 기준입니다. 아래 표는 원래 단위(만 원)로 계산합니다. 화면 표시만 반올림합니다.</p>
+<p>②~④의 표는 OLS 회귀직선 기준입니다. 아래 표는 원래 단위(만 원)로 계산합니다. 화면 표시만 반올림합니다.</p>
 <table><thead><tr><th>매장</th><th>x</th><th>y</th><th>ŷ</th><th>e</th><th>e²</th></tr></thead><tbody id="rows"></tbody></table>
 <p>기울기를 고정하면 절편을 바꿀 때 직선은 위아래로만 이동합니다. 이 평행선들 중 평균점 M을 지나는 직선의 SSE가 가장 작습니다. 각 b에서 yᵢ − bxᵢ의 평균을 a로 택하면 SSE가 가장 작습니다. 따라서 a = ȳ − bx̄ = 2,000 − 22.5b입니다. 반면 a를 고정하면 b = Σxᵢ(yᵢ − a) / Σxᵢ²에서 그 조건의 최소가 됩니다.</p>
 <p>절편을 포함한 단순회귀에서 최소제곱 추정량 b̂ = 표본공분산(x,y) / 표본분산(x) = Σ(xᵢ − x̄)(yᵢ − ȳ) / Σ(xᵢ − x̄)²입니다. x가 모두 같으면 기울기를 구별할 수 없습니다. 최적 직선에서는 Σeᵢ = Σxᵢeᵢ = 0입니다.</p>
 <p id="sums"></p>
 <p>절편 포함 OLS에서 Σ(ŷᵢ − ȳ)eᵢ = 0이므로 SST = Σ(yᵢ − ȳ)² = Σ(ŷᵢ − ȳ)² + SSE입니다. R² = 1 − SSE/SST이며 y가 모두 같으면 SST가 0이어서 정의되지 않습니다. 기울기는 예측값의 차이를 나타내며 인과효과를 보장하지 않습니다.</p>
-</details></main>
+<div id="unitDetail" hidden></div></details></main>
 <script src="templates/lab-ui.js"></script>
 <script>
 'use strict';
@@ -299,9 +325,33 @@ function compareErrors(){
 const curveVisible=()=>tab===0&&$('showCurve').checked;
 const violet='#6840a1';
 const teal='#087b7f',rust='#b64c08',gray='#718693';
-function graph(id,xmax,xmin,ymin,ymax,ticks,xtitle,ytitle,formatX=fmt){
+const unitName=k=>k===10?'천 원':k===1?'만 원':'백만 원';
+function converted(k,q,v){
+  const a=best.a*q,b=best.b*q/k;
+  return {a,b,pred:a+b*(v*k),sse:best.sse*q*q,rmse:Math.sqrt(best.sse/x.length)*q};
+}
+function showUnits(k,q,v){
+  const u=converted(k,q,v),base=converted(1,1,v);
+  const xu=unitName(k),yu=unitName(q);
+  const rows=[
+    ['광고비 X',fmt(v)+'만 원',fmt(v*k)+xu],
+    ['절편 a',fmt(base.a,4),fmt(u.a,4),q!==1],
+    ['기울기 b',fmt(base.b,4),fmt(u.b,u.b<.1?7:4),k!==q],
+    ['결정계수 R²',fmt(best.r2,4),fmt(best.r2,4)],
+    ['예측 매출',fmt(base.pred,2)+'만 원',fmt(u.pred,q===.01?4:q===10?1:2)+yu]
+  ];
+  $('unitTable').innerHTML='<table><thead><tr><th>비교 항목</th><th>기준 · 만 원</th><th>선택한 단위</th></tr></thead><tbody>'+
+    rows.map(([name,a,b,change])=>'<tr><th>'+name+'</th><td>'+a+'</td><td class="'+(change?'changed':'')+'">'+b+'</td></tr>').join('')+'</tbody></table>';
+  $('conversion').textContent='광고비 '+fmt(v)+'만 원을 선택했습니다.'+(k===1?'':' 선택한 단위로는 '+fmt(v*k)+xu+'입니다.');
+  $('conversion').innerHTML+='<br>절편 단위는 '+yu+', 기울기 단위는 '+yu+' / '+xu+'입니다.';
+  $('unitDetail').innerHTML='<b>④ 단위 환산과 오차</b><p>표시할 때 원자료의 X는 '+k+'배, Y는 '+q+'배로 환산합니다. 절편은 '+q+'배, 기울기는 '+fmt(q/k,4)+'배가 됩니다. Y의 환산 배율을 제곱하면 SSE의 배율이 됩니다. RMSE는 Y와 같은 비율로 변합니다.</p><p>SSE '+fmt(best.sse)+' (만 원)² → '+fmt(u.sse,5)+' ('+yu+')²　·　RMSE '+fmt(base.rmse)+'만 원 → '+fmt(u.rmse,5)+yu+'</p>';
+  const mark=(num,changed)=>changed?'<span class="orange">'+num+'</span>':num;
+  return [['기준 회귀식 · X와 Y 모두 만 원',equation(best,4)],
+    ['변경 회귀식 · X '+xu+' / Y '+yu,'ŷ ≈ '+mark(rows[1][2],q!==1)+' + '+mark(rows[2][2],k!==q)+'x']];
+}
+function graph(id,xmax,xmin,ymin,ymax,ticks,xtitle,ytitle,formatX=fmt,q=1){
   const svg=$(id), w=svg.clientWidth,h=svg.clientHeight, fs=parseFloat(getComputedStyle(svg).fontSize);
-  const L=fs*3.25,R=w-(id==='scatter'&&xtitle==='광고비 (원)'?34:24),B=h-48,T=31;
+  const L=fs*(tab===3?4.1:3.25),R=w-24,B=h-48,T=31;
   const X=v=>L+(v-xmin)*(R-L)/(xmax-xmin), Y=v=>B-(v-ymin)*(B-T)/(ymax-ymin);
   const text=(a,b,t,anchor='middle')=>'<text x="'+a+'" y="'+b+'" text-anchor="'+anchor+'">'+t+'</text>';
   let out=text(2,16,ytitle,'start')+text((L+R)/2,h-4,xtitle);
@@ -309,7 +359,7 @@ function graph(id,xmax,xmin,ymin,ymax,ticks,xtitle,ytitle,formatX=fmt){
   for(let i=0;i<=4;i++){
     const v=ymin+i*(ymax-ymin)/4;
     seg(L,Y(v),R,Y(v),'#dae5e6');
-    out+=text(L-5,Y(v)+4,fmt(v,1),'end');
+    out+=text(L-5,Y(v)+4,fmt(v*q,2),'end');
   }
   seg(L,T,L,B,gray);seg(L,B,R,B,gray);
   for(const v of ticks)out+=text(X(v),B+19,formatX(v));
@@ -322,13 +372,13 @@ function graph(id,xmax,xmin,ymin,ymax,ticks,xtitle,ytitle,formatX=fmt){
     finish(){svg.innerHTML=out}
   };
 }
-function draw(m,opt,k,id='scatter'){
-  const final=tab===2, reveal=tab===0&&show;
+function draw(m,opt,k,id='scatter',q=1){
+  const final=tab>=2, reveal=tab===0&&show;
   const low=Math.min(1200,Math.floor((Math.min(m.a,m.a+42*m.b)-50)/100)*100);
   const high=Math.max(2800,Math.ceil((Math.max(m.a,m.a+42*m.b)+80)/100)*100);
   const narrow=$(id).clientWidth<380;
   const g=graph(id,43,0,low,high,narrow?[0,20,40]:[0,10,20,30,40],
-    '광고비 ('+(k===1?'만 원':'원')+')','월 매출 (만 원)',v=>fmt(v*k));
+    '광고비 ('+unitName(k)+')','월 매출 ('+unitName(q)+')',v=>fmt(v*k),q);
   const trend=(l,c,d)=>g.segment(0,l.a,42,l.a+42*l.b,c,2,d);
   g.segment(best.mx,low,best.mx,best.my,gray,1.2,'3 4');
   g.segment(0,best.my,43,best.my,gray,1.5,'4 5');
@@ -366,19 +416,22 @@ function equation(m,d=2,ad=d){
   return 'ŷ ≈ '+fmt(m.a,ad)+(m.b<0?' − ':' + ')+fmt(Math.abs(m.b),d)+'x';
 }
 function render(){
-  const final=tab===2, second=tab===1;
+  const final=tab>=2, second=tab===1;
   const m=tab?best:candidate(+$('br').value),opt=minimum();
-  const k=final?+$('scale').value:1, v=+$('xr').value, p=best.a+best.b*v;
+  const units=tab===3,k=units?+$('scale').value:1,q=units?+$('yscale').value:1, v=+$('xr').value, p=best.a+best.b*v;
   const first=tab===0;
   tabs.forEach((el,i)=>el.setAttribute('aria-pressed',i===tab));
   $('explore').hidden=!first;
   $('compareControls').hidden=$('olsPanel').hidden=$('stats').hidden=!second;
   $('ranks').hidden=!first;
   ranking();
-  $('units').hidden=$('split').hidden=!final;
+  $('units').hidden=!final;
+  $('split').hidden=tab!==2;
+  $('selectors').hidden=$('unitTable').hidden=$('unitDetail').hidden=!units;
+  $('metrics').classList.toggle('pair',units);
   $('right').hidden=!curveVisible();
   $('squares').hidden=!first||!$('boxes').checked;
-  $('plots').className='plots '+(final?'single':second?'second':curveVisible()?'experiment hint':'experiment');
+  $('plots').className='plots '+(units?'single unitsView':final?'single':second?'second':curveVisible()?'experiment hint':'experiment');
   $('ar').disabled=$('an').disabled=auto();
   if(auto())$('an').value=$('ar').value=+intercept(+$('br').value).toFixed(2);
   $('rule').textContent=auto()
@@ -389,25 +442,26 @@ function render(){
   $('reveal').setAttribute('aria-pressed',show);
   const base=final?'━ OLS 직선　<span class="orange">● 예측점</span>':'━ 내 직선'+($('lines').checked?'　<span class="orange">│ 잔차</span>':'');
   const compare=first&&show?((auto()?'':'　<span class="orange">┈ 절편 고정</span>')+'　<span class="violet">┅ OLS</span>'):'';
-  $('legend').innerHTML=base+compare+'　<span style="color:#576d79">┄ 평균선</span>　<span class="violet">M ('+fmt(best.mx*k)+', 2,000)</span>';
+  $('legend').innerHTML=base+compare+'　<span style="color:#576d79">┄ 평균선</span>　<span class="violet">M ('+fmt(best.mx*k,3)+', '+fmt(best.my*q)+')</span>';
   $('curveTitle').textContent=auto()?'기울기별 최소 SSE':'절편 '+fmt(m.a)+' 고정 · SSE';
   if(second)$('legend').textContent='평균선 · 모든 매장에 2,000만 원 예측';
   const gain=best.sst-m.sse;
   const rms=second?compareErrors():null;
-  const cards=final?[
-    ['OLS 회귀식',equation({...best,b:best.b/k},k===1?6:10,4)],['결정계수 R²',fmt(best.r2,4)],['월 매출 예측',fmt(p)+'만 원']
+  const cards=units?showUnits(k,q,v):final?[
+    ['OLS 회귀식',equation(best,6,4)],['결정계수 R²',fmt(best.r2,4)],['월 매출 예측',fmt(p)+'만 원']
   ]:second?[
     ['평균선 RMSE',fmt(rms[0])+'만 원'],['회귀직선 RMSE',fmt(rms[1])+'만 원'],['RMSE 감소액',fmt(rms[0]-rms[1])+'만 원']
   ]:[
     ['평균선 SSE',fmt(best.sst)],['현재 SSE',fmt(m.sse)],[letter(pick)+'의 잔차',fmt(m.e[pick])+'만 원']
   ];
-  $('question').textContent=['어떤 직선에서 여덟 매장의 잔차제곱합이 가장 작을까요?','광고비로 월 매출을 예측하면 평균만 사용할 때보다 오차가 얼마나 줄어들까요?','월 매출의 전체 변동 중 회귀직선이 설명하는 비율은 얼마일까요?'][tab];
+  $('question').textContent=['어떤 직선에서 여덟 매장의 잔차제곱합이 가장 작을까요?','광고비로 월 매출을 예측하면 평균만 사용할 때보다 오차가 얼마나 줄어들까요?','월 매출의 전체 변동 중 회귀직선이 설명하는 비율은 얼마일까요?','금액의 단위를 바꾸면 회귀계수와 예측 결과는 어떻게 달라질까요?'][tab];
   $('metrics').innerHTML=cards.map(([name,val])=>'<div>'+name+'<b>'+val+'</b></div>').join('');
   let note='';
   $('guide').textContent=[
     'SSE를 줄여 보고 마음에 드는 직선을 저장하세요. 순위는 저장할 때만 바뀝니다.',
     '매장 A와 B를 비교해 보세요. 전체 오차가 줄면 모든 매장의 오차도 줄어들까요?',
-    '광고비를 원으로 바꾸면 기울기와 예측 매출은 각각 어떻게 달라질까요?'
+    '②의 SSE 감소율과 결정계수를 비교하세요. 전체 변동 중 잔차가 차지하는 비율은 얼마인가요?',
+    '먼저 광고비만 천 원으로 바꾸고, 이어서 월 매출도 천 원으로 바꿔 보세요. 기준과 다른 계수는 주황색입니다.'
   ][tab];
   if(first){
     const eq=document.createElement('strong');
@@ -431,15 +485,17 @@ function render(){
     const delta=Math.abs(meanLine.e[pick])-Math.abs(best.e[pick]);
     note='매장 '+letter(pick)+'의 실제 매출은 '+fmt(y[pick])+'만 원입니다. 회귀직선으로 예측하면 절대오차가 '+fmt(Math.abs(delta))+'만 원 '+(delta>0?'줄어듭니다.':'늘어납니다.')+' 전체 RMSE는 이 8개 매장에서 계산한 값입니다.';
   }
-  if(final){
-    $('conversion').innerHTML='광고비 '+v+'만 원 = '+fmt(v*10000)+'원<br>기울기 '+fmt(best.b,6)+' (만 원/만 원)<br>→ '+fmt(best.b/10000,10)+' (만 원/원)';
+  if(units){
+    note=(k===q?'두 변수의 단위가 같아 기울기가 유지됩니다.':q===1?'광고비 단위만 바꾸면 기울기만 달라집니다.':k===1?'월 매출 단위만 바꾸면 절편과 기울기가 같은 비율로 달라집니다.':'기울기는 월 매출 환산 배율을 광고비 환산 배율로 나눈 만큼 바뀝니다.')+' 예측 매출을 만 원으로 환산하면 '+fmt(p)+'만 원이고 R²도 같습니다.';
+  }
+  if(tab===2){
     $('split').innerHTML='<b>전체 변동 SST '+fmt(best.sst)+' = 설명된 변동 '+fmt(best.explained)+' + 잔차 변동 SSE '+fmt(best.sse)+'</b>　(만 원)²<div id="bar"><b style="width:'+best.r2*100+'%">설명 '+fmt(best.r2*100,1)+'%</b><b style="flex:1">잔차 '+fmt((1-best.r2)*100,1)+'%</b></div>절편을 포함한 최소제곱 직선으로 계산합니다. ①에서 고른 임의의 직선에는 이 분해를 적용할 수 없습니다.';
-    note='광고비 '+v+'만 원과 '+fmt(v*10000)+'원은 모두 월 매출 '+fmt(p)+'만 원으로 예측됩니다. R²는 SSE 감소율 '+fmt(best.r2*100)+'%입니다. RMSE 감소율은 '+fmt((1-Math.sqrt(1-best.r2))*100)+'%입니다. 새 매장에서도 그만큼 줄어들까요?';
+    note='R²는 SSE 감소율 '+fmt(best.r2*100)+'%입니다. RMSE 감소율은 '+fmt((1-Math.sqrt(1-best.r2))*100)+'%입니다. 새 매장에서도 그만큼 줄어들까요?';
   }
   $('note').innerHTML=note;
   $('rows').innerHTML=x.map((v,i)=>'<tr>'+[letter(i),v,y[i],m.pred[i],m.e[i],m.e[i]**2].map(t=>'<td>'+fmt(t,1)+'</td>').join('')+'</tr>').join('');
   $('sums').textContent='현재 직선의 Σeᵢ = '+fmt(sum(m.e),6)+', Σxᵢeᵢ = '+fmt(sum(x.map((v,i)=>v*m.e[i])),6)+'.';
-  draw(second?meanLine:m,opt,k);
+  draw(second?meanLine:m,opt,k,'scatter',q);
   if(second)draw(best,opt,k,'olsPlot');
 }
 x.forEach((v,i)=>{
@@ -468,7 +524,7 @@ tabs.forEach((el,i)=>el.onclick=()=>{
 $('gate').onclose=()=>{
   if($('gate').returnValue==='open'){tab=targetTab;render()}
 };
-for(const id of ['lines','boxes','showCurve','scale'])$(id).onchange=render;
+for(const id of ['lines','boxes','showCurve','scale','yscale'])$(id).onchange=render;
 $('save').onclick=saveCandidate;
 $('conditional').onclick=()=>{show=true;render()};
 $('mode').onchange=()=>{show=false;render()};
@@ -486,7 +542,7 @@ $('mean').onclick=resetLine;
 document.addEventListener('lab-reset',()=>{
   records.length=0;$('feedback').textContent='행을 누르면 해당 직선이 복원됩니다.';
   $('lines').checked=$('boxes').checked=true;$('showCurve').checked=false;
-  tab=0;$('scale').value=1;$('xn').value=$('xr').value=20;resetLine();
+  tab=0;$('scale').value=$('yscale').value=1;$('xn').value=$('xr').value=20;resetLine();
 });
 new ResizeObserver(render).observe($('scatter'));
 document.querySelector('[data-ui="large"]').addEventListener('click',()=>requestAnimationFrame(render));

@@ -982,7 +982,7 @@ try:
                 def metrics():return page.inner_text("#metrics")
                 def saved():return page.locator("#list button:enabled").all_inner_texts()
                 assert "359,400" in metrics() and "M" in page.text_content("#scatter")
-                for i in (1,2):
+                for i in (1,2,3):
                     tabs.nth(i).click()
                     assert page.is_visible("#gate") and not page.is_visible("#split")
                     page.click("#gate button[value=back]")
@@ -1021,11 +1021,39 @@ try:
                     assert f"{err:.2f}".rstrip("0").rstrip(".") in page.inner_text("#errors")
                     assert page.locator('#scatter circle[fill="#b64c08"],#olsPlot circle[fill="#b64c08"]').count()==2
                 tabs.nth(2).click()
-                for unit in ("1","10000"):
-                    page.select_option("#scale",unit)
-                    assert "1,965.6만 원" in metrics() and "0.5533" in metrics()
-                assert "0.00137619" in metrics()
+                assert "1,965.6만 원" in metrics() and "0.5533" in metrics()
+                assert page.is_visible("#split") and not page.is_visible("#scale")
+                tabs.nth(3).click()
+                assert not page.is_visible("#split")
+                import numpy as np
+                xs=np.arange(5,41,5)
+                ys=np.array([1700,1960,1710,2140,1900,2300,2040,2250])
+                def geometry():
+                    return page.evaluate("""Array.from(document.querySelectorAll('#scatter line,#scatter circle'),
+                        e=>['cx','cy','x1','y1','x2','y2'].map(a=>e.getAttribute(a)))""")
+                initial=geometry()
+                for k in (1,10,0.01):
+                    for q in (1,10,0.01):
+                        page.select_option("#scale",str(k))
+                        page.select_option("#yscale",str(q))
+                        a,b=np.linalg.lstsq(np.column_stack([np.ones(8),xs*k]),ys*q,rcond=None)[0]
+                        e=ys*q-(a+b*xs*k)
+                        actual=page.evaluate("v=>converted(...v)",[k,q,20])
+                        for key,value in dict(a=a,b=b,pred=a+b*20*k,sse=e@e,rmse=np.sqrt(e@e/8)).items():
+                            close(actual[key],value,1e-7,key)
+                        assert geometry()==initial
+                        assert page.locator("#unitTable .changed").count()==int(q!=1)+int(k!=q)
+                        cells=page.locator("#unitTable tbody tr td:last-child").all_text_contents()
+                        for val,truth in zip(cells[1:4],(a,b,1-e@e/sum((ys*q-ys.mean()*q)**2))):
+                            close(float(val.replace(",","")),truth,0.000051,"display")
+                        assert "1,965.6만 원" in page.inner_text("#note")
+                enter("xn",40)
+                assert "0.4백만 원" in page.inner_text("#unitTable")
+                tabs.nth(2).click()
+                assert "359,400" in page.inner_text("#split")
                 page.click('[data-ui="reset"]')
+                assert page.input_value("#scale")==page.input_value("#yscale")=="1"
+                assert page.input_value("#xn")=="20"
                 assert not saved() and not page.is_checked("#showCurve")
                 assert page.input_value("#bn")=="0" and page.input_value("#mode")=="auto"
                 page.select_option("#mode","fixed")
